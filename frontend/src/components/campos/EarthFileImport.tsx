@@ -6,9 +6,11 @@ import type { CampoGeometry } from '../../lib/campoGeometry';
 export default function EarthFileImport({
   onSelect,
   onBusyChange,
+  context = 'create',
 }: {
   onSelect: (geometry: CampoGeometry) => void;
   onBusyChange?: (busy: boolean) => void;
+  context?: 'create' | 'update';
 }) {
   const id = useId();
   const request = useRef(0);
@@ -126,7 +128,8 @@ export default function EarthFileImport({
             .type === 'Point'
             ? 'marcador'
             : 'contorno'}{' '}
-          cargado. Revisalo en el mapa antes de crear el campo.
+          cargado. Revisalo en el mapa antes de{' '}
+          {context === 'update' ? 'guardar los cambios' : 'crear el campo'}.
         </p>
       )}
     </div>

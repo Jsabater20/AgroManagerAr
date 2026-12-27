@@ -12,6 +12,21 @@ En **Campos → Nuevo campo → Ubicación** se puede:
 
 La creación también permite descargar un KML antes de guardar. Los polígonos, huecos y geometrías con varios polígonos se conservan. Los archivos con múltiples marcadores permiten seleccionar uno; no se crean establecimientos adicionales automáticamente.
 
+## Ver y marcar en Google Earth
+
+En la creación, el botón **Marcar en Google Earth** abre Earth en otra pestaña sin cerrar el formulario. El paso a paso desplegable explica cómo buscar el campo, agregar un marcador o polígono, exportar el KML y volver a subirlo.
+
+En la ficha del campo:
+
+1. **Ver ubicación en Google Earth** abre la zona del campo; este enlace no carga automáticamente el contorno.
+2. Para ver el contorno, usar **Descargar contorno para Earth** y luego **Archivo → Importar archivo** en Earth.
+3. Marcar o modificar los límites en Earth y exportar el proyecto como KML.
+4. Volver a la ficha y elegir **Subir cambios de Google Earth**. Revisar la vista previa y confirmar con **Guardar ubicación**.
+
+El guardado actualiza únicamente la geometría y el punto de referencia del campo mediante el endpoint de actualización existente. No cambia las hectáreas. Un marcador reemplaza un contorno por un punto; se avisa antes de guardar. Cancelar no modifica el campo. Si el servidor rechaza el guardado, se conserva la vista previa para reintentar. Los cambios de Earth no se sincronizan automáticamente.
+
+Las instrucciones de dibujo corresponden a Earth web en computadora. AgroManager admite subir y revisar los archivos desde el navegador del celular. Referencias: [ver, marcar y exportar en Earth](https://developers.google.com/maps/documentation/earth/quickstart), [importar archivos](https://developers.google.com/maps/documentation/earth/import-data?hl=es).
+
 ## Publicación
 
 Esta mejora requiere publicar backend y frontend. **Aplicar primero** la migración `20261227000000_add_campo_geometria` y generar Prisma Client antes de arrancar el backend actualizado:

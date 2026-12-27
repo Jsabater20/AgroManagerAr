@@ -16,6 +16,7 @@ import { UmbralesAlertaHidricaCampo } from '../../components/campos/UmbralesAler
 import GoogleEarthPanel from '../../components/campos/GoogleEarthPanel';
 import CoordinateFields from '../../components/campos/CoordinateFields';
 import DetailSection from '../../components/ui/DetailSection';
+import { geometryCenter } from '../../lib/campoGeometry';
 
 const emptyLote: CreateLoteDto = { nombre: '', hectareas: 0 };
 
@@ -134,7 +135,11 @@ export default function CampoDetailPage() {
         {campo.propietario && <StatCard label="Propietario" value={campo.propietario} />}
       </div>
 
-      <GoogleEarthPanel campo={campo} onEdit={() => { setEditForm({ nombre: campo.nombre, hectareas: campo.hectareas, ubicacion: campo.ubicacion ?? '', propietario: campo.propietario ?? '', latitud: campo.latitud ?? undefined, longitud: campo.longitud ?? undefined }); setShowEditModal(true); }} />
+      <GoogleEarthPanel key={campoId} campo={campo} onSaveGeometry={async (geometria) => {
+        await camposApi.update(campoId, { geometria, ...geometryCenter(geometria) });
+        await queryClient.invalidateQueries({ queryKey: ['campos'] });
+        toast.success('Ubicación del campo actualizada');
+      }} onEdit={() => { setEditForm({ nombre: campo.nombre, hectareas: campo.hectareas, ubicacion: campo.ubicacion ?? '', propietario: campo.propietario ?? '', latitud: campo.latitud ?? undefined, longitud: campo.longitud ?? undefined }); setShowEditModal(true); }} />
 
       {/* Lotes */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">

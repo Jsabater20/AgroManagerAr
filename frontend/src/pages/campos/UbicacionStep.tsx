@@ -5,6 +5,7 @@ import { ubicacionApi, type Provincia, type Localidad } from '../../api/ubicacio
 import CoordinateFields from '../../components/campos/CoordinateFields';
 import CampoGeometryMap from '../../components/campos/CampoGeometryMap';
 import EarthFileImport from '../../components/campos/EarthFileImport';
+import GoogleEarthGuide from '../../components/campos/GoogleEarthGuide';
 import { getCoordinates, googleEarthUrl, downloadCampoKml } from '../../lib/googleEarth';
 import { geometryHectares, type CampoGeometry } from '../../lib/campoGeometry';
 
@@ -181,6 +182,11 @@ export default function UbicacionStep({
         </div>
 
         {mode === 'earth' && <div className="space-y-4">
+          <div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 dark:border-emerald-900 dark:bg-gray-900">
+            <div><h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">¿Querés marcarlo en Google Earth?</h3><p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">Abrilo en otra pestaña, dibujá el contorno y volvé a subir el archivo. Tu formulario queda abierto acá.</p></div>
+            <a href={coordinates ? googleEarthUrl(coordinates) : 'https://earth.google.com/web/'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Marcar en Google Earth ↗<span className="sr-only">(abre otra pestaña)</span></a>
+            <GoogleEarthGuide />
+          </div>
           <EarthFileImport onSelect={onGeometriaChange} onBusyChange={setImporting} />
           <p className="text-sm text-gray-600">¿Todavía no tenés un archivo? Elegí “Dibujar contorno” y marcá las esquinas en el mapa.</p>
           {mapa}
