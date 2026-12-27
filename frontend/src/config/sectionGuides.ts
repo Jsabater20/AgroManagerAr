@@ -13,13 +13,13 @@ const guides: Record<string, SectionGuide> = {
   },
   campos: {
     title: 'Campos y lotes', purpose: 'Registrá dónde trabajás y organizá cada establecimiento por sectores.',
-    steps: [['Creá un campo', 'Elegí Nuevo campo y completá el nombre, la superficie y las actividades.'], ['Ubicalo', 'Seleccioná la provincia y localidad. Podés marcarlo en el mapa o ingresar sus coordenadas.'], ['Agregá los lotes', 'Abrí el campo y elegí Agregar lote. Un lote es un sector del campo con nombre y superficie propios.']],
+    steps: [['Creá un campo', 'Elegí Nuevo campo y completá el nombre, la superficie y las actividades.'], ['Ubicalo', 'Seleccioná la provincia y localidad. Podés importar un KML/KMZ de Google Earth, dibujar el contorno o ingresar coordenadas.'], ['Agregá los lotes', 'Abrí el campo y elegí Agregar lote. Un lote es un sector del campo con nombre y superficie propios.']],
     tip: 'Desde el detalle de un campo podés abrir su ubicación en Google Earth o descargar un archivo KML.',
   },
   campo: {
     title: 'Detalle del campo', purpose: 'Consultá los lotes y la ubicación de este establecimiento.',
-    steps: [['Revisá los datos', 'Comprobá el nombre y las hectáreas. Usá Editar para corregirlos.'], ['Ubicá el campo', 'En Ubicación y Google Earth podés ver el punto guardado y descargarlo como KML.'], ['Organizá los lotes', 'Usá Agregar lote para dividir el campo en sectores. El equipo y la prevención están en Más información.']],
-    tip: 'El marcador representa un punto de ubicación. No delimita la superficie ni los límites del campo.',
+    steps: [['Revisá los datos', 'Comprobá el nombre y las hectáreas. Usá Editar para corregirlos.'], ['Ubicá el campo', 'En Ubicación y Google Earth podés ver la ubicación o el contorno guardado y descargarlo como KML.'], ['Organizá los lotes', 'Usá Agregar lote para dividir el campo en sectores. El equipo y la prevención están en Más información.']],
+    tip: 'Los contornos importados o dibujados quedan guardados como referencia. La superficie calculada es aproximada.',
   },
   lote: {
     title: 'Detalle del lote', purpose: 'Seguí la actividad de un sector específico de tu campo.',

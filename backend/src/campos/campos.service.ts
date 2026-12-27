@@ -12,6 +12,8 @@ import {
   Prisma,
   TipoRecursoActividad,
 } from '@prisma/client';
+import { geometryCenter } from './campo-geometry';
+import type { CampoGeometry } from './campo-geometry';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanService } from '../plan/plan.service';
 import { MemberAccessService } from '../organizations/member-access.service';
@@ -83,6 +85,14 @@ const PLANTILLAS_PREVENTIVAS: Record<TipoPlantillaPreventiva, AccionPlantillaPre
   ],
 };
 
+function datosMapaCampo(dto: { geometria?: CampoGeometry | null; latitud?: number; longitud?: number }) {
+  if (dto.geometria === undefined) return {};
+  return {
+    geometria: dto.geometria === null ? Prisma.DbNull : dto.geometria,
+    ...(dto.geometria && dto.latitud === undefined && dto.longitud === undefined ? geometryCenter(dto.geometria) : {}),
+  };
+}
+
 @Injectable()
 export class CamposService {
   constructor(
@@ -148,10 +158,12 @@ export class CamposService {
   async create(dto: CreateCampoDto, usuarioId: number, organizacionId: number) {
     await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Campos');
     await this.planService.checkCamposLimit(organizacionId);
-    const { actividades, ...datosCampo } = dto;
+    const { actividades, geometria, ...datosCampo } = dto;
+    const datosMapa = datosMapaCampo({ geometria, latitud: dto.latitud, longitud: dto.longitud });
     const campo = await this.prisma.campo.create({
       data: {
         ...datosCampo,
+        ...datosMapa,
         usuarioId,
         organizacionId,
         ...(actividades?.length
@@ -186,7 +198,8 @@ export class CamposService {
       }
     }
 
-    const { actividades, ...datosCampo } = dto;
+    const { actividades, geometria, ...datosCampo } = dto;
+    const datosMapa = datosMapaCampo({ geometria, latitud: dto.latitud, longitud: dto.longitud });
     const nombreCampo = datosCampo.nombre.trim();
     const lotesNormalizados = lotes.map((lote) => ({
       nombre: lote.nombre.trim(),
@@ -233,6 +246,7 @@ export class CamposService {
       const creado = await tx.campo.create({
         data: {
           ...datosCampo,
+          ...datosMapa,
           nombre: nombreCampo,
           usuarioId,
           organizacionId,
@@ -264,11 +278,13 @@ export class CamposService {
     organizacionId: number,
   ) {
     await this.findOne(id, usuarioId, organizacionId);
-    const { actividades, ...datosCampo } = dto;
+    const { actividades, geometria, ...datosCampo } = dto;
+    const datosMapa = datosMapaCampo({ geometria, latitud: dto.latitud, longitud: dto.longitud });
     return this.prisma.campo.update({
       where: { id },
       data: {
         ...datosCampo,
+        ...datosMapa,
         ...(actividades !== undefined
           ? {
               actividadesProductivas: {

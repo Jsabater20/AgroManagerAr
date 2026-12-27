@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { camposApi } from '../../api/campos.api';
 import UbicacionStep from './UbicacionStep';
 import { getCoordinates } from '../../lib/googleEarth';
+import { geometryCenter, type CampoGeometry } from '../../lib/campoGeometry';
 
 type Actividad = 'AGRICULTURA' | 'GANADERIA' | 'MIXTO';
 
@@ -48,6 +49,8 @@ export default function NuevoCampoWizard({ onClose }: Props) {
   const [provincia, setProvincia] = useState('');
   const [localidad, setLocalidad] = useState('');
   const [ubicacion, setUbicacion] = useState('');
+  const [geometria, setGeometria] = useState<CampoGeometry | null>(null);
+  const [mapaPendiente, setMapaPendiente] = useState(false);
   const [latitud, setLatitud] = useState<number | null>(null);
   const [longitud, setLongitud] = useState<number | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -71,6 +74,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
         provincia: provincia || undefined,
         localidad: localidad || undefined,
         propietario: propietario.trim() || undefined,
+        geometria: geometria ?? undefined,
         latitud: latitud ?? undefined,
         longitud: longitud ?? undefined,
         actividades: actividad ? ACTIVIDADES_POR_TIPO[actividad] : undefined,
@@ -98,9 +102,9 @@ export default function NuevoCampoWizard({ onClose }: Props) {
 
   const canGoNext = () => {
     if (step === 0) return nombre.trim().length > 0;
-    if (step === 1) return (latitud === null && longitud === null) || getCoordinates(latitud, longitud) !== null;
+    if (step === 1) return !mapaPendiente && ((latitud === null && longitud === null) || getCoordinates(latitud, longitud) !== null);
     if (step === 2) return hectareasCoinciden; // lotes deben coincidir con hectáreas totales
-    if (step === 3) return actividad !== null && ((latitud === null && longitud === null) || getCoordinates(latitud, longitud) !== null);
+    if (step === 3) return actividad !== null && hectareasTotal >= 0.1 && ((latitud === null && longitud === null) || getCoordinates(latitud, longitud) !== null);
     return false;
   };
 
@@ -128,6 +132,9 @@ export default function NuevoCampoWizard({ onClose }: Props) {
       (pos) => {
         setLatitud(pos.coords.latitude);
         setLongitud(pos.coords.longitude);
+        setGeometria((actual) => actual?.type === 'Point'
+          ? { type: 'Point', coordinates: [pos.coords.longitude, pos.coords.latitude] }
+          : actual);
         setGpsLoading(false);
         toast.success('Ubicación capturada');
       },
@@ -193,7 +200,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
           </h2>
           <p className="text-green-200 text-sm mt-0.5">
             {step === 0 && 'Ingresá la información básica de tu establecimiento'}
-            {step === 1 && 'Marcá el campo en el mapa o pegá sus coordenadas. La ubicación es opcional.'}
+            {step === 1 && 'Importá Google Earth, dibujá el contorno o indicá un punto de ubicación.'}
             {step === 2 && 'Dividí el campo en lotes (podés hacerlo después también)'}
             {step === 3 && '¿A qué se dedica este campo?'}
             {step === 4 && 'Tu campo está listo para empezar a gestionar'}
@@ -255,6 +262,11 @@ export default function NuevoCampoWizard({ onClose }: Props) {
               provincia={provincia}   setProvincia={setProvincia}
               localidad={localidad}   setLocalidad={setLocalidad}
               ubicacion={ubicacion}   setUbicacion={setUbicacion}
+              geometria={geometria}
+              onGeometriaChange={(geometry) => { setGeometria(geometry); if (geometry) { const center = geometryCenter(geometry); setLatitud(center.latitud); setLongitud(center.longitud); } }}
+              onUseArea={(area) => { setHectareas(area.toFixed(2)); toast.success('Superficie del contorno aplicada al campo'); }}
+              nombreCampo={nombre}
+              onPendingChange={setMapaPendiente}
               latitud={latitud}       setLatitud={setLatitud}
               longitud={longitud}     setLongitud={setLongitud}
               gpsLoading={gpsLoading} onGps={handleGps}
@@ -401,6 +413,9 @@ export default function NuevoCampoWizard({ onClose }: Props) {
           )}
         </div>
 
+        {step === 1 && mapaPendiente && <p role="status" className="px-6 pb-3 text-xs text-emerald-700">Terminá de cargar el archivo o confirmá el contorno para continuar. Podés cancelar el dibujo si no querés usarlo.</p>}
+        {step === 3 && hectareasTotal < 0.1 && <div className="px-6 pb-3 text-sm text-amber-700" role="status">Ingresá la superficie del campo (al menos 0,1 ha) en Datos básicos o usá la superficie estimada del contorno en Ubicación.</div>}
+
         {/* ── Footer ── */}
         <div className="mobile-wizard-footer px-6 pb-6 flex items-center justify-between">
           {/* Botón Atrás */}
@@ -422,7 +437,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
             <div className="flex items-center gap-2">
               {(step === 1 || step === 2) && (
                 <button
-                  onClick={() => { if (step === 1) { setLatitud(null); setLongitud(null); } setStep((s) => s + 1); }}
+                  onClick={() => { if (step === 1) { setLatitud(null); setLongitud(null); setGeometria(null); } setStep((s) => s + 1); }}
                   className="text-sm text-gray-400 hover:text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   Omitir

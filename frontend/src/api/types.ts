@@ -91,6 +91,7 @@ export interface Lote {
 }
 
 export interface Campo {
+  geometria?: import('../lib/campoGeometry').CampoGeometry | null;
   id: number;
   nombre: string;
   ubicacion?: string;
@@ -107,6 +108,7 @@ export interface Campo {
 }
 
 export interface CreateCampoDto {
+  geometria?: import('../lib/campoGeometry').CampoGeometry | null;
   nombre: string;
   hectareas: number;
   ubicacion?: string;

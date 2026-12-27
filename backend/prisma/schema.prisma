@@ -289,6 +289,7 @@ model Campo {
   perfilRiesgoHidrico     PerfilRiesgoHidricoCampo?
   checklistHidrico        ChecklistPreventivoHidrico[]
   umbralAlertaHidrica     UmbralAlertaHidricaCampo?
+  geometria               Json?
   agroBotIdempotencyKey   String?                   @unique
   actividadesProductivas  CampoActividadProductiva[]
 

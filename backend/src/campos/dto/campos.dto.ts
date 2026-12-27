@@ -1,5 +1,6 @@
 import {
   IsNotEmpty,
+  ValidateBy,
   IsNumber,
   IsEnum,
   IsArray,
@@ -10,9 +11,25 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { isCampoGeometry } from '../campo-geometry';
+import type { CampoGeometry } from '../campo-geometry';
 import { ActividadProductiva, NivelRiesgoHidrico } from '@prisma/client';
 
+const GeometriaCampo = () =>
+  ValidateBy({
+    name: 'geometriaCampo',
+    validator: {
+      validate: isCampoGeometry,
+      defaultMessage: () =>
+        'La geometría debe ser un punto o contorno GeoJSON válido con un máximo de 1000 vértices.',
+    },
+  });
+
 export class CreateCampoDto {
+  @IsOptional()
+  @GeometriaCampo()
+  geometria?: CampoGeometry | null;
+
   @IsNotEmpty({ message: 'El nombre es requerido' })
   nombre!: string;
 
@@ -60,6 +77,10 @@ export class CreateCampoDto {
 }
 
 export class UpdateCampoDto {
+  @IsOptional()
+  @GeometriaCampo()
+  geometria?: CampoGeometry | null;
+
   @IsOptional()
   @IsString()
   nombre?: string;

@@ -1,30 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { Navigation, Loader2, MapPin } from 'lucide-react';
+import { Navigation, Loader2, MapPin, Globe2 } from 'lucide-react';
 import { ubicacionApi, type Provincia, type Localidad } from '../../api/ubicacion.api';
 import CoordinateFields from '../../components/campos/CoordinateFields';
-import { getCoordinates, googleEarthUrl } from '../../lib/googleEarth';
-
-// ── Fix Leaflet default marker icons en Vite ──────────────────────────────────
-L.Icon.Default.imagePath = 'https://unpkg.com/leaflet@1.9.4/dist/images/';
-
-// ── Subcomponentes del mapa ───────────────────────────────────────────────────
-function ClickHandler({ onMapClick }: { onMapClick: (lat: number, lng: number) => void }) {
-  useMapEvents({ click: (e) => onMapClick(e.latlng.lat, e.latlng.lng) });
-  return null;
-}
-
-function MapCenterer({ lat, lng, zoom }: { lat: number; lng: number; zoom: number }) {
-  const map = useMap();
-  useEffect(() => { map.setView([lat, lng], zoom); }, [lat, lng, zoom, map]);
-  return null;
-}
+import CampoGeometryMap from '../../components/campos/CampoGeometryMap';
+import EarthFileImport from '../../components/campos/EarthFileImport';
+import { getCoordinates, googleEarthUrl, downloadCampoKml } from '../../lib/googleEarth';
+import { geometryHectares, type CampoGeometry } from '../../lib/campoGeometry';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 interface Props {
+  geometria: CampoGeometry | null;
+  onGeometriaChange: (geometry: CampoGeometry | null) => void;
+  onUseArea: (hectares: number) => void;
+  nombreCampo: string;
+  onPendingChange: (pending: boolean) => void;
   provincia: string;
   setProvincia: (v: string) => void;
   localidad: string;
@@ -41,6 +31,7 @@ interface Props {
 
 // ── Componente principal ──────────────────────────────────────────────────────
 export default function UbicacionStep({
+  geometria, onGeometriaChange, onUseArea, nombreCampo, onPendingChange,
   provincia, setProvincia,
   localidad, setLocalidad,
   ubicacion, setUbicacion,
@@ -49,6 +40,9 @@ export default function UbicacionStep({
   gpsLoading, onGps,
 }: Props) {
   const coordinates = getCoordinates(latitud, longitud);
+  const [drawing, setDrawing] = useState(false);
+  const [importing, setImporting] = useState(false);
+  useEffect(() => { onPendingChange(drawing || importing); return () => onPendingChange(false); }, [drawing, importing, onPendingChange]);
   const [mode, setMode] = useState<'gps' | 'mapa' | 'earth'>('mapa');
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number; zoom: number }>({
     lat: -38.5,
@@ -96,7 +90,10 @@ export default function UbicacionStep({
   const handleMapClick = (lat: number, lng: number) => {
     setLatitud(lat);
     setLongitud(lng);
+    if (geometria?.type === 'Point') onGeometriaChange({ type: 'Point', coordinates: [lng, lat] });
   };
+
+  const mapa = <CampoGeometryMap key={JSON.stringify(geometria)} geometry={geometria} reference={coordinates} center={mapCenter} onGeometryChange={onGeometriaChange} onPointChange={handleMapClick} onUseArea={onUseArea} onDrawingChange={setDrawing} />;
 
   // ── UI ──────────────────────────────────────────────────────────────────────
   return (
@@ -180,12 +177,17 @@ export default function UbicacionStep({
             <MapPin size={14} />
             Marcar en mapa
           </button>
-          <button type="button" onClick={() => setMode('earth')} aria-pressed={mode === 'earth'} className={`flex-1 rounded-md px-2 py-2 text-xs font-semibold transition-all sm:text-sm ${mode === 'earth' ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'}`}>Coordenadas / Earth</button>
+          <button type="button" onClick={() => setMode('earth')} aria-pressed={mode === 'earth'} className={`flex-1 rounded-md px-2 py-2 text-xs font-semibold transition-all sm:text-sm ${mode === 'earth' ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'}`}><Globe2 size={15} className="mr-1 inline" aria-hidden="true" />Google Earth</button>
         </div>
 
-        {mode === 'earth' && <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4"><CoordinateFields latitud={latitud} longitud={longitud} onChange={(lat, lng) => { setLatitud(lat); setLongitud(lng); }} /><a href={coordinates ? googleEarthUrl(coordinates) : 'https://earth.google.com/web/'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-green-700 underline underline-offset-4">Abrir Google Earth en otra pestaña ↗</a><p className="text-xs leading-relaxed text-gray-500">Buscá tu campo en Earth y copiá la latitud y longitud en grados decimales. Se guardan al confirmar el campo.</p></div>}
+        {mode === 'earth' && <div className="space-y-4">
+          <EarthFileImport onSelect={onGeometriaChange} onBusyChange={setImporting} />
+          <p className="text-sm text-gray-600">¿Todavía no tenés un archivo? Elegí “Dibujar contorno” y marcá las esquinas en el mapa.</p>
+          {mapa}
+          <details className="rounded-xl border border-gray-200 p-3"><summary className="cursor-pointer text-sm font-semibold text-gray-700">Usar coordenadas o abrir Google Earth</summary><div className="mt-3 space-y-3"><CoordinateFields latitud={latitud} longitud={longitud} onChange={(lat, lng) => { setLatitud(lat); setLongitud(lng); if (lat !== null && lng !== null && geometria?.type === 'Point' && getCoordinates(lat, lng)) onGeometriaChange({ type: 'Point', coordinates: [lng, lat] }); }} /><a href={coordinates ? googleEarthUrl(coordinates) : 'https://earth.google.com/web/'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-green-700 underline underline-offset-4">Abrir Google Earth en otra pestaña ↗</a><p className="text-xs leading-relaxed text-gray-500">En Google Earth dibujá un polígono o creá un marcador, exportalo como KML/KMZ y subilo arriba. También podés pegar sus coordenadas en grados decimales.</p></div></details>
+        </div>}
 
-        {mode === 'gps' && <p className="mb-3 text-xs leading-relaxed text-gray-500">Usá esta opción si estás físicamente en el campo. Si estás en tu casa o en una oficina, elegí Marcar en mapa o Coordenadas / Earth.</p>}
+        {mode === 'gps' && <p className="mb-3 text-xs leading-relaxed text-gray-500">Usá esta opción si estás físicamente en el campo. Si estás en tu casa o en una oficina, elegí Marcar en mapa o Google Earth.</p>}
 
         {/* GPS actual */}
         {mode === 'gps' && (
@@ -220,45 +222,8 @@ export default function UbicacionStep({
           )
         )}
 
-        {/* Mapa picker */}
-        {mode === 'mapa' && (
-          <div className="space-y-2">
-            <p className="text-xs text-gray-400">
-              {coordinates
-                ? `📍 ${coordinates.latitud.toFixed(5)}, ${coordinates.longitud.toFixed(5)}`
-                : 'Hacé clic en el mapa para marcar la ubicación del campo'}
-            </p>
-            <div
-              className="isolate rounded-xl overflow-hidden border border-gray-200"
-              style={{ height: 220 }}
-            >
-              <MapContainer
-                center={[mapCenter.lat, mapCenter.lng]}
-                zoom={mapCenter.zoom}
-                style={{ height: '100%', width: '100%' }}
-              >
-                <TileLayer
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                />
-                <MapCenterer lat={mapCenter.lat} lng={mapCenter.lng} zoom={mapCenter.zoom} />
-                <ClickHandler onMapClick={handleMapClick} />
-                {latitud !== null && longitud !== null && (
-                  <Marker position={[latitud, longitud]} />
-                )}
-              </MapContainer>
-            </div>
-            {coordinates && (
-              <button
-                type="button"
-                onClick={() => { setLatitud(null); setLongitud(null); }}
-                className="text-xs text-red-500 hover:underline"
-              >
-                Quitar marcador
-              </button>
-            )}
-          </div>
-        )}
+        {mode === 'mapa' && <div className="space-y-3"><p className="text-xs text-gray-500">Marcá un punto para ubicar el campo o dibujá su contorno.</p>{mapa}</div>}
+        {geometria && <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => downloadCampoKml({ nombre: nombreCampo || 'Campo', hectareas: geometryHectares(geometria), geometria, latitud, longitud, ubicacion })} className="min-h-11 rounded-lg border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-700">Descargar para Google Earth (.kml)</button><button type="button" onClick={() => { onGeometriaChange(null); setLatitud(null); setLongitud(null); }} className="min-h-11 rounded-lg px-3 py-2 text-sm text-red-600">Quitar ubicación y contorno</button></div>}
       </div>
     </div>
   );

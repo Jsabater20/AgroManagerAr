@@ -3,15 +3,46 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 
+async function moduleUrl(url) {
+  const source = await readFile(url, 'utf8');
+  let { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
+  for (const match of [...outputText.matchAll(/from\s+(['"])(\.[^'"]+)\1/g)]) {
+    const dependency = await moduleUrl(new URL(match[2] + '.ts', url));
+    outputText = outputText.replace(match[0], `from '${dependency}'`);
+  }
+  return `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`;
+}
 async function loadTypeScript(file) {
-  const source = await readFile(new URL(file, import.meta.url), 'utf8');
-  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  return import(await moduleUrl(new URL(file, import.meta.url)));
 }
 
 const earth = await loadTypeScript('../src/lib/googleEarth.ts');
 const { getSectionGuide } = await loadTypeScript('../src/config/sectionGuides.ts');
 const { mobileDestinations } = await loadTypeScript('../src/config/mobileNavigation.ts');
+const geometry = await loadTypeScript('../src/lib/campoGeometry.ts');
+
+test('contornos: cierra el polígono, estima superficie y rechaza lados cruzados', () => {
+  const polygon = geometry.polygonFromVertices([[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01]]);
+  assert.equal(geometry.isCampoGeometry(polygon), true);
+  assert.deepEqual(polygon.coordinates[0].at(-1), [0, 0]);
+  assert.ok(Math.abs(geometry.geometryHectares(polygon) - 123.64) < 1);
+  assert.throws(() => geometry.polygonFromVertices([[0, 0], [1, 1], [0, 1], [1, 0]]));
+  assert.equal(geometry.isCampoGeometry({ type: 'Point', coordinates: [181, 0] }), false);
+  assert.equal(geometry.isCampoGeometry({ type: 'Polygon', coordinates: [] }), false);
+});
+
+test('KML: conserva contornos con huecos y varios polígonos al exportar', () => {
+  const outer = [[0, 0], [0.02, 0], [0.02, 0.02], [0, 0.02], [0, 0]];
+  const hole = [[0.005, 0.005], [0.015, 0.005], [0.015, 0.015], [0.005, 0.015], [0.005, 0.005]];
+  const shape = { type: 'MultiPolygon', coordinates: [[outer, hole], [outer]] };
+  assert.ok(geometry.isCampoGeometry(shape));
+  const xml = earth.createCampoKml({ nombre: 'Campo', hectareas: 123, geometria: shape });
+  assert.equal((xml.match(/<Polygon>/g) ?? []).length, 2);
+  assert.match(xml, /<innerBoundaryIs>/);
+  assert.match(xml, /<MultiGeometry>/);
+  assert.doesNotMatch(xml, /<Point>/);
+  assert.ok(geometry.geometryHectares({ type: 'Polygon', coordinates: [outer, hole] }) < geometry.geometryHectares({ type: 'Polygon', coordinates: [outer] }));
+});
 
 test('accesos móviles: respeta los módulos activos del miembro', () => {
   assert.deepEqual(mobileDestinations(3, false, ['Campos']).map((item) => item.to), ['/org/3/campos']);
