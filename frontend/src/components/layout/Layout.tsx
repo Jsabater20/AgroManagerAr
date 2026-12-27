@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { Moon, Sun, Search, Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
@@ -12,51 +12,58 @@ import DemoBanner from '../ui/DemoBanner';
 import PageBackButton from './PageBackButton';
 import ResponsablesEquipo from '../equipo/ResponsablesEquipo';
 import { useAuthStore } from '../../store/auth.store';
+import SectionGuide from './SectionGuide';
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const usuario = useAuthStore((state) => state.usuario);
   const activeOrgId = useAuthStore((state) => state.activeOrgId());
   const { theme, toggle } = useThemeStore();
   const { open: searchOpen, setOpen: setSearchOpen } = useGlobalSearch();
   const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding();
+  const isOwner = usuario?.organizaciones?.some((org) => org.id === Number(activeOrgId) && org.propietarioId === usuario.id) ?? false;
 
   if (!activeOrgId && usuario?.empresas?.length) {
     return <Navigate to="/empresa/estado" replace />;
   }
 
   return (
-    <div className="min-h-screen bg-[#eaf1ed] dark:bg-gray-950">
+    <div className="app-shell min-h-screen bg-[#eaf1ed] dark:bg-gray-950">
+      <a href="#app-main" className="sr-only fixed left-4 top-3 z-[100] rounded-lg bg-white px-4 py-3 font-semibold text-emerald-800 shadow-lg focus:not-sr-only">Ir al contenido</a>
       <DemoBanner />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-      {showOnboarding && <OnboardingWizard onClose={dismissOnboarding} />}
+      {showOnboarding && isOwner && <OnboardingWizard onClose={dismissOnboarding} />}
 
       {/* Backdrop */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-30"
-          onClick={() => setSidebarOpen(false)}
+          onClick={closeSidebar}
         />
       )}
 
       <Sidebar
         open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        onClose={closeSidebar}
       />
 
       {/* Topbar */}
       <header className="sticky top-0 z-20 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm">
-        <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px' }} className="h-14 flex items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-[1100px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-gray-200 px-2.5 text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
             aria-label="Abrir menú"
+            aria-controls="app-navigation"
+            aria-expanded={sidebarOpen}
           >
             <Menu size={20} />
+            <span className="hidden text-sm font-semibold sm:inline">Menú</span>
           </button>
 
           {/* Organization Selector */}
-          <OrganizationSelector />
+          <div className="min-w-0"><OrganizationSelector /></div>
 
           <div className="ml-auto flex items-center gap-2">
             <button
@@ -65,17 +72,19 @@ export default function Layout() {
             >
               <Search size={14} />
               <span>Buscar</span>
-              <kbd className="text-[10px] bg-gray-100 dark:bg-gray-800 px-1 rounded border border-gray-200 dark:border-gray-600">⌘K</kbd>
+              <kbd className="text-[10px] bg-gray-100 dark:bg-gray-800 px-1 rounded border border-gray-200 dark:border-gray-600">Ctrl K</kbd>
             </button>
             <button
               onClick={() => setSearchOpen(true)}
               className="sm:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              aria-label="Buscar un campo, animal o tarea"
             >
               <Search size={18} />
             </button>
             <button
               onClick={toggle}
               title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+              aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
               className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
@@ -86,13 +95,14 @@ export default function Layout() {
       </header>
 
       {/* Contenido centrado */}
-      <main style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 24px' }}>
+      <main id="app-main" tabIndex={-1} className="mx-auto max-w-[1100px] px-4 py-6 outline-none sm:px-6 sm:py-8">
         <PageBackButton />
-        <ResponsablesEquipo />
+        <SectionGuide />
         <Outlet />
+        <ResponsablesEquipo />
       </main>
 
-      <AiChat />
+      <div className="app-assistant"><AiChat /></div>
     </div>
   );
 }

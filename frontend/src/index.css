@@ -448,3 +448,11 @@ html.dark .digital-demo .bg-amber-100 {
 html.dark .digital-demo .text-amber-950 {
   color: #451a03;
 }
+
+/* Ayudas y paneles secundarios: el contenido operativo conserva la prioridad. */
+.section-guide > summary::-webkit-details-marker,
+.detail-section > summary::-webkit-details-marker,
+.nav-group > summary::-webkit-details-marker { display: none; }
+.app-shell :focus-visible { outline: 2px solid #16a34a; outline-offset: 3px; }
+.app-shell:has(main [aria-modal="true"]) > .app-assistant { visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

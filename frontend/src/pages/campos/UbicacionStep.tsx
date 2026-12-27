@@ -5,6 +5,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Navigation, Loader2, MapPin } from 'lucide-react';
 import { ubicacionApi, type Provincia, type Localidad } from '../../api/ubicacion.api';
+import CoordinateFields from '../../components/campos/CoordinateFields';
+import { getCoordinates, googleEarthUrl } from '../../lib/googleEarth';
 
 // ── Fix Leaflet default marker icons en Vite ──────────────────────────────────
 L.Icon.Default.imagePath = 'https://unpkg.com/leaflet@1.9.4/dist/images/';
@@ -46,7 +48,8 @@ export default function UbicacionStep({
   longitud, setLongitud,
   gpsLoading, onGps,
 }: Props) {
-  const [mode, setMode] = useState<'gps' | 'mapa'>('gps');
+  const coordinates = getCoordinates(latitud, longitud);
+  const [mode, setMode] = useState<'gps' | 'mapa' | 'earth'>('mapa');
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number; zoom: number }>({
     lat: -38.5,
     lng: -63.5,
@@ -151,13 +154,14 @@ export default function UbicacionStep({
         />
       </div>
 
-      {/* Toggle GPS / Mapa */}
+      {/* Elegí cómo ubicar el campo */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">Coordenadas GPS</label>
-        <div className="flex rounded-lg border border-gray-200 p-0.5 bg-gray-50 mb-3">
+        <p className="mb-2 text-sm font-semibold text-gray-700">¿Cómo querés ubicar el campo?</p>
+        <div className="mb-3 grid grid-cols-1 gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1 sm:grid-cols-3">
           <button
             type="button"
             onClick={() => setMode('gps')}
+            aria-pressed={mode === 'gps'}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-sm font-medium transition-all ${
               mode === 'gps' ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'
             }`}
@@ -167,7 +171,8 @@ export default function UbicacionStep({
           </button>
           <button
             type="button"
-            onClick={() => setMode('mapa')}
+            onClick={() => { setMode('mapa'); if (coordinates) setMapCenter({ lat: coordinates.latitud, lng: coordinates.longitud, zoom: 14 }); }}
+            aria-pressed={mode === 'mapa'}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-sm font-medium transition-all ${
               mode === 'mapa' ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'
             }`}
@@ -175,16 +180,21 @@ export default function UbicacionStep({
             <MapPin size={14} />
             Marcar en mapa
           </button>
+          <button type="button" onClick={() => setMode('earth')} aria-pressed={mode === 'earth'} className={`flex-1 rounded-md px-2 py-2 text-xs font-semibold transition-all sm:text-sm ${mode === 'earth' ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'}`}>Coordenadas / Earth</button>
         </div>
+
+        {mode === 'earth' && <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4"><CoordinateFields latitud={latitud} longitud={longitud} onChange={(lat, lng) => { setLatitud(lat); setLongitud(lng); }} /><a href={coordinates ? googleEarthUrl(coordinates) : 'https://earth.google.com/web/'} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-green-700 underline underline-offset-4">Abrir Google Earth en otra pestaña ↗</a><p className="text-xs leading-relaxed text-gray-500">Buscá tu campo en Earth y copiá la latitud y longitud en grados decimales. Se guardan al confirmar el campo.</p></div>}
+
+        {mode === 'gps' && <p className="mb-3 text-xs leading-relaxed text-gray-500">Usá esta opción si estás físicamente en el campo. Si estás en tu casa o en una oficina, elegí Marcar en mapa o Coordenadas / Earth.</p>}
 
         {/* GPS actual */}
         {mode === 'gps' && (
-          latitud && longitud ? (
+          coordinates ? (
             <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-xl">
               <div className="flex items-center gap-2">
                 <MapPin size={14} className="text-green-700 shrink-0" />
                 <span className="text-xs text-green-800 font-mono">
-                  {latitud.toFixed(5)}, {longitud.toFixed(5)}
+                  {coordinates.latitud.toFixed(5)}, {coordinates.longitud.toFixed(5)}
                 </span>
               </div>
               <button
@@ -214,12 +224,12 @@ export default function UbicacionStep({
         {mode === 'mapa' && (
           <div className="space-y-2">
             <p className="text-xs text-gray-400">
-              {latitud && longitud
-                ? `📍 ${latitud.toFixed(5)}, ${longitud.toFixed(5)}`
+              {coordinates
+                ? `📍 ${coordinates.latitud.toFixed(5)}, ${coordinates.longitud.toFixed(5)}`
                 : 'Hacé clic en el mapa para marcar la ubicación del campo'}
             </p>
             <div
-              className="rounded-xl overflow-hidden border border-gray-200"
+              className="isolate rounded-xl overflow-hidden border border-gray-200"
               style={{ height: 220 }}
             >
               <MapContainer
@@ -238,7 +248,7 @@ export default function UbicacionStep({
                 )}
               </MapContainer>
             </div>
-            {latitud && longitud && (
+            {coordinates && (
               <button
                 type="button"
                 onClick={() => { setLatitud(null); setLongitud(null); }}

@@ -26,6 +26,8 @@ import { WhatsAppIcon, WHATSAPP_BUSINESS_URL } from '../../components/ui/WhatsAp
 import { AlertasOperativasPanel } from '../../components/dashboard/AlertasOperativasPanel';
 import { PromocionBienvenida } from '../../components/promociones/PromocionBienvenida';
 import { ResumenHidricoDashboard } from '../../components/dashboard/ResumenHidricoDashboard';
+import GettingStarted from '../../components/dashboard/GettingStarted';
+import DetailSection from '../../components/ui/DetailSection';
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -57,12 +59,12 @@ export default function DashboardPage() {
       (modulo) => modulo.moduloNombre === 'Dashboard' && modulo.activo,
     ) === true;
 
-  const { data: campos = [] as any[],   isLoading: lCampos }   = useQuery({ queryKey: ['campos', orgId],   queryFn: () => camposApi.getAll(), enabled: puedeVerDashboard });
+  const { data: campos = [] as any[],   isLoading: lCampos, isSuccess: camposCargados }   = useQuery({ queryKey: ['campos', orgId],   queryFn: () => camposApi.getAll(), enabled: puedeVerDashboard });
   const { data: siembras = [] as any[], isLoading: lSiembras } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll(), enabled: puedeVerDashboard });
   const { data: insumos = [] as any[]                        } = useQuery({ queryKey: ['insumos', orgId],  queryFn: () => insumosApi.getAll(), enabled: puedeVerDashboard });
   const { data: animales = [] as any[], isLoading: lAnimales } = useQuery({ queryKey: ['ganado', orgId],   queryFn: () => ganadoApi.getAll(), enabled: puedeVerDashboard });
-  const { data: tareas = [] as any[],   isLoading: lTareas   } = useQuery({ queryKey: ['tareas', orgId],   queryFn: () => tareasApi.getAll(), enabled: puedeVerDashboard });
-  const { data: finanzas = [] as any[], isLoading: lFinanzas } = useQuery({ queryKey: ['finanzas', orgId], queryFn: () => finanzasApi.getAll(), enabled: puedeVerDashboard });
+  const { data: tareas = [] as any[],   isLoading: lTareas, isSuccess: tareasCargadas } = useQuery({ queryKey: ['tareas', orgId],   queryFn: () => tareasApi.getAll(), enabled: puedeVerDashboard });
+  const { data: finanzas = [] as any[], isLoading: lFinanzas, isSuccess: finanzasCargadas } = useQuery({ queryKey: ['finanzas', orgId], queryFn: () => finanzasApi.getAll(), enabled: puedeVerDashboard });
 
   if (!isOwner && !isSuperAdmin && miembroActualQuery.isLoading) {
     return <div className="py-12 text-center text-sm text-gray-500">Verificando permisos...</div>;
@@ -71,7 +73,7 @@ export default function DashboardPage() {
   if (!puedeVerDashboard) {
     return (
       <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-8 text-center text-sm text-gray-600">
-        <p>El propietario todavía no te habilitó el acceso al dashboard.</p>
+        <p>El propietario todavía no te habilitó el acceso al inicio.</p>
         <a
           href={WHATSAPP_BUSINESS_URL}
           target="_blank"
@@ -145,7 +147,6 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-shell space-y-6">
-      <PromocionBienvenida organizacionId={orgIdNum} />
       {/* Header banner */}
       <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-slate-800 via-slate-700 to-emerald-800 shadow-lg">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(52,211,153,0.15),transparent_60%)]" />
@@ -172,10 +173,10 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <AlertasOperativasPanel organizacionId={orgIdNum} />
 
-      <ResumenHidricoDashboard organizacionId={orgIdNum} />
+      {isOwner && camposCargados && tareasCargadas && finanzasCargadas && <GettingStarted orgId={orgId!} hasCampos={totalCampos > 0} hasTareas={tareas.length > 0} hasMovimientos={finanzas.length > 0} />}
 
+      <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-bold uppercase tracking-wider text-gray-500">Tu establecimiento en un vistazo</h2></div>
       {/* KPI Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         {isLoading ? (
@@ -198,6 +199,70 @@ export default function DashboardPage() {
         )}
       </div>
 
+
+      <AlertasOperativasPanel organizacionId={orgIdNum} />
+
+      {/* Weather strip */}
+      <WeatherStrip orgId={orgId} campo={campos[0]} />
+
+      {/* Tareas + Pie + AI */}
+      <div className="grid grid-cols-1 gap-6">
+        {/* Próximas tareas */}
+        <div className="bg-white dark:bg-gray-800/70 rounded-2xl border border-gray-100 dark:border-gray-700/40 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <ClipboardList size={16} className="text-green-500" /> Próximas tareas
+            </h2>
+            <Link to={`/org/${orgId}/tareas`} className="text-xs text-green-700 font-medium flex items-center gap-1">
+              Ver todas <ArrowRight size={11} />
+            </Link>
+          </div>
+          {lTareas ? (
+            <div className="space-y-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-12 bg-gray-100 rounded-xl animate-pulse" />
+              ))}
+            </div>
+          ) : proximasTareas.length === 0 ? (
+            <div className="text-center py-10 text-gray-300">
+              <Activity size={28} className="mx-auto mb-2 opacity-40" />
+              <p className="text-sm">No hay tareas pendientes</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {proximasTareas.map((t) => {
+                const today = new Date(); today.setHours(0, 0, 0, 0);
+                const diff  = Math.ceil((new Date(t.fechaProgramada).getTime() - today.getTime()) / 86400000);
+                const overdue = diff < 0;
+                return (
+                  <div key={t.id} className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-colors ${
+                    overdue ? 'border-red-200/60 dark:border-red-900/40 bg-red-50/60 dark:bg-red-900/20' : 'border-gray-100 dark:border-gray-700/50 bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50'
+                  }`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${PRIORIDAD_DOT[t.prioridad]}`} />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{t.titulo}</p>
+                        {t.campo && <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{t.campo.nombre}</p>}
+                      </div>
+                    </div>
+                    <span className={`shrink-0 ml-3 text-xs font-semibold whitespace-nowrap ${overdue ? 'text-red-600' : diff === 0 ? 'text-orange-600' : 'text-gray-400'}`}>
+                      {overdue
+                        ? <span className="flex items-center gap-1">Hace {Math.abs(diff)}d <AlertTriangle size={10} /></span>
+                        : diff === 0 ? 'Hoy'
+                        : diff === 1 ? 'Mañana'
+                        : `En ${diff}d`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+      </div>
+
+
+      <DetailSection title="Análisis y resultados" description="Consultá ingresos, gastos y gráficos de producción cuando los necesites.">
       {/* Resumen financiero */}
       {!lFinanzas && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -206,9 +271,6 @@ export default function DashboardPage() {
           <FinCard label="Saldo"    value={saldo}    icon={DollarSign}   color={saldo >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'} bg={saldo >= 0 ? 'bg-blue-50 dark:bg-blue-900/30' : 'bg-red-50 dark:bg-red-900/30'} />
         </div>
       )}
-
-      {/* Weather strip */}
-      <WeatherStrip orgId={orgId} campo={campos[0]} />
 
       {/* Gráficos */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -281,60 +343,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Tareas + Pie + AI */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Próximas tareas */}
-        <div className="lg:col-span-2 bg-white dark:bg-gray-800/70 rounded-2xl border border-gray-100 dark:border-gray-700/40 shadow-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-              <ClipboardList size={16} className="text-green-500" /> Próximas tareas
-            </h2>
-            <Link to={`/org/${orgId}/tareas`} className="text-xs text-green-700 font-medium flex items-center gap-1">
-              Ver todas <ArrowRight size={11} />
-            </Link>
-          </div>
-          {lTareas ? (
-            <div className="space-y-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-12 bg-gray-100 rounded-xl animate-pulse" />
-              ))}
-            </div>
-          ) : proximasTareas.length === 0 ? (
-            <div className="text-center py-10 text-gray-300">
-              <Activity size={28} className="mx-auto mb-2 opacity-40" />
-              <p className="text-sm">No hay tareas pendientes</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {proximasTareas.map((t) => {
-                const today = new Date(); today.setHours(0, 0, 0, 0);
-                const diff  = Math.ceil((new Date(t.fechaProgramada).getTime() - today.getTime()) / 86400000);
-                const overdue = diff < 0;
-                return (
-                  <div key={t.id} className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-colors ${
-                    overdue ? 'border-red-200/60 dark:border-red-900/40 bg-red-50/60 dark:bg-red-900/20' : 'border-gray-100 dark:border-gray-700/50 bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50'
-                  }`}>
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${PRIORIDAD_DOT[t.prioridad]}`} />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{t.titulo}</p>
-                        {t.campo && <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{t.campo.nombre}</p>}
-                      </div>
-                    </div>
-                    <span className={`shrink-0 ml-3 text-xs font-semibold whitespace-nowrap ${overdue ? 'text-red-600' : diff === 0 ? 'text-orange-600' : 'text-gray-400'}`}>
-                      {overdue
-                        ? <span className="flex items-center gap-1">Hace {Math.abs(diff)}d <AlertTriangle size={10} /></span>
-                        : diff === 0 ? 'Hoy'
-                        : diff === 1 ? 'Mañana'
-                        : `En ${diff}d`}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
         {/* Pie estado de tareas */}
         <div className="bg-white dark:bg-gray-800/70 rounded-2xl border border-gray-100 dark:border-gray-700/40 shadow-sm p-6">
           <h2 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
@@ -370,8 +378,6 @@ export default function DashboardPage() {
             </>
           )}
         </div>
-      </div>
-
       {/* AI Insights */}
       <AiInsights />
 
@@ -384,6 +390,23 @@ export default function DashboardPage() {
           value={siembras?.reduce((a: number, s: any) => a + s.cosechas.reduce((b: number, c: any) => b + c.totalKg, 0), 0) ?? 0}
           unit="kg" to={`/org/${orgId}/reportes`} big />
       </div>
+
+
+      </DetailSection>
+
+      <DetailSection title="Agua y prevención" description="Revisá el riesgo hídrico y las acciones preventivas de tus campos.">
+        <ResumenHidricoDashboard organizacionId={orgIdNum} />
+      </DetailSection>
+
+      {isOwner && <DetailSection title="Configuración del establecimiento" description="Definí las actividades que realizás y consultá el panel de producción.">
+      {isOwner && <PerfilProductivoCard orgId={orgIdNum} />}
+
+      {isOwner && (
+        <Link to={`/org/${orgId}/produccion`} className="flex items-center justify-between rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-gray-800">
+          <span><span className="text-sm font-bold text-gray-900 dark:text-white">Panel de producción</span><span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">Reuní los indicadores de todas las actividades de este establecimiento.</span></span><ArrowRight className="text-emerald-600" size={20} />
+        </Link>
+      )}
+      </DetailSection>}
 
       <section className="flex flex-col gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
@@ -408,13 +431,7 @@ export default function DashboardPage() {
         </a>
       </section>
 
-      {isOwner && <PerfilProductivoCard orgId={orgIdNum} />}
-
-      {isOwner && (
-        <Link to={`/org/${orgId}/produccion`} className="flex items-center justify-between rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-gray-800">
-          <span><span className="text-sm font-bold text-gray-900 dark:text-white">Panel de producción</span><span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">Reuní los indicadores de todas las actividades de este establecimiento.</span></span><ArrowRight className="text-emerald-600" size={20} />
-        </Link>
-      )}
+      <PromocionBienvenida organizacionId={orgIdNum} />
     </div>
   );
 }

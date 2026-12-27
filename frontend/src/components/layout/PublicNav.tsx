@@ -3,13 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import { Sprout, Menu, X } from 'lucide-react';
 
 const links = [
-  { href: '/', label: 'Inicio' },
-  { href: '/funcionalidades', label: 'Funcionalidades' },
+  { href: '/funcionalidades', label: 'Cómo funciona' },
   { href: '/planes', label: 'Planes' },
-  { href: '/para-empresas', label: 'Empresas' },
-  { href: '/soluciones-digitales', label: 'Soluciones digitales' },
+  { href: '/para-empresas', label: 'Para empresas' },
   { href: '/contacto', label: 'Contacto' },
-  { href: '/sobre-nosotros', label: 'Sobre nosotros' },
 ];
 
 export default function PublicNav() {
@@ -64,7 +61,9 @@ export default function PublicNav() {
         <button
           className="lg:hidden p-2 text-gray-700"
           onClick={() => setOpen(!open)}
-          aria-label="Menú"
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
+          aria-controls="public-mobile-menu"
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -72,7 +71,7 @@ export default function PublicNav() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="lg:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-3">
+        <div id="public-mobile-menu" className="lg:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-3">
           {links.map((l) => (
             <Link
               key={l.href}

@@ -39,7 +39,7 @@ export default function ResponsablesEquipo() {
 
   const miembros = query.data?.miembrosModulo ?? [];
   return (
-    <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+    <details className="group mt-6 rounded-2xl border border-gray-200 bg-white"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-sm font-semibold text-gray-700"><span className="flex items-center gap-2"><UsersRound size={17} aria-hidden="true" />Equipo y accesos de esta sección</span><span className="text-xs text-gray-500">{miembros.length} persona{miembros.length === 1 ? '' : 's'} · Ver detalle</span></summary><section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/10">
       <div className="flex min-w-0 items-center gap-3">
         <span className="rounded-xl bg-emerald-100 p-2 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"><UsersRound size={18} /></span>
         <div>
@@ -54,7 +54,7 @@ export default function ResponsablesEquipo() {
       <Link to={`/org/${organizacionId}/miembros/administracion`} className="text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300">
         Administrar accesos →
       </Link>
-    </section>
+    </section></details>
   );
 }
 

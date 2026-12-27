@@ -8,6 +8,7 @@ import {
 import toast from 'react-hot-toast';
 import { camposApi } from '../../api/campos.api';
 import UbicacionStep from './UbicacionStep';
+import { getCoordinates } from '../../lib/googleEarth';
 
 type Actividad = 'AGRICULTURA' | 'GANADERIA' | 'MIXTO';
 
@@ -97,13 +98,14 @@ export default function NuevoCampoWizard({ onClose }: Props) {
 
   const canGoNext = () => {
     if (step === 0) return nombre.trim().length > 0;
-    if (step === 1) return true; // ubicación es opcional
+    if (step === 1) return (latitud === null && longitud === null) || getCoordinates(latitud, longitud) !== null;
     if (step === 2) return hectareasCoinciden; // lotes deben coincidir con hectáreas totales
-    if (step === 3) return actividad !== null;
+    if (step === 3) return actividad !== null && ((latitud === null && longitud === null) || getCoordinates(latitud, longitud) !== null);
     return false;
   };
 
   const handleNext = () => {
+    if (!canGoNext()) return;
     if (step === 3) {
       createMutation.mutate();
       return;
@@ -143,7 +145,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
   const hectareasCoinciden = lotesValidos.length === 0 || Math.abs(totalHectareasLotes - hectareasTotal) < 0.01;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Crear un campo" className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={step < 3 ? onClose : undefined} />
 
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg z-10 overflow-hidden">
@@ -191,7 +193,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
           </h2>
           <p className="text-green-200 text-sm mt-0.5">
             {step === 0 && 'Ingresá la información básica de tu establecimiento'}
-            {step === 1 && 'Elegí provincia, localidad y marcá la ubicación GPS'}
+            {step === 1 && 'Marcá el campo en el mapa o pegá sus coordenadas. La ubicación es opcional.'}
             {step === 2 && 'Dividí el campo en lotes (podés hacerlo después también)'}
             {step === 3 && '¿A qué se dedica este campo?'}
             {step === 4 && 'Tu campo está listo para empezar a gestionar'}
@@ -420,7 +422,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
             <div className="flex items-center gap-2">
               {(step === 1 || step === 2) && (
                 <button
-                  onClick={() => setStep((s) => s + 1)}
+                  onClick={() => { if (step === 1) { setLatitud(null); setLongitud(null); } setStep((s) => s + 1); }}
                   className="text-sm text-gray-400 hover:text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   Omitir

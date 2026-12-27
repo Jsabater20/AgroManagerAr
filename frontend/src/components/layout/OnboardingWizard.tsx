@@ -185,7 +185,7 @@ export default function OnboardingWizard({ onClose }: Props) {
                   placeholder="Ej: Soja, Maíz, Trigo..."
                 />
               </div>
-              <p className="text-xs text-gray-400">Podés agregar más cultivos después desde el módulo Cultivos.</p>
+              <p className="text-xs text-gray-400">Podés agregar más cultivos después desde el sección Tipos de cultivo.</p>
             </div>
           )}
 
@@ -214,7 +214,7 @@ export default function OnboardingWizard({ onClose }: Props) {
             {step === 0 && (
               <>
                 <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 text-sm text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  Saltear
+                  Omitir por ahora
                 </button>
                 <button onClick={() => setStep(1)} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white text-sm font-semibold">
                   Empezar <ArrowRight size={14} />
@@ -235,7 +235,7 @@ export default function OnboardingWizard({ onClose }: Props) {
             {step === 2 && (
               <>
                 <button onClick={() => setStep(3)} className="py-2.5 px-4 rounded-xl border border-gray-200 dark:border-gray-600 text-sm text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  Saltear
+                  Omitir por ahora
                 </button>
                 <button
                   onClick={() => cultivoMut.mutate()}
@@ -252,7 +252,7 @@ export default function OnboardingWizard({ onClose }: Props) {
                 onClick={onClose}
                 className="flex-1 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white text-sm font-semibold"
               >
-                Ir al dashboard
+                Ir al inicio
               </button>
             )}
           </div>

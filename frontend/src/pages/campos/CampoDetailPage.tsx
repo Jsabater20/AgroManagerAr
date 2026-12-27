@@ -13,6 +13,9 @@ import { ActividadCampoReciente } from '../../components/equipo/ActividadCampoRe
 import { PerfilRiesgoHidricoCampo } from '../../components/campos/PerfilRiesgoHidricoCampo';
 import { ChecklistPreventivoHidricoCampo } from '../../components/campos/ChecklistPreventivoHidricoCampo';
 import { UmbralesAlertaHidricaCampo } from '../../components/campos/UmbralesAlertaHidricaCampo';
+import GoogleEarthPanel from '../../components/campos/GoogleEarthPanel';
+import CoordinateFields from '../../components/campos/CoordinateFields';
+import DetailSection from '../../components/ui/DetailSection';
 
 const emptyLote: CreateLoteDto = { nombre: '', hectareas: 0 };
 
@@ -92,7 +95,7 @@ export default function CampoDetailPage() {
           <ArrowLeft size={15} />
           Campos
         </Link>
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="bg-emerald-50 p-2.5 rounded-xl">
               <Map size={22} className="text-emerald-700" />
@@ -104,10 +107,10 @@ export default function CampoDetailPage() {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <EvidenceAction organizacionId={Number(orgId)} origen="CAMPOS" tipoRecurso="CAMPO" recursoId={campoId} titulo={`Evidencia de ${campo.nombre}`} compacto />
             <button
-              onClick={() => { setEditForm({ nombre: campo.nombre, hectareas: campo.hectareas, ubicacion: campo.ubicacion ?? '', propietario: campo.propietario ?? '' }); setShowEditModal(true); }}
+              onClick={() => { setEditForm({ nombre: campo.nombre, hectareas: campo.hectareas, ubicacion: campo.ubicacion ?? '', propietario: campo.propietario ?? '', latitud: campo.latitud ?? undefined, longitud: campo.longitud ?? undefined }); setShowEditModal(true); }}
               className="flex items-center gap-1.5 text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition-colors"
             >
               <Pencil size={15} />
@@ -131,23 +134,7 @@ export default function CampoDetailPage() {
         {campo.propietario && <StatCard label="Propietario" value={campo.propietario} />}
       </div>
 
-      <ResponsablesRecurso
-        organizacionId={Number(orgId)}
-        modulo="Campos"
-        recursoTipo="CAMPO"
-        recursoId={campoId}
-        campoId={campoId}
-        detalle
-        nombreRecurso={campo.nombre}
-      />
-
-      <PerfilRiesgoHidricoCampo campoId={campoId} />
-
-      <UmbralesAlertaHidricaCampo campoId={campoId} organizacionId={Number(orgId)} />
-
-      <ChecklistPreventivoHidricoCampo campoId={campoId} organizacionId={Number(orgId)} />
-
-      <ActividadCampoReciente organizacionId={Number(orgId)} campoId={campoId} />
+      <GoogleEarthPanel campo={campo} onEdit={() => { setEditForm({ nombre: campo.nombre, hectareas: campo.hectareas, ubicacion: campo.ubicacion ?? '', propietario: campo.propietario ?? '', latitud: campo.latitud ?? undefined, longitud: campo.longitud ?? undefined }); setShowEditModal(true); }} />
 
       {/* Lotes */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -193,6 +180,27 @@ export default function CampoDetailPage() {
           </div>
         )}
       </div>
+
+      <div className="my-6"><DetailSection title="Más información del campo" description="Equipo, prevención de lluvias y actividad reciente.">
+      <ResponsablesRecurso
+        organizacionId={Number(orgId)}
+        modulo="Campos"
+        recursoTipo="CAMPO"
+        recursoId={campoId}
+        campoId={campoId}
+        detalle
+        nombreRecurso={campo.nombre}
+      />
+
+      <PerfilRiesgoHidricoCampo campoId={campoId} />
+
+      <UmbralesAlertaHidricaCampo campoId={campoId} organizacionId={Number(orgId)} />
+
+      <ChecklistPreventivoHidricoCampo campoId={campoId} organizacionId={Number(orgId)} />
+
+      <ActividadCampoReciente organizacionId={Number(orgId)} campoId={campoId} />
+
+      </DetailSection></div>
 
       {/* Modal: agregar lote */}
       {showLoteModal && (
@@ -245,6 +253,7 @@ export default function CampoDetailPage() {
             <Field label="Ubicación">
               <input value={editForm.ubicacion ?? ''} onChange={(e) => setEditForm({ ...editForm, ubicacion: e.target.value })} className="input" placeholder="Ej: Córdoba, Argentina" />
             </Field>
+            <CoordinateFields latitud={editForm.latitud ?? null} longitud={editForm.longitud ?? null} onChange={(latitud, longitud) => setEditForm({ ...editForm, latitud: latitud ?? undefined, longitud: longitud ?? undefined })} />
             <Field label="Propietario">
               <input value={editForm.propietario ?? ''} onChange={(e) => setEditForm({ ...editForm, propietario: e.target.value })} className="input" placeholder="Opcional" />
             </Field>
@@ -298,9 +307,9 @@ function StatCard({ label, value }: { label: string; value: string }) {
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10">
+      <div className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <h2 className="text-lg font-semibold text-gray-900 mb-5">{title}</h2>
         {children}
       </div>
