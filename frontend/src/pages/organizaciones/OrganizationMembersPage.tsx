@@ -263,7 +263,7 @@ export default function OrganizationMembersPage() {
           Datos de la invitación
         </h2>
         <form onSubmit={handleInvite} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="mobile-form-grid grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-1">
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Rol inicial <span className="text-red-500">*</span>
@@ -303,7 +303,7 @@ export default function OrganizationMembersPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mobile-form-grid grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 Función dentro del establecimiento
@@ -368,7 +368,7 @@ export default function OrganizationMembersPage() {
             />
           </div>
 
-          <div className="flex gap-3 justify-end">
+          <div className="mobile-form-actions flex gap-3 justify-end">
             <button
               type="submit"
               disabled={inviteMutation.isPending || miembrosAlLimite || !puedeGestionarEquipo}
@@ -642,7 +642,7 @@ function EstructuraEquipoForm({
     >
       <p className="text-sm font-bold text-emerald-950 dark:text-emerald-100">Organización del equipo</p>
       <p className="mt-1 text-xs text-emerald-900/80 dark:text-emerald-100/80">Solo el owner define cargos, responsables y quién puede incorporar integrantes.</p>
-      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+      <div className="mobile-form-grid mt-3 grid gap-3 lg:grid-cols-3">
         <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Cargo
           <select value={cargo} onChange={(event) => setCargo(event.target.value as CargoEquipo)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
             {CARGOS_EQUIPO.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}

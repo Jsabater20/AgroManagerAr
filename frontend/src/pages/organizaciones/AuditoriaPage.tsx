@@ -96,7 +96,7 @@ export default function AuditoriaPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="mobile-page-heading flex justify-between items-center">
         <h1 className="text-3xl font-bold">Auditoría de Organización</h1>
         <button
           onClick={exportarCSV}
@@ -146,7 +146,7 @@ export default function AuditoriaPage() {
 
       {/* Tabla */}
       <div className="overflow-x-auto bg-white rounded-lg border border-gray-200">
-        <table className="w-full text-sm">
+        <table role="table" className="mobile-record-table w-full text-sm">
           <thead className="bg-gray-50 border-b">
             <tr>
               <th className="px-4 py-3 text-left font-semibold">Fecha</th>
@@ -167,23 +167,23 @@ export default function AuditoriaPage() {
             ) : (
               registrosFiltrados.map((log: AuditLog) => (
                 <tr key={log.id} className="border-b hover:bg-gray-50">
-                  <td className="px-4 py-3 text-xs">
+                  <td data-label="Fecha" className="px-4 py-3 text-xs">
                     {format(new Date(log.createdAt), 'dd/MM/yyyy HH:mm:ss')}
                   </td>
-                  <td className="px-4 py-3">
+                  <td data-label="Usuario" className="px-4 py-3">
                     <div className="text-xs font-medium">{log.usuario.nombre}</div>
                     <div className="text-xs text-gray-500">{log.usuario.email}</div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td data-label="Acción" className="px-4 py-3">
                     <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">
                       {log.accion}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs">{log.entidad}</td>
-                  <td className="px-4 py-3 text-xs text-gray-500">
+                  <td data-label="Entidad" className="px-4 py-3 text-xs">{log.entidad}</td>
+                  <td data-label="IP" className="px-4 py-3 text-xs text-gray-500">
                     {log.ipAddress || '-'}
                   </td>
-                  <td className="px-4 py-3 text-xs max-w-xs truncate">
+                  <td data-label="Cambios" className="px-4 py-3 text-xs max-w-xs truncate">
                     {log.cambios ? (
                       <button
                         onClick={() =>

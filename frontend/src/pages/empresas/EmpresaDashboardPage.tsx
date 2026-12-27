@@ -434,13 +434,13 @@ function CrearEstablecimientoModal({
     actividades.includes(actividadPrincipal);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-4">
+    <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           if (puedeCrear) crearMutation.mutate();
         }}
-        className="mx-auto my-6 w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
+        className="mobile-dialog-panel mx-auto my-6 w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -463,7 +463,7 @@ function CrearEstablecimientoModal({
 
         <section className="mt-7">
           <p className="text-sm font-bold text-slate-900">1. Datos del establecimiento</p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div className="mobile-form-grid mt-3 grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">
               Nombre
               <input
@@ -494,7 +494,7 @@ function CrearEstablecimientoModal({
           <p className="mt-1 text-sm text-slate-500">
             Marcá todas las actividades que se realizan en este establecimiento.
           </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mobile-form-grid mt-4 grid gap-3 sm:grid-cols-2">
             {ACTIVIDADES_PRODUCTIVAS.map((actividad) => {
               const seleccionada = actividades.includes(actividad.value);
               return (
@@ -547,7 +547,7 @@ function CrearEstablecimientoModal({
           </p>
         )}
 
-        <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="mobile-form-actions mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}

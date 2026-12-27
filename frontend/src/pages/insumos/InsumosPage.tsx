@@ -67,7 +67,7 @@ export default function InsumosPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="mobile-page-heading flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Insumos</h1>
           <p className="text-gray-500 mt-1 text-sm">Semillas, agroquímicos y fertilizantes</p>
@@ -83,8 +83,8 @@ export default function InsumosPage() {
 
       {/* Filtro */}
       {!isLoading && (insumos?.length ?? 0) > 0 && (
-        <div className="flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
-          <select value={filterTipo} onChange={(e) => { setFilterTipo(e.target.value as TipoInsumo | ''); setPage(1); }} className="input w-auto! text-sm">
+        <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+          <select value={filterTipo} onChange={(e) => { setFilterTipo(e.target.value as TipoInsumo | ''); setPage(1); }} className="input md:w-auto! text-sm">
             <option value="">Todos los tipos</option>
             {TIPOS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
@@ -107,7 +107,7 @@ export default function InsumosPage() {
       ) : (
         <>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <table className="w-full text-sm">
+          <table role="table" className="mobile-record-table w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
                 <th className="text-left px-5 py-3">Nombre</th>
@@ -122,22 +122,22 @@ export default function InsumosPage() {
                 const cfg = tipoLabel(insumo.tipo);
                 return (
                   <tr key={insumo.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-3.5 font-medium text-gray-900">{insumo.nombre}</td>
-                    <td className="px-5 py-3.5">
+                    <td data-label="Nombre" className="px-5 py-3.5 font-medium text-gray-900">{insumo.nombre}</td>
+                    <td data-label="Tipo" className="px-5 py-3.5">
                       <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium ${cfg?.color}`}>
                         {cfg?.label}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-gray-600">{insumo.unidad}</td>
-                    <td className="px-5 py-3.5 text-gray-500">{insumo.descripcion || '—'}</td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td data-label="Unidad" className="px-5 py-3.5 text-gray-600">{insumo.unidad}</td>
+                    <td data-label="Descripción" className="px-5 py-3.5 text-gray-500">{insumo.descripcion || '—'}</td>
+                    <td data-label="Acciones" className="px-5 py-3.5 text-right">
                       <EvidenceAction organizacionId={organizacionId} origen="INSUMOS" tipoRecurso="INSUMO" recursoId={insumo.id} titulo={`Evidencia de ${insumo.nombre}`} compacto />
-                      <button
+                      <button aria-label="Eliminar registro"
                         onClick={() => setDeleteId(insumo.id)}
-                        className="text-gray-400 hover:text-red-500 transition-colors p-1 rounded"
+                        className="mobile-row-action text-gray-400 hover:text-red-500 transition-colors p-1 rounded"
                       >
                         <Trash2 size={15} />
-                      </button>
+                      <span className="md:sr-only">Eliminar</span></button>
                     </td>
                   </tr>
                 );
@@ -188,7 +188,7 @@ export default function InsumosPage() {
             <Field label="Descripción">
               <input value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="input" placeholder="Opcional" />
             </Field>
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="mobile-form-actions flex justify-end gap-3 pt-2">
               <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg">Cancelar</button>
               <button type="submit" disabled={createMutation.isPending} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                 {createMutation.isPending && <Loader2 size={14} className="animate-spin" />}
@@ -234,9 +234,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10">
+      <div className="mobile-dialog-panel relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10">
         <h2 className="text-lg font-semibold text-gray-900 mb-5">{title}</h2>
         {children}
       </div>

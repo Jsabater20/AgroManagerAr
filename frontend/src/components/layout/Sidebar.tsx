@@ -28,6 +28,8 @@ import {
   BellRing,
   Sparkles,
   Search,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import type { ElementType } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -37,6 +39,7 @@ import { organizacionesApi } from '../../api/organizaciones.api';
 import { empresasApi } from '../../api/empresas.api';
 import { ProfileAvatar } from '../profile/ProfileAvatar';
 import { useAuthStore } from '../../store/auth.store';
+import { useThemeStore } from '../../store/theme.store';
 
 interface NavItem {
   to: (orgId: string) => string;
@@ -87,6 +90,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   const { usuario, logout, isPro, isLoading, currentOrg } = useAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { theme, toggle } = useThemeStore();
   const [search, setSearch] = useState('');
   const asideRef = useRef<HTMLElement>(null);
 
@@ -261,6 +265,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
       </nav>
 
       <div className="border-t border-white/10 p-3 space-y-2">
+        <button type="button" onClick={toggle} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-green-100 md:hidden">{theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}{theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}</button>
         <div className="flex justify-center">
           <span
             className={`px-2 py-0.5 rounded-full text-xs font-bold ${

@@ -107,9 +107,9 @@ export default function GlobalSearch({ open, onClose }: Props) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] px-4">
+    <div role="dialog" aria-modal="true" aria-label="Buscar en AgroManager" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[15vh] px-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative w-full max-w-xl bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="mobile-search-panel relative w-full max-w-xl bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
         {/* Input */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-gray-100 dark:border-gray-700">
           <Search size={18} className="text-gray-400 shrink-0" />
@@ -126,6 +126,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
               <X size={16} />
             </button>
           )}
+          <button type="button" onClick={onClose} aria-label="Cerrar búsqueda" className="mobile-search-close inline-flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 md:hidden"><X size={19} aria-hidden="true" /></button>
           <kbd className="hidden sm:flex items-center gap-0.5 text-[10px] text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-600">
             ESC
           </kbd>
@@ -133,7 +134,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
 
         {/* Results */}
         {q.length > 0 && (
-          <div className="max-h-72 overflow-y-auto py-2">
+          <div className="mobile-search-results max-h-72 overflow-y-auto py-2">
             {results.length === 0 ? (
               <p className="text-center text-sm text-gray-400 py-8">Sin resultados para "{query}"</p>
             ) : (
@@ -169,7 +170,7 @@ export default function GlobalSearch({ open, onClose }: Props) {
           </div>
         )}
 
-        <div className="flex items-center gap-4 px-4 py-2 border-t border-gray-100 dark:border-gray-700 text-[11px] text-gray-400">
+        <div className="mobile-search-shortcuts flex items-center gap-4 px-4 py-2 border-t border-gray-100 dark:border-gray-700 text-[11px] text-gray-400">
           <span><kbd className="bg-gray-100 dark:bg-gray-800 px-1 rounded">↑↓</kbd> navegar</span>
           <span><kbd className="bg-gray-100 dark:bg-gray-800 px-1 rounded">↵</kbd> ir</span>
           <span><kbd className="bg-gray-100 dark:bg-gray-800 px-1 rounded">Esc</kbd> cerrar</span>

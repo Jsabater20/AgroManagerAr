@@ -333,7 +333,7 @@ export default function GanadoPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div className="mobile-page-heading flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Ganadería</h1>
           <p className="text-gray-500 mt-1 text-sm">Registro de animales y seguimiento de preñez</p>
@@ -482,12 +482,12 @@ export default function GanadoPage() {
 
       {/* Filtros */}
       {!isLoading && (animales?.length ?? 0) > 0 && (
-        <div className="flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
-          <select value={filterEspecie} onChange={(e) => { setFilterEspecie(e.target.value as Especie | ''); setPage(1); }} className="input w-auto! text-sm">
+        <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+          <select value={filterEspecie} onChange={(e) => { setFilterEspecie(e.target.value as Especie | ''); setPage(1); }} className="input md:w-auto! text-sm">
             <option value="">Todas las especies</option>
             {ESPECIES.map((e) => <option key={e} value={e}>{ESPECIE_LABELS[e]}</option>)}
           </select>
-          <select value={filterSexo} onChange={(e) => { setFilterSexo(e.target.value as Sexo | ''); setPage(1); }} className="input w-auto! text-sm">
+          <select value={filterSexo} onChange={(e) => { setFilterSexo(e.target.value as Sexo | ''); setPage(1); }} className="input md:w-auto! text-sm">
             <option value="">Ambos sexos</option>
             <option value="HEMBRA">Hembra</option>
             <option value="MACHO">Macho</option>
@@ -515,7 +515,7 @@ export default function GanadoPage() {
       ) : (
         <>
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <table className="w-full text-sm">
+            <table role="table" className="mobile-record-table w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
                   <th className="text-left px-5 py-3">Nombre</th>
@@ -532,20 +532,20 @@ export default function GanadoPage() {
                   const canPrenez    = a.sexo === 'HEMBRA';
                   return (
                     <tr key={a.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-3.5 font-medium text-gray-900">
+                      <td data-label="Nombre" className="px-5 py-3.5 font-medium text-gray-900">
                         {a.nombre}
                         {a.loteGanadero && <p className="mt-0.5 text-xs font-normal text-amber-700">{a.loteGanadero.nombre}</p>}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Especie" className="px-5 py-3.5">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${ESPECIE_COLORS[a.especie as Especie]}`}>
                           {ESPECIE_LABELS[a.especie as Especie]}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">
+                      <td data-label="Sexo / Categoría" className="px-5 py-3.5 text-gray-600">
                         {a.sexo === 'HEMBRA' ? 'Hembra' : 'Macho'} · {CATEGORIA_LABELS[a.categoria as CategoriaAnimal]}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">{a.peso ? `${a.peso} kg` : '—'}</td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Peso" className="px-5 py-3.5 text-gray-600">{a.peso ? `${a.peso} kg` : '—'}</td>
+                      <td data-label="Preñez activa" className="px-5 py-3.5">
                         {activePrenez ? (
                           <div>
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
@@ -560,7 +560,7 @@ export default function GanadoPage() {
                           <span className="text-xs text-gray-400">{canPrenez ? '—' : 'N/A'}</span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Acciones" className="px-5 py-3.5">
                         <div className="flex items-center gap-2 justify-end">
                           <EvidenceAction organizacionId={organizacionId} origen="GANADERIA" tipoRecurso="ANIMAL" recursoId={a.id} titulo={`Evidencia de ${a.nombre}`} compacto />
                           {canPrenez && (
@@ -577,12 +577,12 @@ export default function GanadoPage() {
                           >
                             <Scale size={13} />Pesos
                           </button>
-                          <button
+                          <button aria-label="Eliminar registro"
                             onClick={() => { if (window.confirm(`¿Eliminar "${a.nombre}"?`)) deleteMutation.mutate(a.id); }}
-                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            className="mobile-row-action p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                           >
                             <Trash2 size={15} />
-                          </button>
+                          <span className="md:sr-only">Eliminar</span></button>
                         </div>
                       </td>
                     </tr>
@@ -623,7 +623,7 @@ export default function GanadoPage() {
             <Field label="Nombre del rodeo o lote *">
               <input required value={loteForm.nombre} onChange={(e) => setLoteForm({ ...loteForm, nombre: e.target.value })} className="input" placeholder="Ej: Terneros otoño 2026" />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Etapa productiva *">
                 <select value={loteForm.sistema} onChange={(e) => setLoteForm({ ...loteForm, sistema: e.target.value as SistemaLoteGanadero })} className="input">
                   {(Object.keys(SISTEMA_LOTE_CONFIG) as SistemaLoteGanadero[]).map((sistema) => <option key={sistema} value={sistema}>{SISTEMA_LOTE_CONFIG[sistema].label}</option>)}
@@ -633,7 +633,7 @@ export default function GanadoPage() {
                 <input required type="number" min="1" value={loteForm.cantidadInicial || ''} onChange={(e) => setLoteForm({ ...loteForm, cantidadInicial: Number(e.target.value) || 0 })} className="input" placeholder="Ej: 80" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Fecha de ingreso *">
                 <input required type="date" value={loteForm.fechaIngreso} onChange={(e) => setLoteForm({ ...loteForm, fechaIngreso: e.target.value })} className="input" />
               </Field>
@@ -641,7 +641,7 @@ export default function GanadoPage() {
                 <input type="number" min="0" step="0.1" value={loteForm.pesoPromedioIngresoKg ?? ''} onChange={(e) => setLoteForm({ ...loteForm, pesoPromedioIngresoKg: e.target.value ? Number(e.target.value) : undefined })} className="input" placeholder="Opcional" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Ubicación o corral">
                 <input value={loteForm.ubicacion ?? ''} onChange={(e) => setLoteForm({ ...loteForm, ubicacion: e.target.value })} className="input" placeholder="Ej: Corral 2" />
               </Field>
@@ -661,7 +661,7 @@ export default function GanadoPage() {
         <Modal title={`Registrar control — ${registroLoteTarget.nombre}`} onClose={() => setRegistroLoteTarget(null)}>
           <p className="mb-5 text-sm text-gray-500 dark:text-slate-300">Actualizá los datos reales del rodeo. El último control se mostrará como estado actual.</p>
           <form onSubmit={(e) => { e.preventDefault(); registrarLoteMutation.mutate({ id: registroLoteTarget.id, dto: { ...registroLoteForm, cantidadActual: Number(registroLoteForm.cantidadActual) } }); }} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Fecha *">
                 <input required type="date" value={registroLoteForm.fecha} onChange={(e) => setRegistroLoteForm({ ...registroLoteForm, fecha: e.target.value })} className="input" />
               </Field>
@@ -669,7 +669,7 @@ export default function GanadoPage() {
                 <input required type="number" min="0" value={registroLoteForm.cantidadActual ?? ''} onChange={(e) => setRegistroLoteForm({ ...registroLoteForm, cantidadActual: Number(e.target.value) || 0 })} className="input" />
               </Field>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="mobile-form-grid grid grid-cols-3 gap-3">
               <Field label="Peso prom. kg">
                 <input type="number" min="0" step="0.1" value={registroLoteForm.pesoPromedioKg ?? ''} onChange={(e) => setRegistroLoteForm({ ...registroLoteForm, pesoPromedioKg: e.target.value ? Number(e.target.value) : undefined })} className="input" placeholder="Opcional" />
               </Field>
@@ -711,7 +711,7 @@ export default function GanadoPage() {
               <input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                 className="input" placeholder="Ej: Pancha, Lote 14..." />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Especie *">
                 <select required value={form.especie} onChange={(e) => handleEspecieChange(e.target.value as Especie)} className="input">
                   {ESPECIES.map((e) => <option key={e} value={e}>{ESPECIE_LABELS[e]}</option>)}
@@ -737,7 +737,7 @@ export default function GanadoPage() {
                 ))}
               </select>
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
             {form.especie === 'BOVINO' && lotesGanaderosActivos.length > 0 && (
               <Field label="Rodeo o lote ganadero">
                 <select value={form.loteGanaderoId ?? ''}
@@ -781,7 +781,7 @@ export default function GanadoPage() {
             <div className="mb-5">
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Historial</h3>
               <div className="rounded-xl border border-gray-100 overflow-hidden">
-                <table className="w-full text-sm">
+                <table role="table" className="mobile-record-table w-full text-sm">
                   <thead className="bg-gray-50 text-xs text-gray-500">
                     <tr>
                       <th className="text-left px-3 py-2">Fecha</th>
@@ -798,22 +798,22 @@ export default function GanadoPage() {
                         const diff = prev ? p.peso - prev.peso : null;
                         return (
                           <tr key={p.id} className="hover:bg-gray-50/50">
-                            <td className="px-3 py-2.5 text-gray-600">{formatDate(p.fecha)}</td>
-                            <td className="px-3 py-2.5 text-right font-medium text-gray-900">{p.peso} kg</td>
-                            <td className="px-3 py-2.5 text-right">
+                            <td data-label="Fecha" className="px-3 py-2.5 text-gray-600">{formatDate(p.fecha)}</td>
+                            <td data-label="Peso" className="px-3 py-2.5 text-right font-medium text-gray-900">{p.peso} kg</td>
+                            <td data-label="Variación" className="px-3 py-2.5 text-right">
                               {diff !== null ? (
                                 <span className={`text-xs font-medium ${diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-600' : 'text-gray-400'}`}>
                                   {diff > 0 ? '+' : ''}{diff.toFixed(1)} kg
                                 </span>
                               ) : <span className="text-gray-300 text-xs">—</span>}
                             </td>
-                            <td className="px-3 py-2.5">
-                              <button
+                            <td data-label="Acciones" className="px-3 py-2.5">
+                              <button aria-label="Eliminar registro"
                                 onClick={() => { if (window.confirm('¿Eliminar este registro?')) removePesoMutation.mutate(p.id); }}
-                                className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                className="mobile-row-action p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                               >
                                 <Trash2 size={13} />
-                              </button>
+                              <span className="md:sr-only">Eliminar</span></button>
                             </td>
                           </tr>
                         );
@@ -833,7 +833,7 @@ export default function GanadoPage() {
             }}
             className="space-y-3"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Peso (kg) *">
                 <input required type="number" min={0} step={0.1} value={pesoForm.peso || ''}
                   onChange={(e) => setPesoForm({ ...pesoForm, peso: Number(e.target.value) })}
@@ -946,7 +946,7 @@ export default function GanadoPage() {
               <input required value={loteForm.nombre} onChange={(event) => setLoteForm({ ...loteForm, nombre: event.target.value })}
                 className="input" placeholder="Ej: Invernada primavera 2026" />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Sistema *">
                 <select value={loteForm.sistema} onChange={(event) => setLoteForm({ ...loteForm, sistema: event.target.value as SistemaLoteGanadero })} className="input">
                   {(Object.keys(SISTEMA_LOTE_LABELS) as SistemaLoteGanadero[]).map((sistema) => (
@@ -960,7 +960,7 @@ export default function GanadoPage() {
                   className="input" placeholder="Ej: 80" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Fecha de ingreso *">
                 <input required type="date" value={loteForm.fechaIngreso}
                   onChange={(event) => setLoteForm({ ...loteForm, fechaIngreso: event.target.value })} className="input" />
@@ -1004,7 +1004,7 @@ export default function GanadoPage() {
             }}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Fecha *">
                 <input required type="date" value={registroForm.fecha}
                   onChange={(event) => setRegistroForm({ ...registroForm, fecha: event.target.value })} className="input" />
@@ -1015,7 +1015,7 @@ export default function GanadoPage() {
                   className="input" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Peso promedio (kg)">
                 <input type="number" min={0} step={0.1} value={registroForm.pesoPromedioKg ?? ''}
                   onChange={(event) => setRegistroForm({ ...registroForm, pesoPromedioKg: event.target.value ? Number(event.target.value) : undefined })}
@@ -1154,9 +1154,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
+      <div className="mobile-dialog-panel relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-semibold text-gray-900 mb-5">{title}</h2>
         {children}
       </div>

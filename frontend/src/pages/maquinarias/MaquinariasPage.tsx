@@ -142,7 +142,7 @@ export default function MaquinariasPage() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mobile-page-heading flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <Wrench className="w-7 h-7 text-green-600" /> Maquinarias
@@ -291,8 +291,8 @@ export default function MaquinariasPage() {
 
       {/* Modal crear */}
       {modal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="mobile-dialog-panel bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100">
               <h2 className="text-lg font-semibold text-gray-900">Nueva maquinaria</h2>
               <button onClick={() => setModal(false)} className="text-gray-400 hover:text-gray-600">
@@ -302,7 +302,7 @@ export default function MaquinariasPage() {
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               {/* Nombre + Tipo */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-gray-700 mb-1">Nombre *</label>
                   <input
@@ -340,7 +340,7 @@ export default function MaquinariasPage() {
               </div>
 
               {/* Marca, Modelo, Año, Patente */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Marca</label>
                   <input
@@ -383,7 +383,7 @@ export default function MaquinariasPage() {
               </div>
 
               {/* Campo + Horas */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Campo asignado</label>
                   <select
@@ -411,7 +411,7 @@ export default function MaquinariasPage() {
               </div>
 
               {/* Vencimientos */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Venc. seguro</label>
                   <input
@@ -443,7 +443,7 @@ export default function MaquinariasPage() {
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="mobile-form-actions flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setModal(false)}

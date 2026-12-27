@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from './store/auth.store';
 import { getProfile } from './api/users.api';
 import { queryClient } from './lib/queryClient';
+import { useMobileViewport } from './hooks/useMobileViewport';
 
 import PrivateRoute from './components/layout/PrivateRoute';
 import Layout from './components/layout/Layout';
@@ -87,6 +88,7 @@ const SolucionesDigitalesPage = lazy(() => import('./pages/soluciones-digitales/
 const DigitalDemoPage = lazy(() => import('./pages/soluciones-digitales/DigitalDemoPage'));
 
 export default function App() {
+  useMobileViewport();
   const { token, setAuth, setIsLoading, logout } = useAuthStore();
 
   useEffect(() => {

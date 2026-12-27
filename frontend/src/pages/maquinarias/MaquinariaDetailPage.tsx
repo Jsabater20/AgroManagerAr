@@ -273,7 +273,7 @@ export default function MaquinariaDetailPage() {
       <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
         {editMode ? (
           <form onSubmit={saveEdit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-gray-700 mb-1">Nombre *</label>
                 <input
@@ -384,7 +384,7 @@ export default function MaquinariaDetailPage() {
                 />
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="mobile-form-actions flex gap-3">
               <button
                 type="button"
                 onClick={() => setEditMode(false)}
@@ -404,7 +404,7 @@ export default function MaquinariaDetailPage() {
           </form>
         ) : (
           <>
-            <div className="flex items-start justify-between">
+            <div className="mobile-page-heading flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-3 mb-1">
                   <Wrench className="w-6 h-6 text-green-600" />
@@ -601,7 +601,7 @@ export default function MaquinariaDetailPage() {
             </div>
           ) : (
             <div className="overflow-hidden border border-gray-200 rounded-xl">
-              <table className="min-w-full text-sm">
+              <table role="table" className="mobile-record-table min-w-full text-sm">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
@@ -614,17 +614,17 @@ export default function MaquinariaDetailPage() {
                 <tbody className="divide-y divide-gray-100">
                   {maq.gastos?.map((g) => (
                     <tr key={g.id} className="bg-white hover:bg-gray-50">
-                      <td className="px-4 py-3 text-gray-700">{TIPO_GASTO_LABEL[g.tipo]}</td>
-                      <td className="px-4 py-3 text-gray-600">{g.descripcion}</td>
-                      <td className="px-4 py-3 text-right font-medium text-green-700">{AR$(g.monto)}</td>
-                      <td className="px-4 py-3 text-gray-500">{fmtDate(g.fecha)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <button
+                      <td data-label="Tipo" className="px-4 py-3 text-gray-700">{TIPO_GASTO_LABEL[g.tipo]}</td>
+                      <td data-label="Descripción" className="px-4 py-3 text-gray-600">{g.descripcion}</td>
+                      <td data-label="Monto" className="px-4 py-3 text-right font-medium text-green-700">{AR$(g.monto)}</td>
+                      <td data-label="Fecha" className="px-4 py-3 text-gray-500">{fmtDate(g.fecha)}</td>
+                      <td data-label="Acciones" className="px-4 py-3 text-right">
+                        <button aria-label="Eliminar registro"
                           onClick={() => delGastoMut.mutate(g.id)}
-                          className="text-gray-400 hover:text-red-500 transition-colors"
+                          className="mobile-row-action text-gray-400 hover:text-red-500 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        <span className="md:sr-only">Eliminar</span></button>
                       </td>
                     </tr>
                   ))}
@@ -637,8 +637,8 @@ export default function MaquinariaDetailPage() {
 
       {/* Modal mantenimiento */}
       {mantModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="mobile-dialog-panel bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100">
               <h2 className="text-lg font-semibold">Registrar mantenimiento</h2>
               <button onClick={() => setMantModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
@@ -664,7 +664,7 @@ export default function MaquinariaDetailPage() {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Horas de uso al momento</label>
                   <input
@@ -712,7 +712,7 @@ export default function MaquinariaDetailPage() {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
                 />
               </div>
-              <div className="flex gap-3 pt-2">
+              <div className="mobile-form-actions flex gap-3 pt-2">
                 <button type="button" onClick={() => setMantModal(false)}
                   className="flex-1 border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-50">
                   Cancelar
@@ -729,8 +729,8 @@ export default function MaquinariaDetailPage() {
 
       {/* Modal gasto */}
       {gastoModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="mobile-dialog-panel bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100">
               <h2 className="text-lg font-semibold">Registrar gasto</h2>
               <button onClick={() => setGastoModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
@@ -756,7 +756,7 @@ export default function MaquinariaDetailPage() {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Monto ($) *</label>
                   <input
@@ -788,7 +788,7 @@ export default function MaquinariaDetailPage() {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
                 />
               </div>
-              <div className="flex gap-3 pt-2">
+              <div className="mobile-form-actions flex gap-3 pt-2">
                 <button type="button" onClick={() => setGastoModal(false)}
                   className="flex-1 border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-50">
                   Cancelar

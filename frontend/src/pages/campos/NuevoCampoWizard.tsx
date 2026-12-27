@@ -145,12 +145,12 @@ export default function NuevoCampoWizard({ onClose }: Props) {
   const hectareasCoinciden = lotesValidos.length === 0 || Math.abs(totalHectareasLotes - hectareasTotal) < 0.01;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Crear un campo" className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Crear un campo" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={step < 3 ? onClose : undefined} />
 
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg z-10 overflow-hidden">
+      <div className="mobile-wizard-panel mobile-dialog-panel relative bg-white rounded-2xl shadow-xl w-full max-w-lg z-10 overflow-hidden">
         {/* ── Header verde ── */}
-        <div className="bg-green-700 px-6 pt-5 pb-6">
+        <div className="mobile-wizard-header bg-green-700 px-6 pt-5 pb-6">
           {step < 3 && (
             <button
               onClick={onClose}
@@ -201,7 +201,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
         </div>
 
         {/* ── Contenido ── */}
-        <div className="p-6 min-h-56 overflow-y-auto max-h-[70vh]">
+        <div className="mobile-wizard-body p-6 min-h-56 overflow-y-auto max-h-[70vh]">
 
           {/* Paso 0 — Datos básicos */}
           {step === 0 && (
@@ -402,7 +402,7 @@ export default function NuevoCampoWizard({ onClose }: Props) {
         </div>
 
         {/* ── Footer ── */}
-        <div className="px-6 pb-6 flex items-center justify-between">
+        <div className="mobile-wizard-footer px-6 pb-6 flex items-center justify-between">
           {/* Botón Atrás */}
           {step > 0 && step < 4 ? (
             <button

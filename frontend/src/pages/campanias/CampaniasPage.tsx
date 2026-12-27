@@ -86,7 +86,7 @@ export function CampaniasContent() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="mobile-page-heading flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Campañas agrícolas</h1>
           <p className="text-gray-500 text-sm mt-1">Agrupá siembras por campaña y comparás rendimientos</p>
@@ -154,7 +154,7 @@ export function CampaniasContent() {
                 {/* Siembras de la campaña */}
                 {isOpen && (camp.siembras?.length ?? 0) > 0 && (
                   <div className="border-t border-gray-100">
-                    <table className="w-full text-sm">
+                    <table role="table" className="mobile-record-table w-full text-sm">
                       <thead className="bg-gray-50/60">
                         <tr>
                           {['Cultivo', 'Campo / Lote', 'Fecha siembra', 'Estado', 'Cosechas', 'Total kg', 'kg/ha prom.'].map(h => (
@@ -169,17 +169,17 @@ export function CampaniasContent() {
                             ? Math.round((s.cosechas?.reduce((a, c) => a + c.rendimientoKgHa, 0) ?? 0) / (s.cosechas?.length ?? 1)) : null;
                           return (
                             <tr key={s.id} className="hover:bg-gray-50/50">
-                              <td className="px-5 py-3 font-medium text-gray-900">{s.tipoCultivo?.nombre ?? '-'}</td>
-                              <td className="px-5 py-3 text-gray-500">{s.lote?.campo?.nombre ?? '-'} / {s.lote?.nombre ?? '-'}</td>
-                              <td className="px-5 py-3 text-gray-500">{fmtDate(s.fechaSiembra)}</td>
-                              <td className="px-5 py-3">
+                              <td data-label="Cultivo" className="px-5 py-3 font-medium text-gray-900">{s.tipoCultivo?.nombre ?? '-'}</td>
+                              <td data-label="Campo / Lote" className="px-5 py-3 text-gray-500">{s.lote?.campo?.nombre ?? '-'} / {s.lote?.nombre ?? '-'}</td>
+                              <td data-label="Fecha siembra" className="px-5 py-3 text-gray-500">{fmtDate(s.fechaSiembra)}</td>
+                              <td data-label="Estado" className="px-5 py-3">
                                 <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${ESTADO_COLOR[s.estado]}`}>
                                   {ESTADO_LABEL[s.estado]}
                                 </span>
                               </td>
-                              <td className="px-5 py-3 text-center text-gray-500">{s.cosechas?.length ?? 0}</td>
-                              <td className="px-5 py-3 text-gray-600">{totalKg > 0 ? `${totalKg.toLocaleString('es-AR')} kg` : '-'}</td>
-                              <td className="px-5 py-3 text-gray-600">{promKgHa ? `${promKgHa.toLocaleString('es-AR')} kg/ha` : '-'}</td>
+                              <td data-label="Cosechas" className="px-5 py-3 text-center text-gray-500">{s.cosechas?.length ?? 0}</td>
+                              <td data-label="Total kg" className="px-5 py-3 text-gray-600">{totalKg > 0 ? `${totalKg.toLocaleString('es-AR')} kg` : '-'}</td>
+                              <td data-label="kg/ha prom." className="px-5 py-3 text-gray-600">{promKgHa ? `${promKgHa.toLocaleString('es-AR')} kg/ha` : '-'}</td>
                             </tr>
                           );
                         })}
@@ -212,8 +212,8 @@ export function CampaniasContent() {
 
       {/* Modal crear/editar */}
       {modal && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="mobile-dialog-panel bg-white rounded-2xl w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b border-gray-100">
               <h2 className="font-semibold text-gray-900">{editId ? 'Editar campaña' : 'Nueva campaña'}</h2>
               <button onClick={closeModal} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
@@ -224,7 +224,7 @@ export function CampaniasContent() {
                 <input required value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
                   className="input" placeholder="Ej: Campaña 2025/2026" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Inicio *</label>
                   <input required type="date" value={form.fechaInicio}
@@ -241,7 +241,7 @@ export function CampaniasContent() {
                 <input value={form.descripcion ?? ''} onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))}
                   className="input" placeholder="Opcional" />
               </div>
-              <div className="flex gap-3 pt-2">
+              <div className="mobile-form-actions flex gap-3 pt-2">
                 <button type="button" onClick={closeModal} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">
                   Cancelar
                 </button>
@@ -257,8 +257,8 @@ export function CampaniasContent() {
 
       {/* Modal asignar siembras */}
       {asignarModal !== null && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[80vh] flex flex-col">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="mobile-dialog-panel bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between p-6 border-b border-gray-100">
               <h2 className="font-semibold text-gray-900">Asignar siembras a la campaña</h2>
               <button onClick={() => setAsignarModal(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>

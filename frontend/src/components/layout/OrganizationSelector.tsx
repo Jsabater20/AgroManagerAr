@@ -14,7 +14,7 @@ export default function OrganizationSelector() {
 
   if (!currentOrg || !currentOrgId) {
     return (
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400">
+      <div className="organization-selector flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400">
         <Building2 size={16} />
         <span className="text-xs">Sin organización</span>
       </div>
@@ -23,7 +23,7 @@ export default function OrganizationSelector() {
 
   if (organizations.length <= 1) {
     return (
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
+      <div className="organization-selector flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
         <Building2 size={16} />
         <span className="max-w-[120px] truncate">{currentOrg.nombre}</span>
       </div>
@@ -34,7 +34,7 @@ export default function OrganizationSelector() {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        className="organization-selector flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
       >
         <Building2 size={16} />
         <span className="max-w-[120px] truncate">{currentOrg.nombre}</span>

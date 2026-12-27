@@ -205,7 +205,7 @@ export default function AdminMiembrosPage() {
       </div>
 
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full">
+        <table role="table" className="mobile-record-table w-full">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
@@ -228,15 +228,15 @@ export default function AdminMiembrosPage() {
           <tbody>
             {miembros.map((miembro) => (
               <tr key={miembro.id} className="border-b border-gray-200 hover:bg-gray-50">
-                <td className="px-6 py-4">
+                <td data-label="Nombre" className="px-6 py-4">
                   <span className="font-medium">
                     {miembro.usuario.nombre} {miembro.usuario.apellido}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600">
+                <td data-label="Email" className="px-6 py-4 text-sm text-gray-600">
                   {miembro.usuario.email}
                 </td>
-                <td className="px-6 py-4">
+                <td data-label="Roles" className="px-6 py-4">
                   <div className="flex gap-1 flex-wrap">
                     {miembro.roles.length === 0 ? (
                       <span className="text-xs text-gray-500">Sin roles</span>
@@ -252,7 +252,7 @@ export default function AdminMiembrosPage() {
                     )}
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm">
+                <td data-label="Campos" className="px-6 py-4 text-sm">
                   {miembro.campos.length === 0 ? (
                     <span className="text-gray-500">Sin campos</span>
                   ) : (
@@ -265,7 +265,7 @@ export default function AdminMiembrosPage() {
                     </div>
                   )}
                 </td>
-                <td className="px-6 py-4 text-center">
+                <td data-label="Acciones" className="px-6 py-4 text-center">
                   <div className="flex gap-2 justify-center">
                     <button
                       onClick={() => abrirModalCampos(miembro)}
@@ -281,13 +281,13 @@ export default function AdminMiembrosPage() {
                     >
                       <Edit2 size={16} />
                     </button>
-                    <button
+                    <button aria-label="Eliminar registro"
                       onClick={() => eliminarMiembro(miembro.id)}
-                      className="p-2 text-red-500 hover:bg-red-50 rounded transition-colors"
+                      className="mobile-row-action p-2 text-red-500 hover:bg-red-50 rounded transition-colors"
                       title="Eliminar miembro"
                     >
                       <Trash2 size={16} />
-                    </button>
+                    <span className="md:sr-only">Eliminar</span></button>
                   </div>
                 </td>
               </tr>
@@ -297,8 +297,8 @@ export default function AdminMiembrosPage() {
       </div>
 
       {modal.tipo === 'campos' && modal.miembro && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg max-w-md w-full space-y-4">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="mobile-dialog-panel bg-white p-6 rounded-lg max-w-md w-full space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-semibold">
                 Campos para {modal.miembro.usuario.nombre}
@@ -349,8 +349,8 @@ export default function AdminMiembrosPage() {
       )}
 
       {modal.tipo === 'modulos' && modal.miembro && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg max-w-md w-full space-y-4">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="mobile-dialog-panel bg-white p-6 rounded-lg max-w-md w-full space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="text-lg font-semibold">
                 Módulos para {modal.miembro.usuario.nombre}

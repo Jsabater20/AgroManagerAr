@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useParams } from 'react-router-dom';
 import { Moon, Sun, Search, Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
 import NotificationBell from './NotificationBell';
@@ -13,8 +13,10 @@ import PageBackButton from './PageBackButton';
 import ResponsablesEquipo from '../equipo/ResponsablesEquipo';
 import { useAuthStore } from '../../store/auth.store';
 import SectionGuide from './SectionGuide';
+import MobileNavigation from './MobileNavigation';
 
 export default function Layout() {
+  const { orgId } = useParams<{ orgId: string }>();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const usuario = useAuthStore((state) => state.usuario);
@@ -29,7 +31,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="app-shell min-h-screen bg-[#eaf1ed] dark:bg-gray-950">
+    <div className={`app-shell ${Number(orgId) > 0 ? 'has-mobile-nav' : ''} min-h-screen bg-[#eaf1ed] dark:bg-gray-950`}>
       <a href="#app-main" className="sr-only fixed left-4 top-3 z-[100] rounded-lg bg-white px-4 py-3 font-semibold text-emerald-800 shadow-lg focus:not-sr-only">Ir al contenido</a>
       <DemoBanner />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
@@ -50,7 +52,7 @@ export default function Layout() {
 
       {/* Topbar */}
       <header className="sticky top-0 z-20 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm">
-        <div className="mx-auto flex h-16 max-w-[1100px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
+        <div className="mobile-topbar mx-auto flex h-16 max-w-[1100px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
           <button
             onClick={() => setSidebarOpen(true)}
             className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-gray-200 px-2.5 text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -63,9 +65,9 @@ export default function Layout() {
           </button>
 
           {/* Organization Selector */}
-          <div className="min-w-0"><OrganizationSelector /></div>
+          <div className="min-w-0 flex-1 sm:flex-none"><OrganizationSelector /></div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="mobile-topbar-actions ml-auto flex items-center gap-2">
             <button
               onClick={() => setSearchOpen(true)}
               className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
@@ -85,7 +87,7 @@ export default function Layout() {
               onClick={toggle}
               title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
               aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
-              className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
+              className="mobile-theme-toggle p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
@@ -102,6 +104,7 @@ export default function Layout() {
         <ResponsablesEquipo />
       </main>
 
+      <MobileNavigation onMenu={() => setSidebarOpen(true)} menuOpen={sidebarOpen} />
       <div className="app-assistant"><AiChat /></div>
     </div>
   );

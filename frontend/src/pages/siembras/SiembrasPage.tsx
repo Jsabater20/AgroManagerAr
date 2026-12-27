@@ -124,7 +124,7 @@ export default function SiembrasPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="mobile-page-heading flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Siembras</h1>
           <p className="text-gray-500 mt-1 text-sm">Registros de siembra y estado de cultivos</p>
@@ -136,12 +136,12 @@ export default function SiembrasPage() {
 
       {/* Filtros */}
       {!isLoading && (siembras?.length ?? 0) > 0 && (
-        <div className="flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
-          <select value={filterEstado} onChange={(e) => { setFilterEstado(e.target.value as EstadoSiembra | ''); setPage(1); }} className="input w-auto! text-sm">
+        <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+          <select value={filterEstado} onChange={(e) => { setFilterEstado(e.target.value as EstadoSiembra | ''); setPage(1); }} className="input md:w-auto! text-sm">
             <option value="">Todos los estados</option>
             {ESTADOS.map((e) => <option key={e} value={e}>{ESTADO_CONFIG[e].label}</option>)}
           </select>
-          <select value={filterCampoId} onChange={(e) => { setFilterCampoId(Number(e.target.value)); setPage(1); }} className="input w-auto! text-sm">
+          <select value={filterCampoId} onChange={(e) => { setFilterCampoId(Number(e.target.value)); setPage(1); }} className="input md:w-auto! text-sm">
             <option value={0}>Todos los campos</option>
             {campos?.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
@@ -168,7 +168,7 @@ export default function SiembrasPage() {
       ) : (
         <>
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <table className="w-full text-sm">
+            <table role="table" className="mobile-record-table w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
                   <th className="text-left px-5 py-3">Campo / Lote</th>
@@ -186,26 +186,26 @@ export default function SiembrasPage() {
                   const Icon = cfg.Icon;
                   return (
                     <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-3.5 font-medium text-gray-900">
+                      <td data-label="Campo / Lote" className="px-5 py-3.5 font-medium text-gray-900">
                         {s.lote?.campo?.nombre ?? '-'}<span className="text-gray-400 font-normal"> / {s.lote?.nombre ?? '-'}</span>
                       </td>
-                      <td className="px-5 py-3.5 text-gray-700">
+                      <td data-label="Cultivo" className="px-5 py-3.5 text-gray-700">
                         {s.tipoCultivo?.nombre ?? '-'}
                         {s.campania && <p className="mt-0.5 text-xs text-amber-700">{s.campania.nombre}</p>}
                         {s.registradaPor && <p className="mt-0.5 text-xs text-gray-400">Registrado por {[s.registradaPor.nombre, s.registradaPor.apellido].filter(Boolean).join(' ')}</p>}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">{formatDate(s.fechaSiembra)}</td>
-                      <td className="px-5 py-3.5 text-gray-600">{s.densidad ? `${s.densidad} kg/ha` : '-'}</td>
-                      <td className="px-5 py-3.5 text-gray-600">
+                      <td data-label="Fecha" className="px-5 py-3.5 text-gray-600">{formatDate(s.fechaSiembra)}</td>
+                      <td data-label="Densidad" className="px-5 py-3.5 text-gray-600">{s.densidad ? `${s.densidad} kg/ha` : '-'}</td>
+                      <td data-label="Cosechas" className="px-5 py-3.5 text-gray-600">
                         {((s.cosechas?.length ?? 0) > 0) ? <span className="font-medium text-green-700">{s.cosechas?.length ?? 0}</span> : '-'}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Estado" className="px-5 py-3.5">
                         <button onClick={() => openEstadoModal(s)}
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity ${cfg.color}`}>
                           <Icon size={12} />{cfg.label}<ChevronDown size={11} />
                         </button>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Acciones" className="px-5 py-3.5">
                         {s.estado === 'EN_CURSO' && (
                           <div className="flex flex-wrap items-center gap-2 justify-end">
                             <EvidenceAction organizacionId={organizacionId} origen="SIEMBRAS" tipoRecurso="SIEMBRA" recursoId={s.id} titulo={`Evidencia de ${s.tipoCultivo?.nombre ?? 'siembra'}`} compacto />
@@ -332,7 +332,7 @@ export default function SiembrasPage() {
             <Field label="Fecha de cosecha *">
               <input required type="date" value={cosechaForm.fechaCosecha} onChange={(e) => setCosechaForm({ ...cosechaForm, fechaCosecha: e.target.value })} className="input" />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Rendimiento (kg/ha) *">
                 <input required type="number" min={0} step={0.1} value={cosechaForm.rendimientoKgHa || ''}
                   onChange={(e) => setCosechaForm({ ...cosechaForm, rendimientoKgHa: parseFloat(e.target.value) })} className="input" placeholder="Ej: 3500" />
@@ -373,7 +373,7 @@ export default function SiembrasPage() {
             <Field label="Fecha *">
               <input required type="date" value={aplicacionForm.fecha} onChange={(e) => setAplicacionForm({ ...aplicacionForm, fecha: e.target.value })} className="input" />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Cantidad *">
                 <input required type="number" min={0} step={0.01} value={aplicacionForm.cantidad || ''}
                   onChange={(e) => setAplicacionForm({ ...aplicacionForm, cantidad: parseFloat(e.target.value) })} className="input" placeholder="Ej: 5" />
@@ -411,9 +411,9 @@ function formatDate(iso: string) { return new Date(iso).toLocaleDateString('es-A
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
+      <div className="mobile-dialog-panel relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-semibold text-gray-900 mb-5">{title}</h2>
         {children}
       </div>

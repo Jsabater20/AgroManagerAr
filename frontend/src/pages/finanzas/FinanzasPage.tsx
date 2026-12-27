@@ -83,7 +83,7 @@ export default function FinanzasPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="mobile-page-heading flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Finanzas</h1>
           <p className="text-gray-500 text-sm mt-1">Ingresos, egresos y saldo del establecimiento</p>
@@ -94,7 +94,7 @@ export default function FinanzasPage() {
       </div>
 
       {/* Resumen */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="mobile-finance-summary grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className="bg-green-50 p-2.5 rounded-xl"><TrendingUp size={18} className="text-green-600" /></div>
@@ -119,7 +119,7 @@ export default function FinanzasPage() {
       </div>
 
       {/* Filtros */}
-      <div className="flex gap-2 mb-4">
+      <div className="mobile-filters flex gap-2 mb-4">
         {(['', 'INGRESO', 'EGRESO'] as const).map(t => (
           <button
             key={t}
@@ -148,7 +148,7 @@ export default function FinanzasPage() {
             <p>No hay movimientos registrados</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <table role="table" className="mobile-record-table w-full text-sm">
             <thead className="border-b border-gray-100">
               <tr>
                 {['Fecha', 'Tipo', 'Concepto', 'Categoría', 'Campo', 'Monto', ''].map(h => (
@@ -159,33 +159,33 @@ export default function FinanzasPage() {
             <tbody className="divide-y divide-gray-50">
               {filtered.map(m => (
                 <tr key={m.id} className="hover:bg-gray-50/50">
-                  <td className="px-5 py-3.5 text-gray-500 text-xs">{fmtDate(m.fecha)}</td>
-                  <td className="px-5 py-3.5">
+                  <td data-label="Fecha" className="px-5 py-3.5 text-gray-500 text-xs">{fmtDate(m.fecha)}</td>
+                  <td data-label="Tipo" className="px-5 py-3.5">
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${m.tipo === 'INGRESO' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                       {m.tipo === 'INGRESO' ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
                       {m.tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 font-medium text-gray-900">{m.concepto}</td>
-                  <td className="px-5 py-3.5 text-gray-500">{CATEGORIA_LABEL[m.categoria]}</td>
-                  <td className="px-5 py-3.5 text-gray-400">{m.campoId ? `Campo ${m.campoId}` : '-'}</td>
-                  <td className={`px-5 py-3.5 font-bold text-base ${m.tipo === 'INGRESO' ? 'text-green-700' : 'text-red-600'}`}>
+                  <td data-label="Concepto" className="px-5 py-3.5 font-medium text-gray-900">{m.concepto}</td>
+                  <td data-label="Categoría" className="px-5 py-3.5 text-gray-500">{CATEGORIA_LABEL[m.categoria]}</td>
+                  <td data-label="Campo" className="px-5 py-3.5 text-gray-400">{m.campoId ? `Campo ${m.campoId}` : '-'}</td>
+                  <td data-label="Monto" className={`px-5 py-3.5 font-bold text-base ${m.tipo === 'INGRESO' ? 'text-green-700' : 'text-red-600'}`}>
                     {m.tipo === 'INGRESO' ? '+' : '-'}{AR$(m.monto)}
                   </td>
-                  <td className="px-5 py-3.5">
+                  <td data-label="Acciones" className="px-5 py-3.5">
                     <div className="flex gap-1">
                       {m.origen === 'COSTO_PRODUCTIVO' && (
                         <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
                           Desde trabajo
                         </span>
                       )}
-                      <button onClick={() => openEdit(m)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
+                      <button aria-label="Editar registro" onClick={() => openEdit(m)} className="mobile-row-action p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
                         <Pencil size={14} />
-                      </button>
-                      <button onClick={() => { if (confirm('¿Eliminar este movimiento?')) deleteMut.mutate(m.id); }}
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors">
+                      <span className="md:sr-only">Editar</span></button>
+                      <button aria-label="Eliminar registro" onClick={() => { if (confirm('¿Eliminar este movimiento?')) deleteMut.mutate(m.id); }}
+                        className="mobile-row-action p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors">
                         <Trash2 size={14} />
-                      </button>
+                      <span className="md:sr-only">Eliminar</span></button>
                     </div>
                   </td>
                 </tr>
@@ -197,8 +197,8 @@ export default function FinanzasPage() {
 
       {/* Modal */}
       {modal && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+        <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="mobile-dialog-panel bg-white rounded-2xl w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b border-gray-100">
               <h2 className="font-semibold text-gray-900">{editId ? 'Editar movimiento' : 'Nuevo movimiento'}</h2>
               <button onClick={closeModal} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
@@ -224,7 +224,7 @@ export default function FinanzasPage() {
                   className="input" placeholder="Ej: Venta soja campaña 25/26" />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="mobile-form-grid grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Monto (ARS) *</label>
                   <input required type="number" min="0" step="0.01" value={form.monto || ''}
@@ -262,7 +262,7 @@ export default function FinanzasPage() {
                   className="input resize-none" rows={2} />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="mobile-form-actions flex gap-3 pt-2">
                 <button type="button" onClick={closeModal} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">
                   Cancelar
                 </button>

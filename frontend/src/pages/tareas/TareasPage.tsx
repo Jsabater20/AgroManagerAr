@@ -226,7 +226,7 @@ export default function TareasPage() {
       {activeTab === 'rurales' && esOwner && (
         <>
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
+          <div className="mobile-page-heading flex items-center justify-between mb-6">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Tareas rurales</h1>
               <p className="text-gray-500 mt-1 text-sm">Planificación y seguimiento de actividades</p>
@@ -248,12 +248,12 @@ export default function TareasPage() {
 
           {/* Filtros */}
           {!isLoading && (tareas?.length ?? 0) > 0 && (
-            <div className="flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
-              <select value={filterEstado} onChange={(e) => { setFilterEstado(e.target.value as EstadoTarea | ''); setPage(1); }} className="input w-auto! text-sm">
+            <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+              <select value={filterEstado} onChange={(e) => { setFilterEstado(e.target.value as EstadoTarea | ''); setPage(1); }} className="input md:w-auto! text-sm">
                 <option value="">Todos los estados</option>
                 {ESTADOS.map((e) => <option key={e} value={e}>{ESTADO_CONFIG[e].label}</option>)}
               </select>
-              <select value={filterTipo} onChange={(e) => { setFilterTipo(e.target.value as TipoTarea | ''); setPage(1); }} className="input w-auto! text-sm">
+              <select value={filterTipo} onChange={(e) => { setFilterTipo(e.target.value as TipoTarea | ''); setPage(1); }} className="input md:w-auto! text-sm">
                 <option value="">Todos los tipos</option>
                 {TIPOS.map((t) => <option key={t} value={t}>{TIPO_LABELS[t]}</option>)}
               </select>
@@ -280,7 +280,7 @@ export default function TareasPage() {
           ) : (
             <>
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <table className="w-full text-sm">
+                <table role="table" className="mobile-record-table w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-100 bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
                       <th className="text-left px-5 py-3">Tarea</th>
@@ -300,7 +300,7 @@ export default function TareasPage() {
                       const overdue   = isOverdue(t);
                       return (
                         <tr key={t.id} className={`hover:bg-gray-50 transition-colors ${overdue ? 'bg-red-50/40' : ''}`}>
-                          <td className="px-5 py-3.5">
+                          <td data-label="Tarea" className="px-5 py-3.5">
                             <p className="font-medium text-gray-900">{t.titulo}</p>
                             {t.descripcion && <p className="text-xs text-gray-400 mt-0.5 truncate max-w-xs">{t.descripcion}</p>}
                             {t.repetir && t.repetir !== 'UNICA' && (
@@ -313,31 +313,31 @@ export default function TareasPage() {
                               <span className="ml-2 text-xs text-gray-400">Generada automáticamente</span>
                             )}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Tipo" className="px-5 py-3.5">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${TIPO_COLORS[t.tipo as TipoTarea]}`}>
                           {TIPO_LABELS[t.tipo as TipoTarea]}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">{t.campo?.nombre ?? '—'}</td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Campo" className="px-5 py-3.5 text-gray-600">{t.campo?.nombre ?? '—'}</td>
+                      <td data-label="Fecha" className="px-5 py-3.5">
                         <p className="text-gray-600">{formatDate(t.fechaProgramada)}</p>
                         <p className={`text-xs mt-0.5 font-medium ${overdue ? 'text-red-500' : 'text-gray-400'}`}>
                           {daysLabel(t)}{overdue && <AlertTriangle size={10} className="inline ml-1" />}
                         </p>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Prioridad" className="px-5 py-3.5">
                         <span className={`flex items-center gap-1.5 text-xs font-medium ${priCfg.color}`}>
                           <span className={`w-2 h-2 rounded-full ${priCfg.dot}`} />
                           {priCfg.label}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Estado" className="px-5 py-3.5">
                         <button onClick={() => { setNuevoEstado(t.estado); setEstadoTarget(t); }}
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity ${estadoCfg.color}`}>
                           <EstadoIcon size={11} />{estadoCfg.label}
                         </button>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td data-label="Acciones" className="px-5 py-3.5">
                         <div className="flex items-center gap-1 justify-end">
                           <EvidenceAction
                             organizacionId={orgIdNum}
@@ -347,14 +347,14 @@ export default function TareasPage() {
                             titulo={`Evidencia de ${t.titulo}`}
                             compacto
                           />
-                          <button onClick={() => openEdit(t)}
-                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+                          <button aria-label="Editar registro" onClick={() => openEdit(t)}
+                            className="mobile-row-action p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
                             <Pencil size={14} />
-                          </button>
-                          <button onClick={() => { if (window.confirm(`¿Eliminar "${t.titulo}"?`)) deleteMutation.mutate(t.id); }}
-                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                          <span className="md:sr-only">Editar</span></button>
+                          <button aria-label="Eliminar registro" onClick={() => { if (window.confirm(`¿Eliminar "${t.titulo}"?`)) deleteMutation.mutate(t.id); }}
+                            className="mobile-row-action p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                             <Trash2 size={14} />
-                          </button>
+                          <span className="md:sr-only">Eliminar</span></button>
                         </div>
                       </td>
                     </tr>
@@ -404,7 +404,7 @@ export default function TareasPage() {
               <input required value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })}
                 className="input" placeholder="Ej: Fumigar lote 3..." />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Tipo *">
                 <select required value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoTarea })} className="input">
                   {TIPOS.map((t) => <option key={t} value={t}>{TIPO_LABELS[t]}</option>)}
@@ -416,7 +416,7 @@ export default function TareasPage() {
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Fecha programada *">
                 <input required type="date" value={form.fechaProgramada}
                   onChange={(e) => setForm({ ...form, fechaProgramada: e.target.value })} className="input" />
@@ -426,7 +426,7 @@ export default function TareasPage() {
                   onChange={(e) => setForm({ ...form, fechaLimite: e.target.value || undefined })} className="input" />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Repetir">
                 <select value={form.repetir ?? 'UNICA'} onChange={(e) => setForm({ ...form, repetir: e.target.value as RepetirTarea })} className="input">
                   {REPETIR_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -519,9 +519,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
+      <div className="mobile-dialog-panel relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-semibold text-gray-900 mb-5">{title}</h2>
         {children}
       </div>

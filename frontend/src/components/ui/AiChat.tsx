@@ -387,7 +387,7 @@ export default function AiChat() {
       {/* Floating button */}
       <button
         onClick={() => isPro ? setOpen((o) => !o) : navigate('/precios')}
-        className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center transition-all duration-200 ${
+        className={`agrobot-toggle fixed bottom-6 right-6 z-50 w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center transition-all duration-200 ${
           open
             ? 'bg-gray-700 hover:bg-gray-600'
             : 'bg-green-600 hover:bg-green-500 hover:scale-105'
@@ -413,7 +413,9 @@ export default function AiChat() {
       {/* Panel */}
       {open && (
         <div
-          className="fixed bottom-24 right-6 z-50 flex h-[520px] w-90 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
+          role="dialog"
+          aria-label="Chat de AgroBot"
+          className="agrobot-panel fixed bottom-24 right-6 z-50 flex h-[520px] w-90 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
         >
           {/* Header */}
           <div className="flex items-center gap-2.5 px-4 py-3 bg-green-700 text-white shrink-0">
@@ -428,6 +430,7 @@ export default function AiChat() {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
               En línea
             </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar AgroBot" className="ml-1 inline-flex h-11 w-11 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><X size={20} aria-hidden="true" /></button>
           </div>
 
           {/* Messages */}

@@ -11,6 +11,16 @@ async function loadTypeScript(file) {
 
 const earth = await loadTypeScript('../src/lib/googleEarth.ts');
 const { getSectionGuide } = await loadTypeScript('../src/config/sectionGuides.ts');
+const { mobileDestinations } = await loadTypeScript('../src/config/mobileNavigation.ts');
+
+test('accesos móviles: respeta los módulos activos del miembro', () => {
+  assert.deepEqual(mobileDestinations(3, false, ['Campos']).map((item) => item.to), ['/org/3/campos']);
+  assert.deepEqual(mobileDestinations(3, false, []), []);
+  assert.deepEqual(mobileDestinations(3, true, []).map((item) => item.label), ['Inicio', 'Campos', 'Tareas']);
+  assert.deepEqual(mobileDestinations(NaN, true, []), []);
+  assert.deepEqual(mobileDestinations(0, true, []), []);
+  assert.deepEqual(mobileDestinations(1.5, true, []), []);
+});
 
 test('coordenadas: acepta cero, límites y valores numéricos recibidos como texto', () => {
   assert.deepEqual(earth.getCoordinates(0, 0), { latitud: 0, longitud: 0 });

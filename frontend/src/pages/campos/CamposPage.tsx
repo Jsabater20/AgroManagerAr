@@ -30,7 +30,7 @@ export default function CamposPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="mobile-page-heading flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Campos</h1>
           <p className="text-gray-500 mt-1 text-sm">Administrá tus establecimientos y lotes</p>

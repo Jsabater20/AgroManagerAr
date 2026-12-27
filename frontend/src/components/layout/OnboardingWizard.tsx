@@ -79,8 +79,8 @@ export default function OnboardingWizard({ onClose }: Props) {
   const progress = ((step) / (STEPS.length - 1)) * 100;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <div role="dialog" aria-modal="true" aria-label="Primeros pasos en AgroManager" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div className="mobile-dialog-panel bg-white dark:bg-gray-900 rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
         {/* Header */}
         <div className="bg-green-700 px-6 pt-6 pb-8 relative">
           <button

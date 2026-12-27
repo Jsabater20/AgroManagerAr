@@ -188,7 +188,7 @@ function SiembrasReport({ siembras }: { siembras: Siembra[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
+        <div className="mobile-filters flex items-center gap-3">
           <p className="text-sm text-gray-500">{filtered.length} registros</p>
           <select
             value={estadoFiltro}
@@ -206,7 +206,7 @@ function SiembrasReport({ siembras }: { siembras: Siembra[] }) {
 
       {filtered.length === 0 ? <EmptyState label="siembras" /> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table role="table" className="mobile-record-table w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Campo', 'Lote', 'Cultivo', 'Fecha siembra', 'Estado', 'Cosechas', 'Total kg', 'kg/ha prom.'].map(h => (
@@ -222,19 +222,19 @@ function SiembrasReport({ siembras }: { siembras: Siembra[] }) {
                   : null;
                 return (
                   <tr key={s.id} className="hover:bg-gray-50/50">
-                    <td className="py-3 pr-4 font-medium text-gray-900">{s.lote?.campo?.nombre ?? '-'}</td>
-                    <td className="py-3 pr-4 text-gray-600">{s.lote?.nombre ?? '-'}</td>
-                    <td className="py-3 pr-4 text-gray-600">{s.tipoCultivo?.nombre ?? '-'}</td>
-                    <td className="py-3 pr-4 text-gray-600">{fmtDate(s.fechaSiembra)}</td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Campo" className="py-3 pr-4 font-medium text-gray-900">{s.lote?.campo?.nombre ?? '-'}</td>
+                    <td data-label="Lote" className="py-3 pr-4 text-gray-600">{s.lote?.nombre ?? '-'}</td>
+                    <td data-label="Cultivo" className="py-3 pr-4 text-gray-600">{s.tipoCultivo?.nombre ?? '-'}</td>
+                    <td data-label="Fecha siembra" className="py-3 pr-4 text-gray-600">{fmtDate(s.fechaSiembra)}</td>
+                    <td data-label="Estado" className="py-3 pr-4">
                       <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                         s.estado === 'EN_CURSO' ? 'bg-blue-100 text-blue-700' :
                         s.estado === 'COSECHADA' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                       }`}>{ESTADO_SIEMBRA[s.estado]}</span>
                     </td>
-                    <td className="py-3 pr-4 text-gray-600 text-center">{s.cosechas?.length ?? 0}</td>
-                    <td className="py-3 pr-4 text-gray-600">{totalKg > 0 ? `${totalKg.toLocaleString('es-AR')} kg` : '-'}</td>
-                    <td className="py-3 text-gray-600">{promKgHa ? `${promKgHa.toLocaleString('es-AR')} kg/ha` : '-'}</td>
+                    <td data-label="Cosechas" className="py-3 pr-4 text-gray-600 text-center">{s.cosechas?.length ?? 0}</td>
+                    <td data-label="Total kg" className="py-3 pr-4 text-gray-600">{totalKg > 0 ? `${totalKg.toLocaleString('es-AR')} kg` : '-'}</td>
+                    <td data-label="kg/ha prom." className="py-3 text-gray-600">{promKgHa ? `${promKgHa.toLocaleString('es-AR')} kg/ha` : '-'}</td>
                   </tr>
                 );
               })}
@@ -292,7 +292,7 @@ function InsumosReport({ insumos }: { insumos: Insumo[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
+        <div className="mobile-filters flex items-center gap-3">
           <p className="text-sm text-gray-500">{filtered.length} registros</p>
           <select
             value={tipoFiltro}
@@ -326,7 +326,7 @@ function InsumosReport({ insumos }: { insumos: Insumo[] }) {
 
       {filtered.length === 0 ? <EmptyState label="insumos" /> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table role="table" className="mobile-record-table w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Nombre', 'Tipo', 'Unidad', 'Descripción'].map(h => (
@@ -337,14 +337,14 @@ function InsumosReport({ insumos }: { insumos: Insumo[] }) {
             <tbody className="divide-y divide-gray-50">
               {filtered.map(i => (
                 <tr key={i.id} className="hover:bg-gray-50/50">
-                  <td className="py-3 pr-4 font-medium text-gray-900">{i.nombre}</td>
-                  <td className="py-3 pr-4">
+                  <td data-label="Nombre" className="py-3 pr-4 font-medium text-gray-900">{i.nombre}</td>
+                  <td data-label="Tipo" className="py-3 pr-4">
                     <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
                       {TIPO_INSUMO[i.tipo]}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-gray-600">{i.unidad}</td>
-                  <td className="py-3 text-gray-400">{i.descripcion ?? '-'}</td>
+                  <td data-label="Unidad" className="py-3 pr-4 text-gray-600">{i.unidad}</td>
+                  <td data-label="Descripción" className="py-3 text-gray-400">{i.descripcion ?? '-'}</td>
                 </tr>
               ))}
             </tbody>
@@ -397,7 +397,7 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
+        <div className="mobile-filters flex items-center gap-3">
           <p className="text-sm text-gray-500">{filtered.length} animales</p>
           <select
             value={especieFiltro}
@@ -428,7 +428,7 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
 
       {filtered.length === 0 ? <EmptyState label="animales" /> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table role="table" className="mobile-record-table w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Nombre', 'Especie', 'Sexo', 'Categoría', 'Peso', 'Preñeces', 'Fecha nac.'].map(h => (
@@ -441,12 +441,12 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
                 const prenezActiva = a.preneces?.find(p => p.estado === 'EN_CURSO');
                 return (
                   <tr key={a.id} className="hover:bg-gray-50/50">
-                    <td className="py-3 pr-4 font-medium text-gray-900">{a.nombre}</td>
-                    <td className="py-3 pr-4 text-gray-600">{ESPECIE[a.especie]}</td>
-                    <td className="py-3 pr-4 text-gray-600">{a.sexo === 'MACHO' ? 'Macho' : 'Hembra'}</td>
-                    <td className="py-3 pr-4 text-gray-600">{a.categoria}</td>
-                    <td className="py-3 pr-4 text-gray-600">{a.peso ? `${a.peso} kg` : '-'}</td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Nombre" className="py-3 pr-4 font-medium text-gray-900">{a.nombre}</td>
+                    <td data-label="Especie" className="py-3 pr-4 text-gray-600">{ESPECIE[a.especie]}</td>
+                    <td data-label="Sexo" className="py-3 pr-4 text-gray-600">{a.sexo === 'MACHO' ? 'Macho' : 'Hembra'}</td>
+                    <td data-label="Categoría" className="py-3 pr-4 text-gray-600">{a.categoria}</td>
+                    <td data-label="Peso" className="py-3 pr-4 text-gray-600">{a.peso ? `${a.peso} kg` : '-'}</td>
+                    <td data-label="Preñeces" className="py-3 pr-4">
                       {prenezActiva ? (
                         <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-pink-100 text-pink-700">
                           En curso
@@ -455,7 +455,7 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
                         <span className="text-gray-400 text-xs">{a.preneces?.length ?? 0} hist.</span>
                       )}
                     </td>
-                    <td className="py-3 text-gray-400 text-xs">
+                    <td data-label="Fecha nac." className="py-3 text-gray-400 text-xs">
                       {a.fechaNacimiento ? fmtDate(a.fechaNacimiento) : '-'}
                     </td>
                   </tr>
@@ -508,7 +508,7 @@ function TareasReport({ tareas }: { tareas: TareaRural[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
+        <div className="mobile-filters flex items-center gap-3">
           <p className="text-sm text-gray-500">{filtered.length} registros</p>
           <select
             value={estadoFiltro}
@@ -538,7 +538,7 @@ function TareasReport({ tareas }: { tareas: TareaRural[] }) {
 
       {filtered.length === 0 ? <EmptyState label="tareas" /> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table role="table" className="mobile-record-table w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 {['Título', 'Tipo', 'Prioridad', 'Estado', 'F. programada', 'F. completada'].map(h => (
@@ -549,20 +549,20 @@ function TareasReport({ tareas }: { tareas: TareaRural[] }) {
             <tbody className="divide-y divide-gray-50">
               {filtered.map(t => (
                 <tr key={t.id} className="hover:bg-gray-50/50">
-                  <td className="py-3 pr-4 font-medium text-gray-900">{t.titulo}</td>
-                  <td className="py-3 pr-4 text-gray-500 text-xs">{t.tipo}</td>
-                  <td className="py-3 pr-4">
+                  <td data-label="Título" className="py-3 pr-4 font-medium text-gray-900">{t.titulo}</td>
+                  <td data-label="Tipo" className="py-3 pr-4 text-gray-500 text-xs">{t.tipo}</td>
+                  <td data-label="Prioridad" className="py-3 pr-4">
                     <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${PRIORIDAD_COLOR[t.prioridad]}`}>
                       {PRIORIDAD[t.prioridad]}
                     </span>
                   </td>
-                  <td className="py-3 pr-4">
+                  <td data-label="Estado" className="py-3 pr-4">
                     <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${ESTADO_TAREA_COLOR[t.estado]}`}>
                       {ESTADO_TAREA[t.estado]}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-gray-500">{fmtDate(t.fechaProgramada)}</td>
-                  <td className="py-3 text-gray-400">{t.fechaCompletada ? fmtDate(t.fechaCompletada) : '-'}</td>
+                  <td data-label="F. programada" className="py-3 pr-4 text-gray-500">{fmtDate(t.fechaProgramada)}</td>
+                  <td data-label="F. completada" className="py-3 text-gray-400">{t.fechaCompletada ? fmtDate(t.fechaCompletada) : '-'}</td>
                 </tr>
               ))}
             </tbody>
