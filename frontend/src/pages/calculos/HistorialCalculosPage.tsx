@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords } from '../../lib/recordSearch';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bookmark, Calculator, Loader2 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -17,6 +20,7 @@ const ETIQUETAS: Record<CalculoGuardado['tipo'], string> = {
 };
 
 export default function HistorialCalculosPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
   const usuario = useAuthStore((state) => state.usuario);
@@ -73,6 +77,7 @@ export default function HistorialCalculosPage() {
         </div>
       </section>
 
+      <RecordSearch value={recordQuery} onChange={setRecordQuery} label="Buscar cálculos guardados" placeholder="Título, número, campo, lote, maquinaria, tipo o fecha" count={filterRecords(historialQuery.data,recordQuery,['id','titulo','tipo','createdAt','campoId','loteId','maquinariaId','datos.campoNombre','datos.loteNombre','datos.maquinariaNombre']).length} total={historialQuery.data?.length ?? 0} />
       {historialQuery.isLoading ? (
         <div className="flex justify-center py-16 text-sm text-gray-600 dark:text-gray-300">
           <Loader2 className="mr-2 animate-spin" size={18} /> Cargando historial...
@@ -83,7 +88,7 @@ export default function HistorialCalculosPage() {
         </section>
       ) : historialQuery.data?.length ? (
         <section className="grid gap-4 md:grid-cols-2">
-          {historialQuery.data.map((calculo) => (
+          {filterRecords(historialQuery.data,recordQuery,['id','titulo','tipo','createdAt','campoId','loteId','maquinariaId','datos.campoNombre','datos.loteNombre','datos.maquinariaNombre']).map((calculo) => (
             <HistoryCard
               key={calculo.id}
               calculo={calculo}

@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords } from '../../lib/recordSearch';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -60,6 +62,7 @@ const formularioInicial = (): FormularioLluvia => ({
 });
 
 export default function ClimaPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const organizacionId = Number(orgId);
@@ -247,6 +250,7 @@ export default function ClimaPage() {
         </div>
 
         <div className="mt-6">
+          <RecordSearch value={recordQuery} onChange={setRecordQuery} label="Buscar lluvias registradas" placeholder="Número, fecha, lote, observaciones o responsable" count={filterRecords(registros,recordQuery,['id','fecha','lote.nombre','observaciones','usuario.nombre','usuario.apellido']).length} total={registros.length} />
           {precipitacionesQuery.isLoading ? <RainListSkeleton /> : precipitacionesQuery.isError ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">No se pudieron cargar los registros de lluvia.</div>
           ) : registros.length === 0 ? (
@@ -257,7 +261,7 @@ export default function ClimaPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
-              {registros.map((registro) => {
+              {filterRecords(registros,recordQuery,['id','fecha','lote.nombre','observaciones','usuario.nombre','usuario.apellido']).map((registro) => {
                 const puedeCorregir = esOwner || registro.usuarioId === usuario?.id;
                 return (
                   <article key={registro.id} className="flex flex-col gap-3 border-b border-slate-100 p-4 last:border-0 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">

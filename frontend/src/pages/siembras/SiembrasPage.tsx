@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -38,6 +40,7 @@ const ESTADO_CONFIG: Record<EstadoSiembra, { label: string; color: string; Icon:
 const ESTADOS: EstadoSiembra[] = ['EN_CURSO', 'COSECHADA', 'PERDIDA'];
 
 export default function SiembrasPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
@@ -72,12 +75,12 @@ export default function SiembrasPage() {
   const filtered = (siembras ?? []).filter((s) => {
     if (filterEstado && s.estado !== filterEstado) return false;
     if (filterCampoId && s.lote?.campo?.id !== filterCampoId) return false;
-    return true;
+    return matchesRecord(s, recordQuery, searchFields.siembras);
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = filterEstado !== '' || filterCampoId !== 0;
-  const resetFilters = () => { setFilterEstado(''); setFilterCampoId(0); setPage(1); };
+  const hasFilters = filterEstado !== '' || filterCampoId !== 0 || recordQuery.trim() !== '';
+  const resetFilters = () => { setFilterEstado(''); setFilterCampoId(0); setRecordQuery(''); setPage(1); };
 
   const createMutation = useMutation({
     mutationFn: siembrasApi.create,
@@ -135,6 +138,7 @@ export default function SiembrasPage() {
         </button>
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar siembras" placeholder="Cultivo, número, campo, lote, campaña o fecha" count={filtered.length} total={(siembras ?? []).length} />
       {/* Filtros */}
       {!isLoading && (siembras?.length ?? 0) > 0 && (
         <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">

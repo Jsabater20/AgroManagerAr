@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -93,6 +95,7 @@ function formatDate(iso: string) {
 function today() { return new Date().toISOString().split('T')[0]; }
 
 export default function TareasPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const usuario = useAuthStore((state) => state.usuario);
   const orgIdNum = Number(orgId || 0);
@@ -116,13 +119,13 @@ export default function TareasPage() {
   const filtered = useMemo(() => (tareas ?? []).filter((t) => {
     if (filterEstado && t.estado !== filterEstado) return false;
     if (filterTipo   && t.tipo   !== filterTipo)   return false;
-    return true;
-  }), [tareas, filterEstado, filterTipo]);
+    return matchesRecord({ ...t, campo: t.campo ?? campos.find(campo => campo.id === t.campoId) }, recordQuery, searchFields.tareas);
+  }), [tareas, filterEstado, filterTipo, recordQuery, campos]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged      = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = filterEstado !== '' || filterTipo !== '';
-  const resetFilters = () => { setFilterEstado(''); setFilterTipo(''); setPage(1); };
+  const hasFilters = filterEstado !== '' || filterTipo !== '' || recordQuery.trim() !== '';
+  const resetFilters = () => { setFilterEstado(''); setFilterTipo(''); setRecordQuery(''); setPage(1); };
 
   const openCreate = () => { setForm({ ...emptyForm, fechaProgramada: today() }); setShowModal(true); };
   const openEdit   = (t: TareaRural) => {
@@ -246,6 +249,7 @@ export default function TareasPage() {
             </div>
           )}
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar tareas" placeholder="Título, número, campo, tipo, prioridad o fecha" count={filtered.length} total={(tareas ?? []).length} />
           {/* Filtros */}
           {!isLoading && (tareas?.length ?? 0) > 0 && (
             <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">

@@ -1102,6 +1102,11 @@ sectionGuides['admin-digital'] = guide(
   ],
 );
 
+for (const key of ['campos','campo','lote','cultivos','siembras','insumos','ganado','tareas','maquinarias','finanzas','campanias','frutihorticultura','tambo','avicola','yerba','clima','calculo-historial']) {
+  const current = sectionGuides[key];
+  sectionGuides[key] = { ...current, tasks: [...current.tasks, task('Encontrar un registro', 'Usá el buscador que está sobre la lista. Escribí el nombre, número u otro dato indicado en el casillero. Podés combinar palabras, sin importar mayúsculas o tildes.', 'Combiná la búsqueda con los filtros de campo, estado o tipo que ofrezca esa sección. El contador muestra cuántos registros coinciden.', 'Para volver a ver la lista, usá Limpiar búsqueda. Si no aparece lo que buscás, revisá también los demás filtros y el establecimiento seleccionado.')] };
+}
+
 export function getSectionGuide(pathname: string): SectionGuide | undefined {
   const parts = pathname.split('/').filter(Boolean);
   let key: string | undefined;

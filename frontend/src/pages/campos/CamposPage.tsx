@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +13,7 @@ import EmptyState from '../../components/EmptyState';
 import { ResponsablesRecurso } from '../../components/equipo/ResponsablesEquipo';
 
 export default function CamposPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const [showWizard, setShowWizard] = useState(false);
 
@@ -19,6 +22,7 @@ export default function CamposPage() {
     queryFn: () => camposApi.getAll(),
   });
 
+  const searchedRecords = filterRecords(campos, recordQuery, searchFields.campos);
   return (
     <div>
       {/* Header */}
@@ -36,6 +40,7 @@ export default function CamposPage() {
         </button>
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar campos" placeholder="Nombre, número, localidad, propietario o lote" count={searchedRecords.length} total={(campos ?? []).length} />
       {/* Lista */}
       {isLoading ? (
         <div className="flex justify-center py-20">
@@ -51,7 +56,7 @@ export default function CamposPage() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {campos?.map((campo) => <CampoCard key={campo.id} campo={campo} organizacionId={Number(orgId)} />)}
+          {searchedRecords.map((campo) => <CampoCard key={campo.id} campo={campo} organizacionId={Number(orgId)} />)}
         </div>
       )}
 

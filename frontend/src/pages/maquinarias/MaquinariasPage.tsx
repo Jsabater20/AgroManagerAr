@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -63,6 +65,7 @@ function fmtDate(d: string) {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function MaquinariasPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -141,6 +144,7 @@ export default function MaquinariasPage() {
     fuera:      maquinarias.filter((m) => m.estado === 'FUERA_DE_SERVICIO').length,
   };
 
+  const searchedRecords = filterRecords(maquinarias.map(maquinaria => ({ ...maquinaria, campo: maquinaria.campo ?? campos.find(campo => campo.id === maquinaria.campoId) })), recordQuery, searchFields.maquinarias);
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
@@ -181,6 +185,7 @@ export default function MaquinariasPage() {
         </div>
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar maquinarias" placeholder="Nombre, número, patente, marca, modelo o campo" count={searchedRecords.length} total={(maquinarias ?? []).length} />
       {/* Cards */}
       {isLoading ? (
         <div className="flex justify-center py-16">
@@ -194,7 +199,7 @@ export default function MaquinariasPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {maquinarias.map((m) => {
+          {searchedRecords.map((m) => {
             const est = ESTADO_CONFIG[m.estado as EstadoMaquinaria];
             const EstIcon = est.icon;
             const seguroAlert = isAlertDate(m.seguroVencimiento) || isExpired(m.seguroVencimiento);

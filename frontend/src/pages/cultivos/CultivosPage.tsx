@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Leaf, Plus, Loader2, Trash2 } from 'lucide-react';
@@ -5,6 +7,7 @@ import toast from 'react-hot-toast';
 import { cultivosApi } from '../../api/cultivos.api';
 
 export default function CultivosPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ nombre: '', descripcion: '' });
@@ -39,6 +42,7 @@ export default function CultivosPage() {
     onError: () => toast.error('No se puede eliminar: tiene siembras asociadas'),
   });
 
+  const searchedRecords = filterRecords(cultivos, recordQuery, searchFields.cultivos);
   return (
     <div>
       {/* Header */}
@@ -56,6 +60,7 @@ export default function CultivosPage() {
         </button>
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar tipos de cultivo" placeholder="Nombre, número o descripción" count={searchedRecords.length} total={(cultivos ?? []).length} />
       {/* Lista */}
       {isLoading ? (
         <div className="flex justify-center py-20">
@@ -65,7 +70,7 @@ export default function CultivosPage() {
         <EmptyState onAdd={() => setShowModal(true)} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-          {cultivos?.map((c) => (
+          {searchedRecords.map((c) => (
             <div
               key={c.id}
               className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-start justify-between gap-3 group"

@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -20,6 +22,7 @@ const emptyForm: CreateRegistroOrdeneDto = {
 };
 
 export default function TamboPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
@@ -55,6 +58,7 @@ export default function TamboPage() {
   });
 
   const resumen = resumenQuery.data;
+  const searchedRecords = filterRecords(registrosQuery.data, recordQuery, searchFields.ordeñes);
   return (
     <div className="space-y-6">
       <header className="mobile-page-heading flex flex-wrap items-start justify-between gap-4">
@@ -77,9 +81,10 @@ export default function TamboPage() {
         <strong>Cómo cargar:</strong> elegí una vaca cuando querés seguir su producción individual, o dejala sin seleccionar para registrar el total del tanque. Para evitar duplicados, usá una sola modalidad por turno.
       </section>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar ordeñes" placeholder="Vaca, número de registro, fecha, turno o responsable" count={searchedRecords.length} total={(registrosQuery.data ?? []).length} />
       {registrosQuery.isLoading ? <div className="flex justify-center py-20"><Loader2 size={32} className="animate-spin text-sky-600" /></div>
         : !registrosQuery.data?.length ? <EmptyState onCreate={() => setAbierto(true)} />
-        : <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-sm"><thead className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"><tr><th className="px-5 py-3">Fecha</th><th className="px-5 py-3">Turno</th><th className="px-5 py-3">Origen</th><th className="px-5 py-3">Litros</th><th className="px-5 py-3">Registró</th><th className="px-5 py-3" /></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-700">{registrosQuery.data.map((registro) => <RegistroRow key={registro.id} registro={registro} onRemove={() => removeMutation.mutate(registro.id)} removing={removeMutation.isPending} />)}</tbody></table></div></section>}
+        : <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-sm"><thead className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"><tr><th className="px-5 py-3">Fecha</th><th className="px-5 py-3">Turno</th><th className="px-5 py-3">Origen</th><th className="px-5 py-3">Litros</th><th className="px-5 py-3">Registró</th><th className="px-5 py-3" /></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-700">{searchedRecords.map((registro) => <RegistroRow key={registro.id} registro={registro} onRemove={() => removeMutation.mutate(registro.id)} removing={removeMutation.isPending} />)}</tbody></table></div></section>}
 
       {abierto && <Dialog title="Registrar ordeñe" onClose={() => setAbierto(false)}><form className="space-y-4" onSubmit={(event) => { event.preventDefault(); createMutation.mutate(form); }}><div className="mobile-form-grid grid gap-4 sm:grid-cols-2"><Field label="Fecha *"><input required type="date" className="input" value={form.fecha} onChange={(event) => setForm({ ...form, fecha: event.target.value })} /></Field><Field label="Turno *"><select className="input" value={form.turno} onChange={(event) => setForm({ ...form, turno: event.target.value as TurnoOrdene })}>{Object.entries(TURNOS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field><Field label="Vaca (opcional)"><select className="input" value={form.animalId ?? ''} onChange={(event) => setForm({ ...form, animalId: event.target.value ? Number(event.target.value) : undefined })}><option value="">Tanque general</option>{vacas.map((vaca) => <option key={vaca.id} value={vaca.id}>{vaca.nombre} · {vaca.categoria.toLowerCase()}</option>)}</select></Field><Field label="Litros *"><input required type="number" min="0.01" step="0.1" className="input" value={form.litros || ''} onChange={(event) => setForm({ ...form, litros: Number(event.target.value) || 0 })} placeholder="Ej: 18.5" /></Field></div><Field label="Observaciones"><textarea rows={3} className="input resize-none" value={form.observaciones ?? ''} onChange={(event) => setForm({ ...form, observaciones: event.target.value })} placeholder="Opcional: calidad, incidencia o dato relevante" /></Field><DialogActions onCancel={() => setAbierto(false)} loading={createMutation.isPending} label="Guardar ordeñe" /></form></Dialog>}
     </div>

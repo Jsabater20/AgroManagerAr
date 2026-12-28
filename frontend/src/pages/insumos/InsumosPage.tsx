@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -25,6 +27,7 @@ function tipoLabel(tipo: TipoInsumo) {
 }
 
 export default function InsumosPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
@@ -60,7 +63,7 @@ export default function InsumosPage() {
     onError: () => toast.error('Error al eliminar el insumo'),
   });
 
-  const filtered = (insumos ?? []).filter((insumo) => !filterTipo || insumo.tipo === filterTipo);
+  const filtered = (insumos ?? []).filter((insumo) => (!filterTipo || insumo.tipo === filterTipo) && matchesRecord(insumo, recordQuery, searchFields.insumos));
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -81,6 +84,7 @@ export default function InsumosPage() {
         </button>
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar insumos" placeholder="Nombre, número, tipo, unidad o descripción" count={filtered.length} total={(insumos ?? []).length} />
       {/* Filtro */}
       {!isLoading && (insumos?.length ?? 0) > 0 && (
         <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
@@ -89,7 +93,7 @@ export default function InsumosPage() {
             {TIPOS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
           {filterTipo && (
-            <button onClick={() => { setFilterTipo(''); setPage(1); }} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+            <button onClick={() => { setFilterTipo(''); setRecordQuery(''); setPage(1); }} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
               <X size={14} />Limpiar
             </button>
           )}

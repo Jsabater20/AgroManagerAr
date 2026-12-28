@@ -1,3 +1,6 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -22,6 +25,7 @@ const ESTADO_SIEMBRA: Record<string, { label: string; color: string }> = {
 };
 
 export default function LoteDetailPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId, campoId, loteId } = useParams<{ orgId: string; campoId: string; loteId: string }>();
   const cId = Number(campoId);
   const lId = Number(loteId);
@@ -113,6 +117,7 @@ export default function LoteDetailPage() {
         <LoteKpi label="Aplicaciones" value={totalAplicaciones} unit="total"  icon={FlaskConical} color="text-purple-600" bg="bg-purple-50" />
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar en el historial del lote" placeholder="Cultivo, número de siembra, campaña, estado o fecha" count={filterRecords(loteSiembras, recordQuery, searchFields.siembras).length} total={loteSiembras.length} />
       {/* Timeline de siembras */}
       {loteSiembras.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center text-gray-400">
@@ -122,7 +127,7 @@ export default function LoteDetailPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {[...loteSiembras]
+          {filterRecords(loteSiembras, recordQuery, searchFields.siembras)
             .sort((a, b) => new Date(b.fechaSiembra).getTime() - new Date(a.fechaSiembra).getTime())
             .map((siembra) => (
               <SiembraCard key={siembra.id} siembra={siembra} loteHa={lote.hectareas} />

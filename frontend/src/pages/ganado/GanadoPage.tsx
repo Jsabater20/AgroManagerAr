@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -154,6 +156,7 @@ function formatDate(iso: string) {
 function today() { return new Date().toISOString().split('T')[0]; }
 
 export default function GanadoPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
@@ -194,13 +197,13 @@ export default function GanadoPage() {
   const filtered = useMemo(() => (animales ?? []).filter((a) => {
     if (filterEspecie && a.especie !== filterEspecie) return false;
     if (filterSexo && a.sexo !== filterSexo) return false;
-    return true;
-  }), [animales, filterEspecie, filterSexo]);
+    return matchesRecord({ ...a, loteGanadero: lotesGanaderos.find(lote => lote.id === a.loteGanaderoId) ?? a.loteGanadero }, recordQuery, [...searchFields.animales, 'loteGanadero.ubicacion']);
+  }), [animales, filterEspecie, filterSexo, lotesGanaderos, recordQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged      = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = filterEspecie !== '' || filterSexo !== '';
-  const resetFilters = () => { setFilterEspecie(''); setFilterSexo(''); setPage(1); };
+  const hasFilters = filterEspecie !== '' || filterSexo !== '' || recordQuery.trim() !== '';
+  const resetFilters = () => { setFilterEspecie(''); setFilterSexo(''); setRecordQuery(''); setPage(1); };
 
   const categoriasDisponibles = useMemo(() => {
     const map = CATEGORIAS_POR_ESPECIE[form.especie];
@@ -329,6 +332,7 @@ export default function GanadoPage() {
     onError: () => toast.error('No se pudo eliminar el lote'),
   });
 
+  const rodeosVisibles = filterRecords(lotesGanaderos, recordQuery, searchFields.rodeos);
   const lotesGanaderosActivos = lotesGanaderos.filter((lote) => lote.estado === 'ACTIVO');
 
   return (
@@ -351,6 +355,8 @@ export default function GanadoPage() {
         </div>
       </div>
 
+      <RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar animales y rodeos" placeholder="Nombre, número de registro, rodeo o ubicación" count={filtered.length + rodeosVisibles.length} total={(animales?.length ?? 0) + lotesGanaderos.length} />
+      {(recordQuery.trim() === '' || rodeosVisibles.length > 0) && (
       <section className="mb-8 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-500/25 dark:bg-emerald-500/10">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -371,7 +377,7 @@ export default function GanadoPage() {
           </div>
         ) : (
           <div className="mt-5 grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
-            {lotesGanaderos.map((lote) => (
+            {rodeosVisibles.map((lote) => (
               <LoteGanaderoCard
                 key={lote.id}
                 lote={lote}
@@ -390,7 +396,7 @@ export default function GanadoPage() {
             ))}
           </div>
         )}
-      </section>
+      </section>)}
 
       {/* Filtros */}
       <section className="hidden mb-8 rounded-2xl border border-amber-100 bg-amber-50/40 p-5">
@@ -499,7 +505,7 @@ export default function GanadoPage() {
             </button>
           )}
           <span className="text-xs text-gray-400 ml-auto">
-            {filtered.length} {filtered.length === 1 ? 'animal' : 'animales'}{hasFilters ? ' encontrados' : ' en total'}
+            {filtered.length} {filtered.length === 1 ? 'animal' : 'animales'}{hasFilters ? (filtered.length === 1 ? ' encontrado' : ' encontrados') : ' en total'}
           </span>
         </div>
       )}
@@ -534,7 +540,7 @@ export default function GanadoPage() {
                   return (
                     <tr key={a.id} className="hover:bg-gray-50 transition-colors">
                       <td data-label="Nombre" className="px-5 py-3.5 font-medium text-gray-900">
-                        {a.nombre}
+                        {a.nombre}<span className="ml-2 text-xs font-normal text-gray-500">#{a.id}</span>
                         {a.loteGanadero && <p className="mt-0.5 text-xs font-normal text-amber-700">{a.loteGanadero.nombre}</p>}
                       </td>
                       <td data-label="Especie" className="px-5 py-3.5">

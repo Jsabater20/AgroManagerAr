@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -47,6 +49,7 @@ const emptyCosecha: CreateCosechaFrutihorticolaDto = {
 };
 
 export default function FrutihorticulturaPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
@@ -100,6 +103,7 @@ export default function FrutihorticulturaPage() {
     onError: () => toast.error('No se pudo actualizar el estado.'),
   });
 
+  const searchedRecords = filterRecords(cultivosQuery.data, recordQuery, searchFields.frutihorticultura);
   return (
     <div className="space-y-6">
       <header className="mobile-page-heading flex flex-wrap items-start justify-between gap-4">
@@ -119,13 +123,14 @@ export default function FrutihorticulturaPage() {
         <Summary icon={Scale} label="Cosecha acumulada" value={totalKg.toLocaleString('es-AR') + ' kg'} />
       </section>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar producción frutihortícola" placeholder="Nombre, número, especie, variedad, campo o lote" count={searchedRecords.length} total={(cultivosQuery.data ?? []).length} />
       {cultivosQuery.isLoading ? (
         <div className="flex justify-center py-20"><Loader2 className="animate-spin text-emerald-600" size={32} /></div>
       ) : !cultivosQuery.data?.length ? (
         <EmptyState onCreate={() => setCrearAbierto(true)} />
       ) : (
         <section className="grid gap-4 lg:grid-cols-2">
-          {cultivosQuery.data.map((cultivo) => <CultivoCard key={cultivo.id} cultivo={cultivo} onCosecha={() => { setCosechaAbierta(cultivo); setCosechaForm(emptyCosecha); }} onEstado={(estado) => estadoMutation.mutate({ id: cultivo.id, estado })} actualizando={estadoMutation.isPending} />)}
+          {searchedRecords.map((cultivo) => <CultivoCard key={cultivo.id} cultivo={cultivo} onCosecha={() => { setCosechaAbierta(cultivo); setCosechaForm(emptyCosecha); }} onEstado={(estado) => estadoMutation.mutate({ id: cultivo.id, estado })} actualizando={estadoMutation.isPending} />)}
         </section>
       )}
 

@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -28,6 +30,7 @@ const EMPTY: CreateMovimientoDto = {
 };
 
 export default function FinanzasPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const qc = useQueryClient();
   const { orgId } = useParams<{ orgId: string }>();
   const [tipoFiltro, setTipoFiltro] = useState<'' | TipoMovimiento>('');
@@ -55,7 +58,7 @@ export default function FinanzasPage() {
     onError: () => toast.error('Error al eliminar'),
   });
 
-  const filtered = movimientos.filter(m => !tipoFiltro || m.tipo === tipoFiltro);
+  const filtered = movimientos.filter(m => (!tipoFiltro || m.tipo === tipoFiltro) && matchesRecord({ ...m, campo: campos.find(campo => campo.id === m.campoId) }, recordQuery, [...searchFields.finanzas,'campoId','observaciones']));
 
   const openCreate = () => { setForm(EMPTY); setEditId(null); setModal(true); };
   const openEdit   = (m: typeof movimientos[0]) => {
@@ -118,6 +121,7 @@ export default function FinanzasPage() {
         </div>
       </div>
 
+<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar movimientos" placeholder="Concepto, número, campo, categoría, fecha o importe" count={filtered.length} total={movimientos.length} />
       {/* Filtros */}
       <div className="mobile-filters flex gap-2 mb-4">
         {(['', 'INGRESO', 'EGRESO'] as const).map(t => (

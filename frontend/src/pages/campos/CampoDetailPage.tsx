@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,6 +23,7 @@ import { geometryCenter } from '../../lib/campoGeometry';
 const emptyLote: CreateLoteDto = { nombre: '', hectareas: 0 };
 
 export default function CampoDetailPage() {
+  const [recordQuery, setRecordQuery] = useState('');
   const { orgId, id } = useParams<{ orgId: string; id: string }>();
   const campoId = Number(id);
   const navigate = useNavigate();
@@ -141,6 +144,7 @@ export default function CampoDetailPage() {
         toast.success('Ubicación del campo actualizada');
       }} onEdit={() => { setEditForm({ nombre: campo.nombre, hectareas: campo.hectareas, ubicacion: campo.ubicacion ?? '', propietario: campo.propietario ?? '', latitud: campo.latitud ?? undefined, longitud: campo.longitud ?? undefined }); setShowEditModal(true); }} />
 
+      <RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar lotes de este campo" placeholder="Nombre o número del lote" count={filterRecords(campo.lotes, recordQuery, searchFields.lotes).length} total={(campo.lotes ?? []).length} />
       {/* Lotes */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <div className="flex items-center justify-between mb-5">
@@ -164,7 +168,7 @@ export default function CampoDetailPage() {
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {campo.lotes?.map((lote) => (
+            {filterRecords(campo.lotes, recordQuery, searchFields.lotes).map((lote) => (
               <Link
                 key={lote.id}
                 to={`/org/${orgId}/campos/${campo.id}/lotes/${lote.id}`}

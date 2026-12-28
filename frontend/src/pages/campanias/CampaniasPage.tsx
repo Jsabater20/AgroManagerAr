@@ -1,3 +1,5 @@
+import RecordSearch from '../../components/ui/RecordSearch';
+import { filterRecords, matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wheat, Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, CheckSquare, Square } from 'lucide-react';
@@ -21,6 +23,7 @@ const ESTADO_LABEL: Record<string, string> = {
 const EMPTY: CreateCampaniaDto = { nombre: '', fechaInicio: new Date().toISOString().slice(0, 10), fechaFin: '', descripcion: '' };
 
 export function CampaniasContent() {
+  const [recordQuery, setRecordQuery] = useState('');
   const qc = useQueryClient();
   const [expanded, setExpanded] = useState<number | null>(null);
   const [modal, setModal] = useState(false);
@@ -84,6 +87,7 @@ export function CampaniasContent() {
     return { totalKg, cosechas, enCurso, total: siembras.length };
   };
 
+  const campaniasVisibles = filterRecords(campanias, recordQuery, searchFields.campanias);
   return (
     <div>
       <div className="mobile-page-heading flex items-center justify-between mb-6">
@@ -96,6 +100,7 @@ export function CampaniasContent() {
         </button>
       </div>
 
+      <RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar campañas" placeholder="Nombre, número, temporada, cultivo, campo o lote" count={campaniasVisibles.length} total={campanias.length} />
       {isLoading ? (
         <div className="text-center py-16 text-gray-400">Cargando...</div>
       ) : campanias.length === 0 ? (
@@ -106,9 +111,10 @@ export function CampaniasContent() {
         </div>
       ) : (
         <div className="space-y-3">
-          {campanias.map(camp => {
+          {campaniasVisibles.map(camp => {
             const stats = renderStats(camp.siembras ?? []);
             const isOpen = expanded === camp.id;
+            const siembrasVisibles = matchesRecord(camp, recordQuery, ['id','nombre','descripcion','fechaInicio','fechaFin']) ? camp.siembras : filterRecords(camp.siembras, recordQuery, searchFields.siembras);
             return (
               <div key={camp.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                 {/* Header de campaña */}
@@ -120,7 +126,7 @@ export function CampaniasContent() {
                     <Wheat size={18} className="text-green-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900">{camp.nombre}</p>
+                    <p className="font-semibold text-gray-900">{camp.nombre}<span className="ml-2 text-xs font-normal text-gray-500">#{camp.id}</span></p>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {fmtDate(camp.fechaInicio)} — {fmtDate(camp.fechaFin)}
                       {camp.descripcion && ` · ${camp.descripcion}`}
@@ -163,7 +169,7 @@ export function CampaniasContent() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {camp.siembras?.map(s => {
+                        {siembrasVisibles?.map(s => {
                           const totalKg   = s.cosechas?.reduce((a, c) => a + c.totalKg, 0) ?? 0;
                           const promKgHa  = (s.cosechas?.length ?? 0) > 0
                             ? Math.round((s.cosechas?.reduce((a, c) => a + c.rendimientoKgHa, 0) ?? 0) / (s.cosechas?.length ?? 1)) : null;
