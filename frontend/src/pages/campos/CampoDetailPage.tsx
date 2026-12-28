@@ -164,7 +164,7 @@ export default function CampoDetailPage() {
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {campo.lotes?.map((lote: any) => (
+            {campo.lotes?.map((lote) => (
               <Link
                 key={lote.id}
                 to={`/org/${orgId}/campos/${campo.id}/lotes/${lote.id}`}

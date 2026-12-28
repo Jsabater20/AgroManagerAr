@@ -5,17 +5,6 @@ import toast from 'react-hot-toast';
 import { camposApi } from '../../api/campos.api';
 import { cultivosApi } from '../../api/cultivos.api';
 
-const ONBOARDING_KEY = 'agromanager_onboarding_done';
-
-export function useOnboarding() {
-  const [show, setShow] = useState(() => !localStorage.getItem(ONBOARDING_KEY));
-  const dismiss = () => {
-    localStorage.setItem(ONBOARDING_KEY, '1');
-    setShow(false);
-  };
-  return { show, dismiss };
-}
-
 type Step = 0 | 1 | 2 | 3;
 
 const STEPS = [

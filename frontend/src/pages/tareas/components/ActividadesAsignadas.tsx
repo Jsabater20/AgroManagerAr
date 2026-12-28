@@ -14,7 +14,7 @@ interface ActividadAsignada {
   fechaInicio: string;
   fechaEstimadaFin?: string | null;
   prioridad: string;
-  estado: 'PENDIENTE' | 'EN_PROGRESO' | 'PAUSADA' | 'COMPLETADA' | 'CANCELADA';
+  estado: 'PENDIENTE' | 'EN_PROGRESO' | 'PAUSADA' | 'COMPLETADA' | 'CANCELADA' | 'ARCHIVADA';
 }
 
 const formatDate = (fecha?: string | null) =>

@@ -110,7 +110,7 @@ export default function MaquinariaDetailPage() {
     enabled: !isNaN(maqId),
   });
 
-  const { data: campos = [] as any[] } = useQuery({
+  const { data: campos = [] } = useQuery({
     queryKey: ['campos', orgId],
     queryFn: () => camposApi.getAll(),
   });
@@ -353,7 +353,7 @@ export default function MaquinariaDetailPage() {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                 >
                   <option value="">Sin campo</option>
-                  {campos.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  {campos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
               </div>
               <div>

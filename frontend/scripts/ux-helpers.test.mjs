@@ -92,18 +92,26 @@ test('enlaces y descargas: limita el destino a Earth y genera nombres seguros', 
   assert.throws(() => earth.googleEarthUrl({ latitud: NaN, longitud: 0 }));
 });
 
-test('guías: cubren todos los módulos principales con tres pasos y consejos', () => {
-  const sections = ['dashboard', 'campos', 'cultivos', 'siembras', 'insumos', 'ganado', 'tareas', 'maquinarias', 'finanzas', 'campanias', 'rentabilidad', 'produccion', 'reportes', 'clima', 'calculos', 'miembros', 'frutihorticultura', 'yerba', 'tambo', 'avicola', 'atencion', 'alertas'];
-  for (const section of sections) {
-    const guide = getSectionGuide(`/org/23/${section}`);
-    assert.ok(guide?.purpose, `Falta guía en ${section}`);
-    assert.equal(guide.steps.length, 3);
-    assert.ok(guide.steps.every(([title, description]) => title.length > 0 && description.length > 0));
-    assert.ok(guide.tip);
+test('guías: todas las rutas de gestión tienen instrucciones propias', async () => {
+  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const routes = [...app.matchAll(/<Route path="([^"]+)"/g)].map(match => match[1]).filter(route => /^\/(org\/|empresas(?:\/|$)|admin(?:\/|$)|empresa\/estado$|perfil$|novedades$|demo\/empresa\/recorrido$)/.test(route));
+  assert.ok(routes.length >= 50, 'No se encontraron todas las rutas de gestión');
+  for (const route of routes) {
+    const guide = getSectionGuide(route.replace(/:[A-Za-z]+/g, '23'));
+    assert.ok(guide?.purpose, 'Falta guía para ' + route);
+    assert.ok(guide.tasks.length > 0, 'Faltan acciones en ' + route);
+    assert.equal(new Set(guide.tasks.map(task => task.title)).size, guide.tasks.length);
+    for (const task of guide.tasks) {
+      assert.ok(task.steps.length >= 3 && task.steps.every(step => step.trim().length > 0));
+      if (task.example) assert.ok(['campo','lote','siembra'].includes(task.example));
+    }
   }
-  assert.equal(getSectionGuide('/org/23/campos/7').title, 'Detalle del campo');
-  assert.equal(getSectionGuide('/org/23/campos/7/lotes/2').title, 'Detalle del lote');
-  assert.equal(getSectionGuide('/org/23/calculos/siembra').title, 'Calculadoras');
-  for (const route of ['/perfil', '/novedades', '/empresas', '/empresas/3/finanzas', '/admin/empresas', '/org/23/roles']) assert.ok(getSectionGuide(route));
-  assert.equal(getSectionGuide('/login'), undefined);
+  assert.equal(getSectionGuide('/org/23/campos/7').id, 'campo');
+  assert.equal(getSectionGuide('/org/23/campos/7/lotes/2').id, 'lote');
+  assert.equal(getSectionGuide('/org/23/calculos/siembra').id, 'calculo-siembra');
+  assert.equal(getSectionGuide('/org/23/miembros/invitar').id, 'invitar');
+  assert.equal(getSectionGuide('/org/23/miembros/administracion').id, 'personal');
+  assert.equal(getSectionGuide('/empresas/3/finanzas').id, 'empresa-finanzas');
+  assert.equal(getSectionGuide('/admin/empresas').id, 'admin-empresas');
+  for (const route of ['/login', '/', '/para-empresas', '/org/23/no-existe']) assert.equal(getSectionGuide(route), undefined);
 });

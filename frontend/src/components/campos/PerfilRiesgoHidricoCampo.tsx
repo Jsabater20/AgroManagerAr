@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import type { AxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -66,10 +67,6 @@ export function PerfilRiesgoHidricoCampo({ campoId }: { campoId: number }) {
     enabled: campoId > 0,
   });
 
-  useEffect(() => {
-    if (perfilQuery.data) setFormulario(formularioDesdePerfil(perfilQuery.data));
-  }, [perfilQuery.data]);
-
   const guardar = useMutation({
     mutationFn: () => camposApi.updatePerfilRiesgoHidrico(campoId, formulario),
     onSuccess: () => {
@@ -77,8 +74,8 @@ export function PerfilRiesgoHidricoCampo({ campoId }: { campoId: number }) {
       setEdicionAbierta(false);
       queryClient.invalidateQueries({ queryKey: ['campos', campoId, 'riesgo-hidrico'] });
     },
-    onError: (error: any) => {
-      const mensaje = error?.response?.data?.message;
+    onError: (error: unknown) => {
+      const mensaje = (error as AxiosError<{ message?: string | string[] }>).response?.data?.message;
       toast.error(Array.isArray(mensaje) ? mensaje[0] : mensaje || 'No se pudo guardar el perfil de riesgo.');
     },
   });

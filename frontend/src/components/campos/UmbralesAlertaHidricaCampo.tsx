@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import type { AxiosError } from 'axios';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -30,8 +31,8 @@ const formularioDesdeUmbral = (umbral?: UmbralAlertaHidricaCampo): FormularioUmb
   crearAccionesAutomaticas: umbral?.crearAccionesAutomaticas ?? false,
 });
 
-const mensajeError = (error: any, porDefecto: string) => {
-  const mensaje = error?.response?.data?.message;
+const mensajeError = (error: unknown, porDefecto: string) => {
+  const mensaje = (error as AxiosError<{ message?: string | string[] }>).response?.data?.message;
   return Array.isArray(mensaje) ? mensaje[0] : mensaje || porDefecto;
 };
 
@@ -59,10 +60,6 @@ export function UmbralesAlertaHidricaCampo({
     enabled: Boolean(umbralQuery.data?.puedeEditar) && organizacionId > 0,
     retry: false,
   });
-
-  useEffect(() => {
-    if (umbralQuery.data) setFormulario(formularioDesdeUmbral(umbralQuery.data));
-  }, [umbralQuery.data]);
 
   const guardarMutation = useMutation({
     mutationFn: () => camposApi.updateUmbralAlertaHidrica(campoId, formulario),

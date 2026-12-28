@@ -1,10 +1,11 @@
 // src/pages/Tareas/components/ActividadesOwner/modals/ObservacionesModal.tsx
 import { useState } from 'react';
+import type { Actividad } from '../../../../../api/actividades.api';
 import { useActividades } from '../../../../../hooks/useActividades';
 import './modals.css';
 
 interface ObservacionesModalProps {
-  actividad: any;
+  actividad: Pick<Actividad, 'id' | 'titulo'>;
   organizacionId: number;
   onClose: () => void;
 }
@@ -31,7 +32,7 @@ export const ObservacionesModal = ({
         payload: { contenido },
       });
       setContenido('');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error al agregar observación:', error);
     } finally {
       setIsSubmitting(false);
@@ -81,7 +82,7 @@ export const ObservacionesModal = ({
               </div>
             ) : (
               <div className="observaciones-timeline">
-                {observaciones.map((obs: any) => (
+                {observaciones.map((obs) => (
                   <div key={obs.id} className="observacion-item">
                     <div className="observacion-header">
                       <div className="observacion-autor">

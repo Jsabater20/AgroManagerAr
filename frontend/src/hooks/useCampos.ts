@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { camposApi } from '../api/campos.api';
 import { usePermissions } from './usePermissions';
+import type { CreateCampoDto, CreateLoteDto } from '../api/types';
 
 export const useCampos = () => {
   const queryClient = useQueryClient();
@@ -13,14 +14,14 @@ export const useCampos = () => {
   });
 
   const createMutation = useMutation({
-    mutationFn: (payload: any) => camposApi.create(payload),
+    mutationFn: (payload: CreateCampoDto) => camposApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campos', organizacionId, usuarioOrganizacionId] });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: any }) => camposApi.update(id, payload),
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<CreateCampoDto> }) => camposApi.update(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campos', organizacionId, usuarioOrganizacionId] });
     },
@@ -34,7 +35,7 @@ export const useCampos = () => {
   });
 
   const addLoteMutation = useMutation({
-    mutationFn: ({ campoId, payload }: { campoId: number; payload: any }) => camposApi.addLote(campoId, payload),
+    mutationFn: ({ campoId, payload }: { campoId: number; payload: CreateLoteDto }) => camposApi.addLote(campoId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campos', organizacionId, usuarioOrganizacionId] });
     },

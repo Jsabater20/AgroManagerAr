@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { BookmarkPlus, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -22,8 +23,8 @@ export function SaveCalculationButton({
       onSaved?.(calculo);
       toast.success('Cálculo guardado en el historial.');
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || 'No se pudo guardar el cálculo.');
+    onError: (error: unknown) => {
+      toast.error((error as AxiosError<{ message?: string }>).response?.data?.message || 'No se pudo guardar el cálculo.');
     },
   });
 

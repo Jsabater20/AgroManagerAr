@@ -5,18 +5,10 @@ import { Link } from 'react-router-dom';
 import { Map, Plus, Loader2, ChevronRight, Tractor } from 'lucide-react';
 import { camposApi } from '../../api/campos.api';
 import { listarEvidencias } from '../../api/evidencias.api';
+import type { Campo } from '../../api/types';
 import NuevoCampoWizard from './NuevoCampoWizard';
 import EmptyState from '../../components/EmptyState';
 import { ResponsablesRecurso } from '../../components/equipo/ResponsablesEquipo';
-
-interface Campo {
-  id: number;
-  nombre: string;
-  ubicacion?: string;
-  hectareas: number;
-  lotes: any[];
-  usuarioId?: number;
-}
 
 export default function CamposPage() {
   const { orgId } = useParams<{ orgId: string }>();
@@ -59,7 +51,7 @@ export default function CamposPage() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {campos?.map((campo: Campo) => <CampoCard key={campo.id} campo={campo} organizacionId={Number(orgId)} />)}
+          {campos?.map((campo) => <CampoCard key={campo.id} campo={campo} organizacionId={Number(orgId)} />)}
         </div>
       )}
 
@@ -127,7 +119,7 @@ function CampoCard({ campo, organizacionId }: { campo: Campo; organizacionId: nu
             <span className="font-semibold text-gray-900 dark:text-white">{campo.hectareas}</span> ha
           </span>
           <span className="text-sm text-gray-600 dark:text-gray-300">
-            <span className="font-semibold text-gray-900 dark:text-white">{campo.lotes.length}</span> lote{campo.lotes.length !== 1 ? 's' : ''}
+            <span className="font-semibold text-gray-900 dark:text-white">{campo.lotes?.length ?? 0}</span> lote{campo.lotes?.length !== 1 ? 's' : ''}
           </span>
         </div>
       </div>

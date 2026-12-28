@@ -26,6 +26,8 @@ import { WhatsAppIcon, WHATSAPP_BUSINESS_URL } from '../../components/ui/WhatsAp
 import { EMPRESA_STANDARD_PAYMENT_URL } from '../../constants/payments';
 import { PromocionLanzamientoBanner } from '../../components/promociones/PromocionLanzamientoBanner';
 
+const MOSTRAR_SECCION_FUNCIONALIDADES_LEGADA = false;
+
 /* ─── PRICING DATA ───────────────────────────────────────────────── */
 const FREE_FEATURES = [
   '1 campo · hasta 3 lotes',
@@ -339,7 +341,6 @@ function HeroVideoBackdrop() {
   const [videoVisible, setVideoVisible] = useState(true);
 
   useEffect(() => {
-    setVideoVisible(true);
     const inicioTransicion = window.setTimeout(() => setVideoVisible(false), 6200);
     const siguienteVideo = window.setTimeout(() => {
       setVideoActual((indice) => (indice + 1) % HERO_VIDEOS.length);
@@ -517,7 +518,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {false && (
+      {MOSTRAR_SECCION_FUNCIONALIDADES_LEGADA && (
         <>
 
       <section className="py-24 px-4 bg-white">

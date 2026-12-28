@@ -11,6 +11,7 @@ import { camposApi } from '../../api/campos.api';
 import { cultivosApi } from '../../api/cultivos.api';
 import { insumosApi } from '../../api/insumos.api';
 import { campaniasApi } from '../../api/campanias.api';
+import { getErrorMessage } from '../../lib/errorMessage';
 import type {
   CreateSiembraDto, CreateCosechaDto, CreateAplicacionDto,
   EstadoSiembra, Siembra,
@@ -56,9 +57,9 @@ export default function SiembrasPage() {
   const [page, setPage] = useState(1);
 
   const { data: siembras, isLoading } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll() });
-  const { data: campos = [] as any[] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
-  const { data: cultivos = [] as any[] } = useQuery({ queryKey: ['cultivos', orgId], queryFn: () => cultivosApi.getAll() });
-  const { data: insumos = [] as any[] } = useQuery({ queryKey: ['insumos', orgId], queryFn: () => insumosApi.getAll() });
+  const { data: campos = [] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
+  const { data: cultivos = [] } = useQuery({ queryKey: ['cultivos', orgId], queryFn: () => cultivosApi.getAll() });
+  const { data: insumos = [] } = useQuery({ queryKey: ['insumos', orgId], queryFn: () => insumosApi.getAll() });
   const { data: campanias = [] } = useQuery({
     queryKey: ['campanias', orgId],
     queryFn: campaniasApi.getAll,
@@ -66,7 +67,7 @@ export default function SiembrasPage() {
     retry: false,
   });
 
-  const lotesDisponibles = campos?.find((c: any) => c.id === selectedCampoId)?.lotes ?? [];
+  const lotesDisponibles = campos.find((campo) => campo.id === selectedCampoId)?.lotes ?? [];
 
   const filtered = (siembras ?? []).filter((s) => {
     if (filterEstado && s.estado !== filterEstado) return false;
@@ -85,7 +86,7 @@ export default function SiembrasPage() {
       toast.success('Siembra registrada');
       setShowModal(false); setForm(emptyForm); setSelectedCampoId(0);
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message ?? 'Error al registrar la siembra'),
+    onError: (error) => toast.error(getErrorMessage(error, 'Error al registrar la siembra')),
   });
 
   const estadoMutation = useMutation({
@@ -143,7 +144,7 @@ export default function SiembrasPage() {
           </select>
           <select value={filterCampoId} onChange={(e) => { setFilterCampoId(Number(e.target.value)); setPage(1); }} className="input md:w-auto! text-sm">
             <option value={0}>Todos los campos</option>
-            {campos?.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            {campos.map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}
           </select>
           {hasFilters && (
             <button onClick={resetFilters} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
@@ -257,13 +258,13 @@ export default function SiembrasPage() {
             <Field label="Campo *">
               <select required value={selectedCampoId} onChange={(e) => { setSelectedCampoId(Number(e.target.value)); setForm({ ...form, loteId: 0 }); }} className="input">
                 <option value={0} disabled>Selecciona un campo</option>
-                {campos?.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                {campos.map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}
               </select>
             </Field>
             <Field label="Lote *">
               <select required value={form.loteId} disabled={!selectedCampoId} onChange={(e) => setForm({ ...form, loteId: Number(e.target.value) })} className="input">
                 <option value={0} disabled>Selecciona un lote</option>
-                {lotesDisponibles.map((l: any) => <option key={l.id} value={l.id}>{l.nombre} - {l.hectareas} ha</option>)}
+                {lotesDisponibles.map((lote) => <option key={lote.id} value={lote.id}>{lote.nombre} - {lote.hectareas} ha</option>)}
               </select>
             </Field>
             <Field label="Tipo de cultivo *">

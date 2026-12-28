@@ -22,6 +22,7 @@ import {
   type SeveridadAlertaGestion,
 } from '../../api/alertas.api';
 import { organizacionesApi } from '../../api/organizaciones.api';
+import { getErrorMessage } from '../../lib/errorMessage';
 import { useAuthStore } from '../../store/auth.store';
 
 const ESTADOS: Array<{ valor: EstadoAlertaGestion; etiqueta: string }> = [
@@ -118,10 +119,7 @@ export default function AlertasPage() {
       setAlertaParaTarea(null);
       await actualizarConsultas();
     },
-    onError: (error: any) => {
-      const mensaje = error?.response?.data?.message;
-      toast.error(Array.isArray(mensaje) ? mensaje[0] : mensaje || 'No se pudo crear la tarea desde la alerta.');
-    },
+    onError: (error) => toast.error(getErrorMessage(error, 'No se pudo crear la tarea desde la alerta.')),
   });
 
   if (!esOwner) {

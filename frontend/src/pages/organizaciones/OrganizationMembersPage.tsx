@@ -17,6 +17,7 @@ import { ProfileAvatar } from '../../components/profile/ProfileAvatar';
 import { ROLES_DISPONIBLES } from '../../constants/roles';
 import { CARGOS_EQUIPO, nombreCargo, type CargoEquipo } from '../../constants/cargosEquipo';
 import { usePermissions } from '../../hooks/usePermissions';
+import { getErrorMessage } from '../../lib/errorMessage';
 import type {
   MiembroOrganizacion,
   InvitacionOrganizacion,
@@ -118,9 +119,8 @@ export default function OrganizationMembersPage() {
       queryClient.invalidateQueries({ queryKey: ['invitaciones', orgIdNum] });
       queryClient.invalidateQueries({ queryKey: ['miembros-uso', orgIdNum] });
     },
-    onError: (err: unknown) => {
-      const error = err as { response?: { data?: { message?: string } } } | null;
-      toast.error(error?.response?.data?.message || 'Error al invitar');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'Error al invitar'));
     },
   });
 
@@ -131,7 +131,7 @@ export default function OrganizationMembersPage() {
       toast.success('Estructura del equipo actualizada');
       queryClient.invalidateQueries({ queryKey: ['miembros', orgIdNum] });
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo actualizar la estructura'),
+    onError: (error: unknown) => toast.error(getErrorMessage(error, 'No se pudo actualizar la estructura')),
   });
 
   // Mutation: Eliminar miembro
@@ -174,9 +174,8 @@ export default function OrganizationMembersPage() {
       toast.success('Invitación reenviada');
       queryClient.invalidateQueries({ queryKey: ['invitaciones', orgIdNum] });
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message;
-      toast.error(Array.isArray(message) ? message[0] : message || 'Error al reenviar invitación');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'Error al reenviar invitación'));
     },
   });
 
@@ -189,9 +188,8 @@ export default function OrganizationMembersPage() {
       queryClient.invalidateQueries({ queryKey: ['invitaciones', orgIdNum] });
       queryClient.invalidateQueries({ queryKey: ['miembros-uso', orgIdNum] });
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message;
-      toast.error(Array.isArray(message) ? message[0] : message || 'Error al cancelar invitación');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'Error al cancelar invitación'));
     },
   });
 
@@ -554,6 +552,7 @@ export default function OrganizationMembersPage() {
 
                   {isOwner && (
                     <EstructuraEquipoForm
+                      key={`${miembro.id}-${miembro.cargo}-${miembro.cargoPersonalizado ?? ''}-${miembro.responsable?.id ?? ''}-${miembro.puedeGestionarEquipo}`}
                       miembro={miembro}
                       miembros={miembros}
                       guardando={actualizarEstructuraMutation.isPending}
@@ -619,13 +618,6 @@ function EstructuraEquipoForm({
   const [cargoPersonalizado, setCargoPersonalizado] = useState(miembro.cargoPersonalizado || '');
   const [responsableId, setResponsableId] = useState(miembro.responsable?.id ? String(miembro.responsable.id) : '');
   const [puedeGestionarEquipo, setPuedeGestionarEquipo] = useState(miembro.puedeGestionarEquipo);
-
-  useEffect(() => {
-    setCargo(miembro.cargo as CargoEquipo);
-    setCargoPersonalizado(miembro.cargoPersonalizado || '');
-    setResponsableId(miembro.responsable?.id ? String(miembro.responsable.id) : '');
-    setPuedeGestionarEquipo(miembro.puedeGestionarEquipo);
-  }, [miembro]);
 
   return (
     <form

@@ -46,10 +46,10 @@ export const ubicacionApi = {
         if (data.provincias && data.provincias.length > 0) {
           return data.provincias;
         }
-      } catch (e) {
+      } catch {
         clearTimeout(timeoutId);
       }
-    } catch (error) {
+    } catch {
       // Backend timeout or error, fall through to Georef
     }
     
@@ -69,10 +69,10 @@ export const ubicacionApi = {
         if (data.localidades && data.localidades.length > 0) {
           return data.localidades;
         }
-      } catch (e) {
+      } catch {
         clearTimeout(timeoutId);
       }
-    } catch (error) {
+    } catch {
       // Backend timeout or error, fall through to Georef
     }
     

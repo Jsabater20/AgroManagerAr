@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import type { AxiosError } from 'axios';
 import {
   camposApi,
   type CategoriaChecklistPreventivoHidrico,
@@ -116,8 +117,8 @@ const formatearFecha = (valor: string | null) => {
   );
 };
 
-const mensajeError = (error: any, porDefecto: string) => {
-  const mensaje = error?.response?.data?.message;
+const mensajeError = (error: unknown, porDefecto: string) => {
+  const mensaje = (error as AxiosError<{ message?: string | string[] }>).response?.data?.message;
   return Array.isArray(mensaje) ? mensaje[0] : mensaje || porDefecto;
 };
 

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { CheckCircle2, CirclePause, Gift, Play, UsersRound, WandSparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { promocionesApi, type EstadoCampaniaPromocional } from '../../api/promociones.api';
@@ -16,6 +17,11 @@ const fecha = (valor: string) => new Intl.DateTimeFormat('es-AR', {
   timeZone: 'America/Argentina/Buenos_Aires',
 }).format(new Date(valor));
 
+const mensajeDeError = (error: unknown, porDefecto: string) => {
+  const respuesta = (error as AxiosError<{ message?: string | string[] }>).response?.data?.message;
+  return Array.isArray(respuesta) ? respuesta[0] : respuesta || porDefecto;
+};
+
 export function PromocionLanzamientoPanel() {
   const queryClient = useQueryClient();
   const lanzamiento = useQuery({
@@ -32,12 +38,12 @@ export function PromocionLanzamientoPanel() {
   const activar = useMutation({
     mutationFn: promocionesApi.activarLanzamiento,
     onSuccess: () => { actualizar(); toast.success('Campaña activada. Revisá la simulación antes de asignar usuarios existentes.'); },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo activar la campaña.'),
+    onError: (error: unknown) => toast.error(mensajeDeError(error, 'No se pudo activar la campaña.')),
   });
   const pausar = useMutation({
     mutationFn: promocionesApi.pausarLanzamiento,
     onSuccess: () => { actualizar(); toast.success('Campaña pausada. Los beneficios ya otorgados se mantienen.'); },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo pausar la campaña.'),
+    onError: (error: unknown) => toast.error(mensajeDeError(error, 'No se pudo pausar la campaña.')),
   });
   const asignar = useMutation({
     mutationFn: promocionesApi.asignarUsuariosExistentes,
@@ -45,7 +51,7 @@ export function PromocionLanzamientoPanel() {
       actualizar();
       toast.success(`Asignación finalizada: ${resultado.asignados} cuentas recibieron la promoción.`);
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudieron asignar los beneficios.'),
+    onError: (error: unknown) => toast.error(mensajeDeError(error, 'No se pudieron asignar los beneficios.')),
   });
 
   if (lanzamiento.isLoading) {

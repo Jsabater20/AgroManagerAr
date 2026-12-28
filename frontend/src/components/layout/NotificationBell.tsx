@@ -7,6 +7,7 @@ import { tareasApi } from '../../api/tareas.api';
 import { getNotificaciones, marcarNotificacionLeida } from '../../api/notificaciones.api';
 import { alertasApi } from '../../api/alertas.api';
 import { useAuthStore } from '../../store/auth.store';
+import type { Animal, Prenez, TareaRural } from '../../api/types';
 
 interface Alerta {
   id: string;
@@ -27,8 +28,8 @@ export default function NotificationBell() {
   const ref = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
-  const { data: animales } = useQuery({ queryKey: ['ganado'],  queryFn: () => ganadoApi.getAll() });
-  const { data: tareas }   = useQuery({ queryKey: ['tareas'],  queryFn: () => tareasApi.getAll() });
+  const { data: animales } = useQuery<Animal[]>({ queryKey: ['ganado'], queryFn: () => ganadoApi.getAll() });
+  const { data: tareas } = useQuery<TareaRural[]>({ queryKey: ['tareas'], queryFn: () => tareasApi.getAll() });
   const { data: notificaciones } = useQuery({
     queryKey: ['notificaciones'],
     queryFn: getNotificaciones,
@@ -89,16 +90,16 @@ export default function NotificationBell() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
 
   // Tareas vencidas
-  const vencidas = (tareas ?? []).filter((t: any) => {
-    if (t.estado === 'COMPLETADA' || t.estado === 'CANCELADA') return false;
-    return new Date(t.fechaProgramada) < today;
+  const vencidas = (tareas ?? []).filter((tarea) => {
+    if (tarea.estado === 'COMPLETADA' || tarea.estado === 'CANCELADA') return false;
+    return new Date(tarea.fechaProgramada) < today;
   });
   if (vencidas.length > 0) {
     alertas.push({
       id: 'tareas-vencidas',
       tipo: 'vencida',
       titulo: `${vencidas.length} tarea${vencidas.length > 1 ? 's' : ''} vencida${vencidas.length > 1 ? 's' : ''}`,
-      sub: vencidas.slice(0, 2).map((t: any) => t.titulo).join(', ') + (vencidas.length > 2 ? '...' : ''),
+      sub: vencidas.slice(0, 2).map((tarea) => tarea.titulo).join(', ') + (vencidas.length > 2 ? '...' : ''),
       link: orgId ? `/org/${orgId}/tareas` : '/',
       icon: AlertTriangle,
       color: 'text-red-600 bg-red-50',
@@ -106,9 +107,9 @@ export default function NotificationBell() {
   }
 
   // Tareas para hoy
-  const paraHoy = (tareas ?? []).filter((t: any) => {
-    if (t.estado === 'COMPLETADA' || t.estado === 'CANCELADA') return false;
-    const d = new Date(t.fechaProgramada); d.setHours(0, 0, 0, 0);
+  const paraHoy = (tareas ?? []).filter((tarea) => {
+    if (tarea.estado === 'COMPLETADA' || tarea.estado === 'CANCELADA') return false;
+    const d = new Date(tarea.fechaProgramada); d.setHours(0, 0, 0, 0);
     return d.getTime() === today.getTime();
   });
   if (paraHoy.length > 0) {
@@ -116,7 +117,7 @@ export default function NotificationBell() {
       id: 'tareas-hoy',
       tipo: 'tarea_hoy',
       titulo: `${paraHoy.length} tarea${paraHoy.length > 1 ? 's' : ''} para hoy`,
-      sub: paraHoy.slice(0, 2).map((t: any) => t.titulo).join(', ') + (paraHoy.length > 2 ? '...' : ''),
+      sub: paraHoy.slice(0, 2).map((tarea) => tarea.titulo).join(', ') + (paraHoy.length > 2 ? '...' : ''),
       link: orgId ? `/org/${orgId}/tareas` : '/',
       icon: Clock,
       color: 'text-orange-600 bg-orange-50',
@@ -124,23 +125,23 @@ export default function NotificationBell() {
   }
 
   // Preñeces próximas (≤ 14 días)
-  const prenecesProximas = (animales ?? []).flatMap((a: any) =>
-    a.preneces
-      .filter((p: any) => p.estado === 'EN_CURSO')
-      .map((p: any) => {
-        const parto = new Date(p.fechaEstimadaParto); parto.setHours(0, 0, 0, 0);
+  const prenecesProximas = (animales ?? []).flatMap((animal) =>
+    (animal.preneces ?? [])
+      .filter((prenez: Prenez) => prenez.estado === 'EN_CURSO')
+      .map((prenez) => {
+        const parto = new Date(prenez.fechaEstimadaParto); parto.setHours(0, 0, 0, 0);
         const diff  = Math.ceil((parto.getTime() - today.getTime()) / 86400000);
-        return { animal: a.nombre, diff };
+        return { animal: animal.nombre, diff };
       })
-      .filter((p: any) => p.diff >= 0 && p.diff <= 14)
+      .filter((prenez) => prenez.diff >= 0 && prenez.diff <= 14)
   );
   if (prenecesProximas.length > 0) {
-    const closest = prenecesProximas.sort((a: any, b: any) => a.diff - b.diff);
+    const closest = prenecesProximas.sort((a, b) => a.diff - b.diff);
     alertas.push({
       id: 'preneces',
       tipo: 'prenez',
       titulo: `${closest.length} preñez${closest.length > 1 ? 'ces' : ''} próxima${closest.length > 1 ? 's' : ''} a parir`,
-      sub: closest.slice(0, 2).map((p: any) => `${p.animal} (${p.diff === 0 ? 'hoy' : `en ${p.diff}d`})`).join(', '),
+      sub: closest.slice(0, 2).map((prenez) => `${prenez.animal} (${prenez.diff === 0 ? 'hoy' : `en ${prenez.diff}d`})`).join(', '),
       link: orgId ? `/org/${orgId}/ganado` : '/',
       icon: PawPrint,
       color: 'text-pink-600 bg-pink-50',

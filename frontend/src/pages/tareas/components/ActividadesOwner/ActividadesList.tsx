@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Actividad } from '../../../../api/actividades.api';
 import { useActividades } from '../../../../hooks/useActividades';
 import { EditActividadModal } from './modals/EditActividadModal';
 import { ReasignarModal } from './modals/ReasignarModal';
@@ -9,12 +10,12 @@ import { CostosActividadModal } from './modals/CostosActividadModal';
 import './ActividadesList.css';
 
 interface ActividadesListProps {
-  actividades: any[];
+  actividades: Actividad[];
   organizacionId: number;
 }
 
 export const ActividadesList = ({ actividades, organizacionId }: ActividadesListProps) => {
-  const [selectedActividad, setSelectedActividad] = useState<any | null>(null);
+  const [selectedActividad, setSelectedActividad] = useState<Actividad | null>(null);
   const [modalType, setModalType] = useState<
     'edit' | 'reasignar' | 'estado' | 'prolongar' | 'observaciones' | 'costos' | null
   >(null);
@@ -29,32 +30,32 @@ export const ActividadesList = ({ actividades, organizacionId }: ActividadesList
     );
   }
 
-  const handleEdit = (actividad: any) => {
+  const handleEdit = (actividad: Actividad) => {
     setSelectedActividad(actividad);
     setModalType('edit');
   };
 
-  const handleReasignar = (actividad: any) => {
+  const handleReasignar = (actividad: Actividad) => {
     setSelectedActividad(actividad);
     setModalType('reasignar');
   };
 
-  const handleCambiarEstado = (actividad: any) => {
+  const handleCambiarEstado = (actividad: Actividad) => {
     setSelectedActividad(actividad);
     setModalType('estado');
   };
 
-  const handleProlongar = (actividad: any) => {
+  const handleProlongar = (actividad: Actividad) => {
     setSelectedActividad(actividad);
     setModalType('prolongar');
   };
 
-  const handleVerObservaciones = (actividad: any) => {
+  const handleVerObservaciones = (actividad: Actividad) => {
     setSelectedActividad(actividad);
     setModalType('observaciones');
   };
 
-  const handleCostos = (actividad: any) => {
+  const handleCostos = (actividad: Actividad) => {
     setSelectedActividad(actividad);
     setModalType('costos');
   };
@@ -63,7 +64,7 @@ export const ActividadesList = ({ actividades, organizacionId }: ActividadesList
     try {
       await archivarMutation.mutateAsync(actividadId);
       setConfirmArchive(null);
-    } catch (error) {
+    } catch {
       console.error('Error al archivar actividad');
     }
   };
@@ -97,7 +98,7 @@ export const ActividadesList = ({ actividades, organizacionId }: ActividadesList
   return (
     <>
       <div className="actividades-grid">
-        {actividades.map((actividad: any) => (
+        {actividades.map((actividad) => (
           <div key={actividad.id} className="actividad-card">
             <div className="card-header">
               <h3>{actividad.titulo || 'Sin título'}</h3>

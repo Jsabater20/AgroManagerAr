@@ -12,6 +12,7 @@ import { api } from '../../api/client';
 import { ownerAdminApi } from '../../api/owner-admin.api';
 import { recursosApi } from '../../api/recursos.api';
 import { organizacionesApi } from '../../api/organizaciones.api';
+import { getErrorMessage } from '../../lib/errorMessage';
 import { useAuthStore } from '../../store/auth.store';
 import { usePermissions } from '../../hooks/usePermissions';
 
@@ -29,22 +30,6 @@ type RecursoItem = {
   id: number;
   nombre: string;
   tipo: string;
-};
-
-type MiembroPanel = {
-  id: number;
-  nombre: string;
-  apellido: string;
-  email: string;
-  rol: string;
-  activo: boolean;
-  fechaIncorporacion: string;
-  actividades: {
-    pendientes: number;
-    enProgreso: number;
-    completadas: number;
-  };
-  recursosCampos: string[];
 };
 
 type ActivityForm = {
@@ -92,7 +77,7 @@ export default function MiembrosPage() {
     enabled: orgIdNum > 0,
   });
 
-  const miembros = (miembrosQuery.data ?? []) as MiembroPanel[];
+  const miembros = useMemo(() => miembrosQuery.data ?? [], [miembrosQuery.data]);
 
   const usoMiembrosQuery = useQuery({
     queryKey: ['miembros-uso', orgIdNum],
@@ -135,7 +120,7 @@ export default function MiembrosPage() {
       }
 
       const recursos = await recursosApi.obtenerPorTipo(activityForm.recursoTipo);
-      return recursos.map((item: any) => ({
+      return recursos.map((item) => ({
         id: item.id,
         nombre: item.nombre ?? 'Sin nombre',
         tipo: activityForm.recursoTipo,
@@ -162,13 +147,13 @@ export default function MiembrosPage() {
         return { tieneAcceso: false, necesitaConfirmacion: false };
       }
 
-      const res = await api.get(
+      const res = await api.get<Array<{ id: number; tipo: string }>>(
         `/organizaciones/${orgIdNum}/panel/recursos/${miembroSeleccionado.id}`,
       );
 
       const recursos = res.data ?? [];
       const recursoAsignado = recursos.some(
-        (r: any) =>
+        (r) =>
           String(r.tipo).toUpperCase() === String(activityForm.recursoTipo) &&
           Number(r.id) === Number(activityForm.recursoId),
       );
@@ -223,9 +208,8 @@ export default function MiembrosPage() {
       queryClient.invalidateQueries({ queryKey: ['miembros-panel', orgIdNum] });
       queryClient.invalidateQueries({ queryKey: ['miembros-uso', orgIdNum] });
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message;
-      toast.error(Array.isArray(message) ? message[0] : message || 'No se pudo asignar el trabajo.');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'No se pudo asignar el trabajo.'));
     },
   });
 
@@ -253,9 +237,8 @@ export default function MiembrosPage() {
     onSuccess: () => {
       toast.success('Acceso otorgado y trabajo asignado.');
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message;
-      toast.error(Array.isArray(message) ? message[0] : message || 'No se pudo otorgar acceso ni asignar el trabajo.');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'No se pudo otorgar acceso ni asignar el trabajo.'));
     },
   });
 

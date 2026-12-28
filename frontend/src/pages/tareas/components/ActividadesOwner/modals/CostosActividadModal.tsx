@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleDollarSign, Loader2, Plus, ReceiptText, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../../../../lib/errorMessage';
 import {
   crearCostoActividad,
   listarCostosActividad,
@@ -53,7 +54,7 @@ export const CostosActividadModal = ({
     queryKey: ['costos-productivos', organizacionId, actividad.id],
     queryFn: () => listarCostosActividad(organizacionId, actividad.id),
   });
-  const costos = costosQuery.data ?? [];
+  const costos = useMemo(() => costosQuery.data ?? [], [costosQuery.data]);
   const total = useMemo(
     () => costos.reduce((acumulado, costo) => acumulado + Number(costo.monto), 0),
     [costos],
@@ -73,8 +74,8 @@ export const CostosActividadModal = ({
       setMostrarFormulario(false);
       toast.success('Costo real y egreso financiero registrados');
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'No se pudo registrar el costo real.');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'No se pudo registrar el costo real.'));
     },
   });
 

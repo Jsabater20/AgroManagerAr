@@ -1,6 +1,40 @@
 // src/api/actividades.api.ts
 import { api } from './client';
 
+export interface Actividad {
+  id: number;
+  titulo: string;
+  descripcion?: string;
+  estado: 'PENDIENTE' | 'EN_PROGRESO' | 'PAUSADA' | 'COMPLETADA' | 'CANCELADA' | 'ARCHIVADA';
+  activo: boolean;
+  prioridad: 'BAJA' | 'MEDIA' | 'ALTA' | 'URGENTE';
+  recursoTipo: string;
+  recursoId?: number | null;
+  fechaInicio: string;
+  fechaEstimadaFin?: string;
+  fechaRealFin?: string;
+  contexto?: string;
+  usuarioOrganizacionId: number;
+  usuarioOrganizacion?: {
+    usuario?: {
+      nombre?: string;
+      apellido?: string;
+    };
+  };
+}
+
+export interface ObservacionActividad {
+  id: number;
+  contenido: string;
+  createdAt: string;
+  estadoActividadAlMomento: string;
+  fotoBase64?: string | null;
+  autor?: {
+    nombre?: string;
+    apellido?: string;
+  };
+}
+
 export interface CreateActividadPayload {
   titulo: string;
   descripcion?: string;
@@ -80,7 +114,7 @@ export const listActividades = async (
     usuarioOrganizacionId?: number;
   },
 ) => {
-  const { data } = await api.get(
+  const { data } = await api.get<Actividad[]>(
     `/organizaciones/${organizacionId}/actividades`,
     { params },
   );
@@ -92,7 +126,7 @@ export const getActividad = async (
   organizacionId: number,
   actividadId: number,
 ) => {
-  const { data } = await api.get(
+  const { data } = await api.get<Actividad>(
     `/organizaciones/${organizacionId}/actividades/${actividadId}`,
   );
   return data;
@@ -179,7 +213,7 @@ export const getObservaciones = async (
   organizacionId: number,
   actividadId: number,
 ) => {
-  const { data } = await api.get(
+  const { data } = await api.get<ObservacionActividad[]>(
     `/organizaciones/${organizacionId}/actividades/${actividadId}/observaciones`,
   );
   return data;

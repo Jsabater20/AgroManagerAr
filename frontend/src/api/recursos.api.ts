@@ -1,5 +1,11 @@
 import { api } from './client';
 
+export interface RecursoDisponible {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+}
+
 export const recursosApi = {
   /**
    * Obtiene recursos de un tipo específico para la organización actual
@@ -13,5 +19,5 @@ export const recursosApi = {
    */
   obtenerPorTipo: (
     tipo: 'CAMPO' | 'LOTE' | 'SIEMBRA' | 'ANIMAL' | 'GANADO' | 'TAREA' | 'MAQUINARIA' | 'CAMPANIA' | 'CULTIVO',
-  ) => api.get(`/recursos/por-tipo?tipo=${tipo}`).then((r) => r.data),
+  ) => api.get<RecursoDisponible[]>(`/recursos/por-tipo?tipo=${tipo}`).then((r) => r.data),
 };

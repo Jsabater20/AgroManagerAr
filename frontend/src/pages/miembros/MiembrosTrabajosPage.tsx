@@ -137,8 +137,8 @@ export default function MiembrosTrabajosPage() {
     enabled: organizacionId > 0,
   });
 
-  const miembros = miembrosQuery.data ?? [];
-  const actividades = actividadesQuery.data ?? [];
+  const miembros = useMemo(() => miembrosQuery.data ?? [], [miembrosQuery.data]);
+  const actividades = useMemo(() => actividadesQuery.data ?? [], [actividadesQuery.data]);
   const seguimiento = useMemo(() => miembros.map((miembro) => {
     const trabajos = actividades.filter((actividad) => actividad.usuarioOrganizacionId === miembro.id);
     const activos = trabajos.filter(esTrabajoActivo);

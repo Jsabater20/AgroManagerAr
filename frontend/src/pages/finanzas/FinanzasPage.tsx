@@ -37,7 +37,7 @@ export default function FinanzasPage() {
 
   const { data: movimientos = [], isLoading } = useQuery({ queryKey: ['finanzas', orgId], queryFn: () => finanzasApi.getAll() });
   const { data: resumen } = useQuery({ queryKey: ['finanzas-resumen', orgId], queryFn: () => finanzasApi.resumen() });
-  const { data: campos = [] as any[] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
+  const { data: campos = [] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
 
   const createMut = useMutation({
     mutationFn: finanzasApi.create,
@@ -252,7 +252,7 @@ export default function FinanzasPage() {
                 <select value={form.campoId ?? ''} onChange={e => setForm(f => ({ ...f, campoId: e.target.value ? Number(e.target.value) : undefined }))}
                   className="input">
                   <option value="">Sin campo</option>
-                  {campos.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  {campos.map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}
                 </select>
               </div>
 

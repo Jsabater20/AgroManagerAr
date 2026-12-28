@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Droplets, Info, Leaf, Loader2, RotateCcw, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { calculosApi, type CalculoGuardado } from '../../api/calculos.api';
 import { CalculatorLayout } from '../../components/calculos/CalculatorLayout';
@@ -43,10 +43,6 @@ export default function AplicacionesCalculatorPage() {
   const productoNecesario = calcularProductoNecesario(superficieNumero, dosisNumero);
   const aguaNecesaria = calcularAguaNecesaria(superficieNumero, aguaNumero);
 
-  useEffect(() => {
-    setCalculoGuardado(null);
-  }, [campoId, loteId, superficie, dosis, aguaPorHa]);
-
   const payloadCalculo = {
     tipo: 'APLICACION' as const,
     titulo: `Aplicación para ${formatNumber(superficieNumero)} ha`,
@@ -63,6 +59,7 @@ export default function AplicacionesCalculatorPage() {
   };
 
   const seleccionarCampo = (valor: string) => {
+    setCalculoGuardado(null);
     setCampoId(valor);
     setLoteId('');
     const campo = campos.find((item) => item.id === Number(valor));
@@ -71,6 +68,7 @@ export default function AplicacionesCalculatorPage() {
   };
 
   const seleccionarLote = (valor: string) => {
+    setCalculoGuardado(null);
     setLoteId(valor);
     const lote = campoSeleccionado?.lotes?.find((item) => item.id === Number(valor));
     setSuperficie(lote ? String(lote.hectareas) : campoSeleccionado ? String(campoSeleccionado.hectareas) : '');
@@ -78,6 +76,7 @@ export default function AplicacionesCalculatorPage() {
   };
 
   const limpiar = () => {
+    setCalculoGuardado(null);
     setModo('MANUAL');
     setCampoId('');
     setLoteId('');
@@ -125,9 +124,9 @@ export default function AplicacionesCalculatorPage() {
         )}
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <NumberField label="Superficie" value={superficie} onChange={setSuperficie} unit="ha" readOnly={modo === 'AGROMANAGER'} placeholder="Ej. 82" required />
-          <NumberField label="Dosis del producto" value={dosis} onChange={(valor) => { setDosis(valor); setMostrarResultado(false); }} unit="L/ha" placeholder="Ej. 2,5" required />
-          <NumberField label="Volumen de agua" value={aguaPorHa} onChange={(valor) => { setAguaPorHa(valor); setMostrarResultado(false); }} unit="L/ha" placeholder="Ej. 100" required />
+          <NumberField label="Superficie" value={superficie} onChange={(valor) => { setCalculoGuardado(null); setSuperficie(valor); }} unit="ha" readOnly={modo === 'AGROMANAGER'} placeholder="Ej. 82" required />
+          <NumberField label="Dosis del producto" value={dosis} onChange={(valor) => { setCalculoGuardado(null); setDosis(valor); setMostrarResultado(false); }} unit="L/ha" placeholder="Ej. 2,5" required />
+          <NumberField label="Volumen de agua" value={aguaPorHa} onChange={(valor) => { setCalculoGuardado(null); setAguaPorHa(valor); setMostrarResultado(false); }} unit="L/ha" placeholder="Ej. 100" required />
         </div>
         {modo === 'AGROMANAGER' && !campoSeleccionado && <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Seleccioná un campo para completar la superficie automáticamente.</p>}
 

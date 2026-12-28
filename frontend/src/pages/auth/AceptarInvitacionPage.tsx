@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { Sprout, Mail, ArrowLeft, Loader, AlertCircle, CheckCircle } from 'lucide-react';
 import { api } from '../../api/client';
 import { getRolTraducido } from '../../constants/roles';
+import { getErrorMessage } from '../../lib/errorMessage';
 import toast from 'react-hot-toast';
 
 interface InvitacionData {
@@ -14,31 +15,28 @@ interface InvitacionData {
 
 export default function AceptarInvitacionPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const token = searchParams.get('token');
+  return <InvitationDetails key={token ?? 'missing'} token={token} />;
+}
 
+function InvitationDetails({ token }: { token: string | null }) {
+  const navigate = useNavigate();
   const [invitacion, setInvitacion] = useState<InvitacionData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(token));
   const [error, setError] = useState<string | null>(null);
 
   // ────────────────────────────────────────────────────────────────────────────
   // Obtener datos de la invitación
   // ────────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!token) {
-      setError('Token de invitación no proporcionado');
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
 
     const fetchInvitacion = async () => {
       try {
-        setLoading(true);
         const response = await api.get(`/organizaciones/invitaciones/${token}`);
         setInvitacion(response.data);
       } catch (err: unknown) {
-        const msg = (err as { response?: { data?: { message?: string } } })
-          ?.response?.data?.message || 'No se pudo validar la invitación';
+        const msg = getErrorMessage(err, 'No se pudo validar la invitación');
         setError(msg);
         toast.error(msg);
       } finally {
@@ -66,7 +64,8 @@ export default function AceptarInvitacionPage() {
   // ────────────────────────────────────────────────────────────────────────────
   // Pantalla de error
   // ────────────────────────────────────────────────────────────────────────────
-  if (error) {
+  const errorMostrado = error ?? (!token ? 'Token de invitación no proporcionado' : null);
+  if (errorMostrado) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-green-950 via-green-900 to-emerald-800 p-6">
         <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-10 text-center">
@@ -76,7 +75,7 @@ export default function AceptarInvitacionPage() {
             </div>
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-3">Invitación inválida</h2>
-          <p className="text-gray-600 mb-8">{error}</p>
+          <p className="text-gray-600 mb-8">{errorMostrado}</p>
           <Link
             to="/login"
             className="block w-full bg-green-700 hover:bg-green-600 text-white font-semibold py-3 rounded-xl transition-colors"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -24,24 +24,11 @@ import {
   type RespuestaPronostico,
 } from '../../api/clima.api';
 import type { Campo } from '../../api/types';
+import { getErrorMessage } from '../../lib/errorMessage';
 import { useAuthStore } from '../../store/auth.store';
+import { wmoInfo } from '../../lib/weather';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
-
-export function wmoInfo(codigo: number | null | undefined): { label: string; emoji: string } {
-  if (codigo === 0) return { label: 'Despejado', emoji: '☀️' };
-  if (codigo === 1) return { label: 'Mayormente despejado', emoji: '🌤️' };
-  if (codigo === 2) return { label: 'Parcialmente nublado', emoji: '⛅' };
-  if (codigo === 3) return { label: 'Nublado', emoji: '☁️' };
-  if (codigo === 45 || codigo === 48) return { label: 'Niebla', emoji: '🌫️' };
-  if (codigo !== undefined && codigo !== null && codigo >= 51 && codigo <= 55) return { label: 'Llovizna', emoji: '🌦️' };
-  if (codigo !== undefined && codigo !== null && codigo >= 61 && codigo <= 65) return { label: 'Lluvia', emoji: '🌧️' };
-  if (codigo !== undefined && codigo !== null && codigo >= 71 && codigo <= 77) return { label: 'Nieve o granizo fino', emoji: '🌨️' };
-  if (codigo !== undefined && codigo !== null && codigo >= 80 && codigo <= 82) return { label: 'Chubascos', emoji: '🌦️' };
-  if (codigo === 85 || codigo === 86) return { label: 'Nevadas', emoji: '🌨️' };
-  if (codigo !== undefined && codigo !== null && codigo >= 95) return { label: 'Tormenta', emoji: '⛈️' };
-  return { label: 'Condiciones variables', emoji: '🌤️' };
-}
 
 const fechaCorta = (fecha: string) => new Intl.DateTimeFormat('es-AR', {
   day: '2-digit', month: 'short',
@@ -57,11 +44,6 @@ const fechaHora = (fecha?: string) => fecha
 
 const numero = (valor: number | null | undefined, unidad = '', decimales = 0) =>
   valor === null || valor === undefined ? '—' : `${Number(valor).toFixed(decimales)}${unidad}`;
-
-const mensajeError = (error: any, alternativa: string) => {
-  const mensaje = error?.response?.data?.message;
-  return Array.isArray(mensaje) ? mensaje[0] : mensaje || error?.message || alternativa;
-};
 
 type FormularioLluvia = {
   fecha: string;
@@ -79,19 +61,17 @@ const formularioInicial = (): FormularioLluvia => ({
 
 export default function ClimaPage() {
   const { orgId } = useParams<{ orgId: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const organizacionId = Number(orgId);
   const usuario = useAuthStore((state) => state.usuario);
   const queryClient = useQueryClient();
-  const [campoId, setCampoId] = useState<number | null>(null);
+  const campoDesdeEnlace = Number(searchParams.get('campoId'));
+  const campoId = Number.isInteger(campoDesdeEnlace) && campoDesdeEnlace > 0
+    ? campoDesdeEnlace
+    : null;
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [registroEnEdicion, setRegistroEnEdicion] = useState<RegistroPrecipitacion | null>(null);
   const [formulario, setFormulario] = useState<FormularioLluvia>(formularioInicial);
-
-  useEffect(() => {
-    const campoDesdeEnlace = Number(searchParams.get('campoId'));
-    setCampoId(Number.isInteger(campoDesdeEnlace) && campoDesdeEnlace > 0 ? campoDesdeEnlace : null);
-  }, [searchParams]);
 
   const camposQuery = useQuery<Campo[]>({
     queryKey: ['campos', organizacionId, 'clima'],
@@ -160,7 +140,7 @@ export default function ClimaPage() {
       setFormulario(formularioInicial());
       await actualizarDatos();
     },
-    onError: (error) => toast.error(mensajeError(error, 'No se pudo guardar el registro de lluvia.')),
+    onError: (error) => toast.error(getErrorMessage(error, 'No se pudo guardar el registro de lluvia.')),
   });
 
   const esOwner = useMemo(() => usuario?.organizaciones?.some(
@@ -221,7 +201,12 @@ export default function ClimaPage() {
             <select
               id="campo-clima"
               value={campoSeleccionadoId ?? ''}
-              onChange={(event) => setCampoId(Number(event.target.value))}
+              onChange={(event) => {
+                const nextParams = new URLSearchParams(searchParams);
+                if (event.target.value) nextParams.set('campoId', event.target.value);
+                else nextParams.delete('campoId');
+                setSearchParams(nextParams);
+              }}
               className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm font-semibold text-white outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-300/30"
             >
               {campos.map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}

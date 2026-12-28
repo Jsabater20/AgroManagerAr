@@ -74,13 +74,10 @@ export default function AdminPage() {
   const [organizacionEjemplosId, setOrganizacionEjemplosId] = useState<number | ''>('');
   const [vistaUsuarios, setVistaUsuarios] = useState<'CUENTAS' | 'DEMOS'>('CUENTAS');
 
-  if (usuario?.rolGlobal !== 'SUPERADMIN') {
-    return <Navigate to="/" replace />;
-  }
-
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['admin-users'],
     queryFn: getAllUsers,
+    enabled: usuario?.rolGlobal === 'SUPERADMIN',
   });
 
   const esCuentaDemo = (email: string) => DEMO_EMAILS.has(email.toLowerCase());
@@ -191,6 +188,10 @@ export default function AdminPage() {
     setMotivoBeneficio('Beneficio promocional');
     setBeneficioModal(userId);
   };
+
+  if (usuario?.rolGlobal !== 'SUPERADMIN') {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">

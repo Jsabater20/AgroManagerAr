@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { format, addDays } from 'date-fns';
 import { Clock, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../api/client';
+import { getErrorMessage } from '../../lib/errorMessage';
 import { useRecursosDinamicos } from '../../hooks/useRecursosDinamicos';
 import { toast } from 'sonner';
 
@@ -30,25 +31,27 @@ interface Permiso {
   notas: string | null;
 }
 
-interface Recurso {
-  id: number;
-  nombre: string;
-  descripcion?: string;
-  [key: string]: any;
-}
-
 const permisosApi = {
   listarActivos: (usuarioOrganizacionId: number) =>
-    api.get(`/permisos/miembros/${usuarioOrganizacionId}/activos`),
-  crear: (data: any) => api.post('/permisos/temporales', data),
+    api.get<Permiso[]>(`/permisos/miembros/${usuarioOrganizacionId}/activos`),
+  crear: (data: CrearPermisoPayload) => api.post('/permisos/temporales', data),
   desactivar: (permisoId: number) =>
     api.patch(`/permisos/${permisoId}/desactivar`),
 };
 
 const miembrosApi = {
   obtener: (organizacionId: number) =>
-    api.get(`/organizaciones/${organizacionId}/miembros`),
+    api.get<Miembro[]>(`/organizaciones/${organizacionId}/miembros`),
 };
+
+interface CrearPermisoPayload {
+  usuarioOrganizacionId: number;
+  fechaInicio: string;
+  fechaVencimiento: string;
+  recursoTipo: TipoRecurso;
+  recursoId: number;
+  notas: string | null;
+}
 
 const TIPOS_RECURSO = [
   { value: 'CAMPO', label: 'Campo' },
@@ -56,7 +59,9 @@ const TIPOS_RECURSO = [
   { value: 'TAREA', label: 'Tarea' },
   { value: 'MAQUINARIA', label: 'Maquinaria' },
   { value: 'GANADO', label: 'Ganadería' },
-];
+] as const;
+
+type TipoRecurso = (typeof TIPOS_RECURSO)[number]['value'];
 
 export default function PermisosTemporalesPage() {
   const { orgId } = useParams<{ orgId: string }>();
@@ -64,9 +69,7 @@ export default function PermisosTemporalesPage() {
 
   // ============ ESTADO ============
   const [miembroSeleccionado, setMiembroSeleccionado] = useState('');
-  const [tipoRecursoSeleccionado, setTipoRecursoSeleccionado] = useState<
-    'CAMPO' | 'TAREA' | 'CULTIVO' | 'MAQUINARIA' | 'GANADO' | ''
-  >('');
+  const [tipoRecursoSeleccionado, setTipoRecursoSeleccionado] = useState<TipoRecurso | ''>('');
   const [recursoSeleccionado, setRecursoSeleccionado] = useState('');
   const [fechaInicio, setFechaInicio] = useState(
     format(new Date(), 'yyyy-MM-dd'),
@@ -142,9 +145,8 @@ export default function PermisosTemporalesPage() {
       setFechaVencimiento(format(addDays(new Date(), 7), 'yyyy-MM-dd'));
       setNotas('');
     },
-    onError: (error: any) => {
-      const mensaje = error.response?.data?.message || 'Error al crear permiso';
-      toast.error(mensaje);
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'Error al crear permiso'));
     },
   });
 
@@ -155,8 +157,8 @@ export default function PermisosTemporalesPage() {
       refetchPermisos();
       queryClient.invalidateQueries({ queryKey: ['permisos'] });
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Error al revocar permiso');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'Error al revocar permiso'));
     },
   });
 
@@ -212,7 +214,10 @@ export default function PermisosTemporalesPage() {
             <select
               value={tipoRecursoSeleccionado}
               onChange={(e) => {
-                setTipoRecursoSeleccionado(e.target.value as any);
+                const tipoSeleccionado = TIPOS_RECURSO.find(
+                  (tipo) => tipo.value === e.target.value,
+                )?.value ?? '';
+                setTipoRecursoSeleccionado(tipoSeleccionado);
                 setRecursoSeleccionado('');
               }}
               disabled={!miembroSeleccionado}
@@ -246,7 +251,7 @@ export default function PermisosTemporalesPage() {
                     ? 'No hay recursos disponibles'
                     : `Selecciona un ${labelTipoRecurso?.toLowerCase()}`}
                 </option>
-                {recursos.map((r: Recurso) => (
+                {recursos.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.nombre}
                     {r.descripcion ? ` - ${r.descripcion}` : ''}

@@ -317,7 +317,7 @@ export default function PreciosPage() {
                 className="order-3 flex min-h-14 items-center justify-center gap-1 rounded-xl border border-emerald-300/40 px-2 py-3 text-center text-xs font-semibold leading-tight text-white transition hover:bg-white/10"
               >
                 <MessageCircle size={16} />
-                Más de 3: cotizar
+                Cotizar más de 3
               </a>
             </div>
           <div className="order-2 mt-6 grid gap-3 text-sm sm:grid-cols-2">

@@ -20,6 +20,7 @@ import {
 import { useAuthStore } from '../../store/auth.store';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
+import type { LucideIcon } from 'lucide-react';
 
 interface Organizacion {
   id: number;
@@ -39,12 +40,13 @@ interface VisibilidadModulo {
 
 interface MiembroData {
   id: number;
+  usuarioId: number;
   roles: string[];
   campos: Campo[];
   modulos: VisibilidadModulo[];
 }
 
-const ICONOS_MODULOS: Record<string, any> = {
+const ICONOS_MODULOS: Record<string, LucideIcon> = {
   Dashboard: LayoutDashboard,
   Campos: Leaf,
   Cultivos: Sprout,
@@ -79,13 +81,13 @@ export default function OrganizationSelectorSidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const [expandedCampo, setExpandedCampo] = useState<number | null>(null);
 
-  const { data: miembroData } = useQuery<MiembroData>({
+  const { data: miembroData } = useQuery<MiembroData | null>({
     queryKey: ['miembro-actual', orgId],
     queryFn: async () => {
       if (!usuario?.id || !orgId) return null;
       const res = await api.get(`/organizaciones/${orgId}/miembros`);
-      const miembros = res.data;
-      return miembros.find((m: any) => m.usuarioId === usuario.id);
+      const miembros: MiembroData[] = res.data;
+      return miembros.find((miembro) => miembro.usuarioId === usuario.id) ?? null;
     },
     enabled: !!usuario?.id && !!orgId,
   });

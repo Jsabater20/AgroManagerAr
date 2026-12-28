@@ -17,7 +17,8 @@ import {
 import toast from 'react-hot-toast';
 import {
   analiticaApi,
-  type AnalisisRentabilidad,
+  type AnalisisCampania,
+  type AnalisisLote,
   type ReporteRentabilidad,
 } from '../../api/analitica.api';
 import {
@@ -27,6 +28,7 @@ import {
 } from '../../api/costos-productivos.api';
 import { useAuthStore } from '../../store/auth.store';
 import { PlanBanner } from '../../components/ui/PlanBanner';
+import { getErrorMessage } from '../../lib/errorMessage';
 
 const PESOS = (valor: number) => new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -96,8 +98,8 @@ function RentabilidadContent() {
       });
       toast.success('Costo estimado guardado. No generó un egreso financiero.');
     },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message ?? 'No se pudo guardar la proyección.');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'No se pudo guardar la proyección.'));
     },
   });
 
@@ -187,7 +189,7 @@ function RentabilidadContent() {
           <div><h2 className="font-bold text-slate-900 dark:text-white">Rentabilidad vinculada</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Cada resultado se calcula con movimientos y costos asociados al recurso.</p></div>
           <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm font-semibold dark:bg-slate-800"><button onClick={() => { setVista('campanias'); setExpandido(null); }} className={`rounded-lg px-3 py-2 transition ${vista === 'campanias' ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}>Campañas</button><button onClick={() => { setVista('lotes'); setExpandido(null); }} className={`rounded-lg px-3 py-2 transition ${vista === 'lotes' ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}>Lotes</button></div>
         </div>
-        {filas.length === 0 ? <EmptyReport label={vista === 'campanias' ? 'No hay campañas con siembras accesibles.' : 'No hay lotes disponibles para analizar.'} /> : <div className="divide-y divide-slate-100 dark:divide-slate-800">{filas.map((fila) => <FilaAnalisis key={fila.id} fila={fila} tipo={vista} expandido={expandido === fila.id} onToggle={() => setExpandido(expandido === fila.id ? null : fila.id)} />)}</div>}
+        {filas.length === 0 ? <EmptyReport label={vista === 'campanias' ? 'No hay campañas con siembras accesibles.' : 'No hay lotes disponibles para analizar.'} /> : <div className="divide-y divide-slate-100 dark:divide-slate-800">{filas.map((fila) => <FilaAnalisis key={fila.id} fila={fila} expandido={expandido === fila.id} onToggle={() => setExpandido(expandido === fila.id ? null : fila.id)} />)}</div>}
       </section>
 
       {esOwner && mostrarProyeccion && (
@@ -204,8 +206,10 @@ function RentabilidadContent() {
   );
 }
 
-function FilaAnalisis({ fila, tipo, expandido, onToggle }: { fila: AnalisisRentabilidad; tipo: 'campanias' | 'lotes'; expandido: boolean; onToggle: () => void }) {
-  const subtitulo = tipo === 'campanias' ? `${(fila as any).lotes} lotes · ${fila.siembras} siembras · ${NUMERO(fila.hectareas)} ha` : `${(fila as any).campo?.nombre ?? 'Campo'} · ${fila.siembras} siembras · ${NUMERO(fila.hectareas)} ha`;
+function FilaAnalisis({ fila, expandido, onToggle }: { fila: AnalisisCampania | AnalisisLote; expandido: boolean; onToggle: () => void }) {
+  const subtitulo = 'lotes' in fila
+    ? `${fila.lotes} lotes · ${fila.siembras} siembras · ${NUMERO(fila.hectareas)} ha`
+    : `${fila.campo.nombre} · ${fila.siembras} siembras · ${NUMERO(fila.hectareas)} ha`;
   return <article>
     <button onClick={onToggle} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/70">
       <div className="min-w-0"><p className="truncate font-semibold text-slate-900 dark:text-white">{fila.nombre}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitulo}</p></div>
@@ -217,7 +221,7 @@ function FilaAnalisis({ fila, tipo, expandido, onToggle }: { fila: AnalisisRenta
 
 function ModalProyeccion({ reporte, form, loading, onClose, onChange, onSubmit }: { reporte: ReporteRentabilidad; form: CreateCostoEstimadoPayload; loading: boolean; onClose: () => void; onChange: React.Dispatch<React.SetStateAction<CreateCostoEstimadoPayload>>; onSubmit: (event: React.FormEvent) => void }) {
   const opciones = form.recursoTipo === 'CAMPANIA' ? reporte.campanias : reporte.lotes;
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4"><div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"><div className="mb-5"><h2 className="text-lg font-bold text-slate-900 dark:text-white">Agregar costo estimado</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sirve para comparar lo planificado con lo real. No crea un movimiento en Finanzas.</p></div><form onSubmit={onSubmit} className="space-y-4"><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Asignar a<select value={form.recursoTipo} onChange={(event) => onChange((actual) => ({ ...actual, recursoTipo: event.target.value as 'LOTE' | 'CAMPANIA', recursoId: 0 }))} className="input mt-1"><option value="LOTE">Lote</option><option value="CAMPANIA">Campaña</option></select></label><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Destino<select value={form.recursoId || ''} onChange={(event) => onChange((actual) => ({ ...actual, recursoId: Number(event.target.value) }))} className="input mt-1"><option value="">Seleccionar</option>{opciones.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}{form.recursoTipo === 'LOTE' ? ` · ${(opcion as any).campo.nombre}` : ''}</option>)}</select></label></div><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Rubro<select value={form.rubro} onChange={(event) => onChange((actual) => ({ ...actual, rubro: event.target.value as RubroCostoProductivo }))} className="input mt-1">{RUBROS.map((rubro) => <option key={rubro.value} value={rubro.value}>{rubro.label}</option>)}</select></label><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Fecha<input required type="date" value={form.fecha} onChange={(event) => onChange((actual) => ({ ...actual, fecha: event.target.value }))} className="input mt-1" /></label></div><label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Descripción<input required value={form.descripcion} onChange={(event) => onChange((actual) => ({ ...actual, descripcion: event.target.value }))} className="input mt-1" placeholder="Ej.: Aplicación prevista" /></label><label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Monto estimado (ARS)<input required min="0.01" step="0.01" type="number" value={form.monto || ''} onChange={(event) => onChange((actual) => ({ ...actual, monto: Number(event.target.value) }))} className="input mt-1" /></label><div className="flex justify-end gap-3 pt-2"><button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button><button disabled={loading} type="submit" className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500">{loading ? 'Guardando...' : 'Guardar proyección'}</button></div></form></div></div>;
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4"><div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"><div className="mb-5"><h2 className="text-lg font-bold text-slate-900 dark:text-white">Agregar costo estimado</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sirve para comparar lo planificado con lo real. No crea un movimiento en Finanzas.</p></div><form onSubmit={onSubmit} className="space-y-4"><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Asignar a<select value={form.recursoTipo} onChange={(event) => onChange((actual) => ({ ...actual, recursoTipo: event.target.value as 'LOTE' | 'CAMPANIA', recursoId: 0 }))} className="input mt-1"><option value="LOTE">Lote</option><option value="CAMPANIA">Campaña</option></select></label><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Destino<select value={form.recursoId || ''} onChange={(event) => onChange((actual) => ({ ...actual, recursoId: Number(event.target.value) }))} className="input mt-1"><option value="">Seleccionar</option>{opciones.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}{form.recursoTipo === 'LOTE' && 'campo' in opcion ? ` · ${opcion.campo.nombre}` : ''}</option>)}</select></label></div><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Rubro<select value={form.rubro} onChange={(event) => onChange((actual) => ({ ...actual, rubro: event.target.value as RubroCostoProductivo }))} className="input mt-1">{RUBROS.map((rubro) => <option key={rubro.value} value={rubro.value}>{rubro.label}</option>)}</select></label><label className="text-sm font-medium text-slate-700 dark:text-slate-200">Fecha<input required type="date" value={form.fecha} onChange={(event) => onChange((actual) => ({ ...actual, fecha: event.target.value }))} className="input mt-1" /></label></div><label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Descripción<input required value={form.descripcion} onChange={(event) => onChange((actual) => ({ ...actual, descripcion: event.target.value }))} className="input mt-1" placeholder="Ej.: Aplicación prevista" /></label><label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Monto estimado (ARS)<input required min="0.01" step="0.01" type="number" value={form.monto || ''} onChange={(event) => onChange((actual) => ({ ...actual, monto: Number(event.target.value) }))} className="input mt-1" /></label><div className="flex justify-end gap-3 pt-2"><button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancelar</button><button disabled={loading} type="submit" className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500">{loading ? 'Guardando...' : 'Guardar proyección'}</button></div></form></div></div>;
 }
 
 function Kpi({ icon: Icon, color, label, value }: { icon: typeof TrendingUp; color: 'emerald' | 'red' | 'blue' | 'amber'; label: string; value: string }) {

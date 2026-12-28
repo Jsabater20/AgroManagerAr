@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { Shield, Users, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../../api/client';
+import { getErrorMessage } from '../../lib/errorMessage';
 import { useAuthStore } from '../../store/auth.store';
 
 interface UsuarioOrganizacion {
@@ -101,8 +102,8 @@ export default function RolesPage() {
       queryClient.invalidateQueries({ queryKey: ['miembros', orgId] });
       toast.success('Rol actualizado correctamente');
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Error al cambiar rol');
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'Error al cambiar rol'));
     },
   });
 

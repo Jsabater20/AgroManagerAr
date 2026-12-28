@@ -45,23 +45,6 @@ const MODULOS_DISPONIBLES = [
   'Cálculos',
 ];
 
-type MiembroPanel = {
-  id: number;
-  nombre: string;
-  apellido: string;
-  email: string;
-  rol: string;
-  activo: boolean;
-  fechaIncorporacion: string;
-  actividades: {
-    pendientes: number;
-    enProgreso: number;
-    completadas: number;
-  };
-  recursosCampos: string[];
-  modulos: Array<{ moduloNombre: string; activo: boolean }>;
-};
-
 type CampoDisponible = {
   id: number;
   nombre: string;
@@ -80,7 +63,7 @@ export function OwnerPanelPage() {
     enabled: orgIdNum > 0,
   });
 
-  const miembros = (miembrosQuery.data ?? []) as MiembroPanel[];
+  const miembros = useMemo(() => miembrosQuery.data ?? [], [miembrosQuery.data]);
 
   const selectedMember = useMemo(
     () => miembros.find((m) => m.id === selectedMemberId) ?? miembros[0] ?? null,

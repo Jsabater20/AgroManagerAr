@@ -14,49 +14,38 @@ interface Result {
   href: string;
 }
 
-export function useGlobalSearch() {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        setOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
-
-  return { open, setOpen };
-}
-
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
 export default function GlobalSearch({ open, onClose }: Props) {
+  return open ? <SearchDialog onClose={onClose} /> : null;
+}
+
+function SearchDialog({ onClose }: Pick<Props, 'onClose'>) {
   const [query, setQuery] = useState('');
+  const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { orgId } = useParams<{ orgId: string }>();
 
-  const { data: campos = [] as any[] }  = useQuery({ queryKey: ['campos', orgId],  queryFn: () => camposApi.getAll(),  enabled: open && !!orgId });
-  const { data: animales = [] as any[] } = useQuery({ queryKey: ['ganado', orgId],  queryFn: () => ganadoApi.getAll(),  enabled: open && !!orgId });
-  const { data: tareas = [] as any[] }   = useQuery({ queryKey: ['tareas', orgId],  queryFn: () => tareasApi.getAll(),  enabled: open && !!orgId });
+  const { data: campos = [] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll(), enabled: !!orgId });
+  const { data: animales = [] } = useQuery({ queryKey: ['ganado', orgId], queryFn: () => ganadoApi.getAll(), enabled: !!orgId });
+  const { data: tareas = [] } = useQuery({ queryKey: ['tareas', orgId], queryFn: () => tareasApi.getAll(), enabled: !!orgId });
 
   useEffect(() => {
-    if (open) { setQuery(''); setTimeout(() => inputRef.current?.focus(), 50); }
-  }, [open]);
+    const timeoutId = window.setTimeout(() => inputRef.current?.focus(), 50);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   const q = query.toLowerCase().trim();
 
   const results: Result[] = q.length < 1 ? [] : [
     ...campos
-      .filter((c: any) => c.nombre.toLowerCase().includes(q) || c.ubicacion?.toLowerCase().includes(q))
+      .filter((c) => c.nombre.toLowerCase().includes(q) || c.ubicacion?.toLowerCase().includes(q))
       .slice(0, 3)
-      .map((c: any) => ({
+      .map((c) => ({
         id: c.id,
         label: c.nombre,
         sublabel: c.ubicacion ?? 'Campo',
@@ -64,9 +53,9 @@ export default function GlobalSearch({ open, onClose }: Props) {
         href: `/org/${orgId}/campos/${c.id}`,
       })),
     ...animales
-      .filter((a: any) => a.nombre.toLowerCase().includes(q))
+      .filter((a) => a.nombre.toLowerCase().includes(q))
       .slice(0, 3)
-      .map((a: any) => ({
+      .map((a) => ({
         id: a.id,
         label: a.nombre,
         sublabel: `${a.especie} · ${a.categoria}`,
@@ -85,10 +74,6 @@ export default function GlobalSearch({ open, onClose }: Props) {
       })),
   ];
 
-  const [activeIdx, setActiveIdx] = useState(0);
-
-  useEffect(() => { setActiveIdx(0); }, [query]);
-
   const go = useCallback(
     (href: string) => {
       navigate(href);
@@ -104,8 +89,6 @@ export default function GlobalSearch({ open, onClose }: Props) {
     if (e.key === 'Escape') onClose();
   };
 
-  if (!open) return null;
-
   return (
     <div role="dialog" aria-modal="true" aria-label="Buscar en AgroManager" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[15vh] px-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
@@ -116,13 +99,16 @@ export default function GlobalSearch({ open, onClose }: Props) {
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveIdx(0);
+            }}
             onKeyDown={handleKey}
             placeholder="Buscar campos, animales, tareas..."
             className="flex-1 bg-transparent text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 outline-none"
           />
           {query && (
-            <button onClick={() => setQuery('')} className="text-gray-400 hover:text-gray-600">
+            <button onClick={() => { setQuery(''); setActiveIdx(0); }} className="text-gray-400 hover:text-gray-600">
               <X size={16} />
             </button>
           )}

@@ -1,8 +1,9 @@
 // src/pages/Tareas/components/ActividadesOwner/modals/ReasignarModal.tsx
+import type { Actividad } from '../../../../../api/actividades.api';
 import './modals.css';
 
 interface ReasignarModalProps {
-  actividad: any;
+  actividad: Pick<Actividad, 'id' | 'titulo'>;
   onClose: () => void;
 }
 

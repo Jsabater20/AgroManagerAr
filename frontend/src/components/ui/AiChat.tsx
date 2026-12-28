@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId, useMemo } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -50,6 +50,13 @@ const WELCOME_OWNER: DisplayMessage = {
   text: '¡Hola! Soy **AgroBot** 🌱\nAdemás de los datos productivos del establecimiento, puedo ayudarte a seguir el equipo: trabajos en curso, tareas vencidas y la situación de cada integrante. ¿Qué necesitás revisar?',
 };
 
+function crearClaveAlternativa(chatInstanceId: string, messageIndex: number) {
+  const valoresAleatorios = globalThis.crypto?.getRandomValues?.(new Uint32Array(2));
+  return valoresAleatorios
+    ? `agrobot-${chatInstanceId}-${messageIndex}-${valoresAleatorios[0]}-${valoresAleatorios[1]}`
+    : `agrobot-${chatInstanceId}-${messageIndex}`;
+}
+
 function esConfirmacionDePropuesta(texto: string) {
   const confirmacion = texto
     .normalize('NFD')
@@ -65,24 +72,49 @@ export default function AiChat() {
   const usuario = useAuthStore((s) => s.usuario);
   const organizacionActiva = useAuthStore((s) => s.currentOrg());
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<DisplayMessage[]>([WELCOME]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [confirmandoPropuesta, setConfirmandoPropuesta] = useState<number | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef  = useRef<HTMLInputElement>(null);
-  const clavesConfirmacion = useRef<Record<number, string>>({});
   const esOwner = Boolean(
     usuario &&
     organizacionActiva &&
     organizacionActiva.propietarioId === usuario.id,
   );
+  const contextoChat = `${organizacionActiva?.id ?? ''}:${esOwner}`;
+  const chatInstanceId = useId();
+  const mensajesBienvenida = useMemo(
+    () => [esOwner ? WELCOME_OWNER : WELCOME],
+    [esOwner],
+  );
+  const [open, setOpen] = useState(false);
+  const [chatState, setChatState] = useState(() => ({
+    contexto: contextoChat,
+    messages: mensajesBienvenida,
+  }));
+  const messages = chatState.contexto === contextoChat
+    ? chatState.messages
+    : mensajesBienvenida;
+  const setMessages = (actualizar: React.SetStateAction<DisplayMessage[]>) => {
+    setChatState((anterior) => {
+      const mensajesActuales = anterior.contexto === contextoChat
+        ? anterior.messages
+        : mensajesBienvenida;
+      return {
+        contexto: contextoChat,
+        messages: typeof actualizar === 'function' ? actualizar(mensajesActuales) : actualizar,
+      };
+    });
+  };
+  const [inputState, setInputState] = useState({ contexto: contextoChat, value: '' });
+  const input = inputState.contexto === contextoChat ? inputState.value : '';
+  const setInput = (value: string) => setInputState({ contexto: contextoChat, value });
+  const [loading, setLoading] = useState(false);
+  const [confirmandoPropuesta, setConfirmandoPropuesta] = useState<number | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef  = useRef<HTMLInputElement>(null);
+  const clavesConfirmacion = useRef<Record<number, string>>({});
 
   const obtenerClaveConfirmacion = (messageIndex: number) => {
     if (!clavesConfirmacion.current[messageIndex]) {
       clavesConfirmacion.current[messageIndex] = globalThis.crypto?.randomUUID?.()
-        ?? `agrobot-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        ?? crearClaveAlternativa(chatInstanceId, messageIndex);
     }
     return clavesConfirmacion.current[messageIndex];
   };
@@ -93,11 +125,6 @@ export default function AiChat() {
       inputRef.current?.focus();
     }
   }, [open, messages]);
-
-  useEffect(() => {
-    setMessages([esOwner ? WELCOME_OWNER : WELCOME]);
-    setInput('');
-  }, [esOwner, organizacionActiva?.id]);
 
   const send = async () => {
     const msg = input.trim();

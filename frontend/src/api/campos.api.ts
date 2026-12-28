@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { Campo, CreateCampoDto, CreateLoteDto } from './types';
 
 export type NivelRiesgoHidrico = 'BAJO' | 'MEDIO' | 'ALTO';
 
@@ -140,7 +141,7 @@ export interface CampoFilters {
   usuarioOrganizacionId?: number | null;
 }
 
-const getAll = async (filters?: CampoFilters) => {
+const getAll = async (filters?: CampoFilters): Promise<Campo[]> => {
   const params = new URLSearchParams();
   
   if (filters?.usuarioOrganizacionId) {
@@ -151,17 +152,17 @@ const getAll = async (filters?: CampoFilters) => {
   return data;
 };
 
-const getOne = async (id: number) => {
+const getOne = async (id: number): Promise<Campo> => {
   const { data } = await api.get(`/campos/${id}`);
   return data;
 };
 
-const create = async (payload: any) => {
+const create = async (payload: CreateCampoDto): Promise<Campo> => {
   const { data } = await api.post('/campos', payload);
   return data;
 };
 
-const update = async (id: number, payload: any) => {
+const update = async (id: number, payload: Partial<CreateCampoDto>): Promise<Campo> => {
   const { data } = await api.patch(`/campos/${id}`, payload);
   return data;
 };
@@ -171,7 +172,7 @@ const remove = async (id: number) => {
   return data;
 };
 
-const addLote = async (campoId: number, payload: any) => {
+const addLote = async (campoId: number, payload: CreateLoteDto) => {
   const { data } = await api.post(`/campos/${campoId}/lotes`, payload);
   return data;
 };

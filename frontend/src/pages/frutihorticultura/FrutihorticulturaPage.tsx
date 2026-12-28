@@ -12,6 +12,7 @@ import {
   type EstadoCultivoFrutihorticola,
   type SistemaFrutihorticola,
 } from '../../api/frutihorticultura.api';
+import { getErrorMessage } from '../../lib/errorMessage';
 
 const SISTEMAS: Array<{ value: SistemaFrutihorticola; label: string }> = [
   { value: 'CAMPO_ABIERTO', label: 'Campo abierto' },
@@ -63,7 +64,7 @@ export default function FrutihorticulturaPage() {
     queryFn: () => camposApi.getAll(),
   });
 
-  const campoSeleccionado = (camposQuery.data ?? []).find((campo: any) => campo.id === cultivoForm.campoId);
+  const campoSeleccionado = (camposQuery.data ?? []).find((campo) => campo.id === cultivoForm.campoId);
   const totalKg = useMemo(
     () => (cultivosQuery.data ?? []).flatMap((cultivo) => cultivo.cosechas).reduce(
       (total, cosecha) => total + cosecha.kgPrimera + cosecha.kgSegunda + cosecha.kgDescarte,
@@ -81,7 +82,7 @@ export default function FrutihorticulturaPage() {
       setCultivoForm(emptyCultivo);
       toast.success('Producción frutihortícola registrada.');
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo registrar el cultivo.'),
+    onError: (error) => toast.error(getErrorMessage(error, 'No se pudo registrar el cultivo.')),
   });
   const cosechaMutation = useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: CreateCosechaFrutihorticolaDto }) => frutihorticulturaApi.addCosecha(id, dto),
@@ -91,7 +92,7 @@ export default function FrutihorticulturaPage() {
       setCosechaForm(emptyCosecha);
       toast.success('Cosecha registrada por calidad.');
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo registrar la cosecha.'),
+    onError: (error) => toast.error(getErrorMessage(error, 'No se pudo registrar la cosecha.')),
   });
   const estadoMutation = useMutation({
     mutationFn: ({ id, estado }: { id: number; estado: EstadoCultivoFrutihorticola }) => frutihorticulturaApi.update(id, { estado }),
@@ -132,8 +133,8 @@ export default function FrutihorticulturaPage() {
         <Dialog title="Nuevo cultivo frutihortícola" onClose={() => setCrearAbierto(false)}>
           <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); createMutation.mutate(cultivoForm); }}>
             <div className="mobile-form-grid grid gap-4 sm:grid-cols-2">
-              <Field label="Campo *"><select required className="input" value={cultivoForm.campoId} onChange={(event) => setCultivoForm({ ...cultivoForm, campoId: Number(event.target.value), loteId: undefined })}><option value={0} disabled>Elegí un campo</option>{(camposQuery.data ?? []).map((campo: any) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}</select></Field>
-              <Field label="Lote (opcional)"><select className="input" value={cultivoForm.loteId ?? ''} disabled={!campoSeleccionado} onChange={(event) => setCultivoForm({ ...cultivoForm, loteId: event.target.value ? Number(event.target.value) : undefined })}><option value="">Sin lote específico</option>{(campoSeleccionado?.lotes ?? []).map((lote: any) => <option key={lote.id} value={lote.id}>{lote.nombre}</option>)}</select></Field>
+              <Field label="Campo *"><select required className="input" value={cultivoForm.campoId} onChange={(event) => setCultivoForm({ ...cultivoForm, campoId: Number(event.target.value), loteId: undefined })}><option value={0} disabled>Elegí un campo</option>{(camposQuery.data ?? []).map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}</select></Field>
+              <Field label="Lote (opcional)"><select className="input" value={cultivoForm.loteId ?? ''} disabled={!campoSeleccionado} onChange={(event) => setCultivoForm({ ...cultivoForm, loteId: event.target.value ? Number(event.target.value) : undefined })}><option value="">Sin lote específico</option>{(campoSeleccionado?.lotes ?? []).map((lote) => <option key={lote.id} value={lote.id}>{lote.nombre}</option>)}</select></Field>
               <Field label="Nombre de la unidad *"><input required className="input" placeholder="Ej: Tomate - Invernadero 1" value={cultivoForm.nombre} onChange={(event) => setCultivoForm({ ...cultivoForm, nombre: event.target.value })} /></Field>
               <Field label="Especie *"><input required className="input" placeholder="Ej: Tomate, frutilla o durazno" value={cultivoForm.especie} onChange={(event) => setCultivoForm({ ...cultivoForm, especie: event.target.value })} /></Field>
               <Field label="Variedad"><input className="input" placeholder="Opcional" value={cultivoForm.variedad ?? ''} onChange={(event) => setCultivoForm({ ...cultivoForm, variedad: event.target.value })} /></Field>

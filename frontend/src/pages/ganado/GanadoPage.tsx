@@ -18,6 +18,7 @@ import type {
 import { EvidenceAction } from '../../components/evidencias/EvidenceAction';
 
 const PAGE_SIZE = 10;
+const MOSTRAR_UI_AVANZADA_LOTE = false;
 
 const ESPECIES: Especie[] = ['BOVINO', 'PORCINO', 'EQUINO', 'OVINO', 'CAPRINO', 'AVIAR'];
 
@@ -190,7 +191,7 @@ export default function GanadoPage() {
     enabled: !!pesosTarget,
   });
 
-  const filtered = useMemo(() => (animales ?? []).filter((a: any) => {
+  const filtered = useMemo(() => (animales ?? []).filter((a) => {
     if (filterEspecie && a.especie !== filterEspecie) return false;
     if (filterSexo && a.sexo !== filterSexo) return false;
     return true;
@@ -383,7 +384,7 @@ export default function GanadoPage() {
                   setCierreLoteTarget(lote);
                 }}
                 onDelete={() => {
-                  if (window.confirm(`¿Eliminar el lote \"${lote.nombre}\" y sus controles?`)) removeLoteMutation.mutate(lote.id);
+                  if (window.confirm(`¿Eliminar el lote "${lote.nombre}" y sus controles?`)) removeLoteMutation.mutate(lote.id);
                 }}
               />
             ))}
@@ -527,8 +528,8 @@ export default function GanadoPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {paged.map((a: any) => {
-                  const activePrenez = a.preneces.find((p: any) => p.estado === 'EN_CURSO');
+                {paged.map((a) => {
+                  const activePrenez = (a.preneces ?? []).find((p) => p.estado === 'EN_CURSO');
                   const canPrenez    = a.sexo === 'HEMBRA';
                   return (
                     <tr key={a.id} className="hover:bg-gray-50 transition-colors">
@@ -930,7 +931,7 @@ export default function GanadoPage() {
           </form>
         </Modal>
       )}
-      {false && showLoteModal && (
+      {MOSTRAR_UI_AVANZADA_LOTE && showLoteModal && (
         <Modal title="Nuevo lote ganadero" onClose={() => { setShowLoteModal(false); setLoteForm(createEmptyLote()); }}>
           <p className="mb-4 text-sm text-gray-500">
             Crea un grupo para seguir cria propia, invernada comprada o feedlot.
@@ -989,7 +990,7 @@ export default function GanadoPage() {
         </Modal>
       )}
 
-      {false && registroTarget && (
+      {MOSTRAR_UI_AVANZADA_LOTE && registroTarget && (
         <Modal title={'Registrar control - ' + registroTarget!.nombre} onClose={() => setRegistroTarget(null)}>
           <p className="mb-4 text-sm text-gray-500">
             Actualiza las cabezas, el peso promedio y los datos operativos del grupo.
@@ -1041,7 +1042,7 @@ export default function GanadoPage() {
         </Modal>
       )}
 
-      {false && cierreTarget && (
+      {MOSTRAR_UI_AVANZADA_LOTE && cierreTarget && (
         <Modal title={'Cerrar lote - ' + cierreTarget!.nombre} onClose={() => setCierreTarget(null)}>
           <p className="mb-4 text-sm text-gray-500">
             Conservamos el historial del lote para que puedas revisar su resultado mas adelante.

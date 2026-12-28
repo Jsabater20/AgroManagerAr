@@ -383,7 +383,9 @@ function rolEnEstablecimiento(miembro: MiembroConsolidadoEmpresa, organizacionId
   const roles = miembro.establecimientos.find((establecimiento) => establecimiento.id === organizacionId)?.roles;
   if (!roles) return 'Miembro';
   return roles
-    .replace(/[\[\]"]/g, '')
+    .replaceAll('[', '')
+    .replaceAll(']', '')
+    .replaceAll('"', '')
     .replaceAll(',', ' · ')
     .replaceAll('_', ' ')
     .toLowerCase()

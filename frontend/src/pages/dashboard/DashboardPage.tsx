@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Sprout, Map, Wheat, FlaskConical, ArrowRight, PawPrint, ClipboardList,
   AlertTriangle, TrendingUp, TrendingDown, DollarSign, Activity, Cloud, LifeBuoy, Save,
@@ -59,12 +59,12 @@ export default function DashboardPage() {
       (modulo) => modulo.moduloNombre === 'Dashboard' && modulo.activo,
     ) === true;
 
-  const { data: campos = [] as any[],   isLoading: lCampos, isSuccess: camposCargados }   = useQuery({ queryKey: ['campos', orgId],   queryFn: () => camposApi.getAll(), enabled: puedeVerDashboard });
-  const { data: siembras = [] as any[], isLoading: lSiembras } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll(), enabled: puedeVerDashboard });
-  const { data: insumos = [] as any[]                        } = useQuery({ queryKey: ['insumos', orgId],  queryFn: () => insumosApi.getAll(), enabled: puedeVerDashboard });
-  const { data: animales = [] as any[], isLoading: lAnimales } = useQuery({ queryKey: ['ganado', orgId],   queryFn: () => ganadoApi.getAll(), enabled: puedeVerDashboard });
-  const { data: tareas = [] as any[],   isLoading: lTareas, isSuccess: tareasCargadas } = useQuery({ queryKey: ['tareas', orgId],   queryFn: () => tareasApi.getAll(), enabled: puedeVerDashboard });
-  const { data: finanzas = [] as any[], isLoading: lFinanzas, isSuccess: finanzasCargadas } = useQuery({ queryKey: ['finanzas', orgId], queryFn: () => finanzasApi.getAll(), enabled: puedeVerDashboard });
+  const { data: campos = [], isLoading: lCampos, isSuccess: camposCargados } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll(), enabled: puedeVerDashboard });
+  const { data: siembras = [], isLoading: lSiembras } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll(), enabled: puedeVerDashboard });
+  const { data: insumos = [] } = useQuery({ queryKey: ['insumos', orgId], queryFn: () => insumosApi.getAll(), enabled: puedeVerDashboard });
+  const { data: animales = [], isLoading: lAnimales } = useQuery({ queryKey: ['ganado', orgId], queryFn: () => ganadoApi.getAll(), enabled: puedeVerDashboard });
+  const { data: tareas = [], isLoading: lTareas, isSuccess: tareasCargadas } = useQuery({ queryKey: ['tareas', orgId], queryFn: () => tareasApi.getAll(), enabled: puedeVerDashboard });
+  const { data: finanzas = [], isLoading: lFinanzas, isSuccess: finanzasCargadas } = useQuery({ queryKey: ['finanzas', orgId], queryFn: () => finanzasApi.getAll(), enabled: puedeVerDashboard });
 
   if (!isOwner && !isSuperAdmin && miembroActualQuery.isLoading) {
     return <div className="py-12 text-center text-sm text-gray-500">Verificando permisos...</div>;
@@ -90,16 +90,15 @@ export default function DashboardPage() {
   const isLoading = lCampos || lSiembras || lAnimales;
 
   const totalCampos      = campos?.length ?? 0;
-  const totalHectareas   = campos?.reduce((a: number, c: any) => a + c.hectareas, 0) ?? 0;
-  const siembrasEnCurso  = siembras?.filter((s: any) => s.estado === 'EN_CURSO').length ?? 0;
+  const totalHectareas   = campos.reduce((a, campo) => a + campo.hectareas, 0);
+  const siembrasEnCurso  = siembras.filter((siembra) => siembra.estado === 'EN_CURSO').length;
   const totalAnimales    = animales?.length ?? 0;
-  const prenecesActivas  = animales?.reduce((a: number, an: any) => a + an.preneces.filter((p: any) => p.estado === 'EN_CURSO').length, 0) ?? 0;
-  const tareasPendientes = tareas?.filter((t: any) => t.estado === 'PENDIENTE' || t.estado === 'EN_CURSO').length ?? 0;
-  const tareasVencidas   = tareas?.filter((t: any) => {
-    if (t.estado === 'COMPLETADA' || t.estado === 'CANCELADA') return false;
-    if (t.estado === 'COMPLETADA' || t.estado === 'CANCELADA') return false;
-    return new Date(t.fechaProgramada) < new Date(new Date().toDateString());
-  }) ?? [];
+  const prenecesActivas  = animales.reduce((total, animal) => total + (animal.preneces ?? []).filter((prenez) => prenez.estado === 'EN_CURSO').length, 0);
+  const tareasPendientes = tareas.filter((tarea) => tarea.estado === 'PENDIENTE' || tarea.estado === 'EN_CURSO').length;
+  const tareasVencidas   = tareas.filter((tarea) => {
+    if (tarea.estado === 'COMPLETADA' || tarea.estado === 'CANCELADA') return false;
+    return new Date(tarea.fechaProgramada) < new Date(new Date().toDateString());
+  });
 
   const ingresos = finanzas?.filter((f) => f.tipo === 'INGRESO').reduce((a, f) => a + f.monto, 0) ?? 0;
   const egresos  = finanzas?.filter((f) => f.tipo === 'EGRESO').reduce((a, f) => a + f.monto, 0) ?? 0;
@@ -112,10 +111,10 @@ export default function DashboardPage() {
 
   // Producción por mes
   const cosechasPorMes: Record<number, number> = {};
-  siembras?.forEach((s: any) =>
-    s.cosechas.forEach((c: any) => {
-      const m = new Date(c.fechaCosecha).getMonth();
-      cosechasPorMes[m] = (cosechasPorMes[m] ?? 0) + c.totalKg;
+  siembras.forEach((siembra) =>
+    (siembra.cosechas ?? []).forEach((cosecha) => {
+      const m = new Date(cosecha.fechaCosecha).getMonth();
+      cosechasPorMes[m] = (cosechasPorMes[m] ?? 0) + cosecha.totalKg;
     }),
   );
   const prodData = MESES.map((mes, i) => ({ mes, kg: cosechasPorMes[i] ?? 0 }));
@@ -297,8 +296,7 @@ export default function DashboardPage() {
                 <YAxis tick={{ fontSize: 11, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false}
                   tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(0)}t` : String(v))} />
                 <Tooltip
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  formatter={(v: any) => [`${Number(v).toLocaleString('es-AR')} kg`, 'Producción']}  
+                  formatter={(v) => [`${Number(v).toLocaleString('es-AR')} kg`, 'Producción']}
                   contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
                 />
                 <Bar dataKey="kg" fill="#16a34a" radius={[4, 4, 0, 0]} />
@@ -330,8 +328,7 @@ export default function DashboardPage() {
                 <YAxis tick={{ fontSize: 11, fill: 'var(--chart-tick)' }} axisLine={false} tickLine={false}
                   tickFormatter={(v: number) => (v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`)} />
                 <Tooltip
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  formatter={(v: any, n: any) => [`$${Number(v).toLocaleString('es-AR')}`, String(n)]}
+                  formatter={(v, n) => [`$${Number(v).toLocaleString('es-AR')}`, String(n)]}
                   contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -358,8 +355,7 @@ export default function DashboardPage() {
                     {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
                   </Pie>
                   <Tooltip
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    formatter={(v: any, n: any) => [Number(v), String(n)]}
+                    formatter={(v, n) => [Number(v), String(n)]}
                     contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', fontSize: 12 }}
                   />
                 </PieChart>
@@ -383,11 +379,11 @@ export default function DashboardPage() {
 
       {/* Quick stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <QuickStat label="Total cosechas" value={siembras?.reduce((a: number, s: any) => a + s.cosechas.length, 0) ?? 0}                                       unit="cosechas" to={`/org/${orgId}/reportes`} />
-        <QuickStat label="Lotes activos"  value={campos?.reduce((a: number, c: any) => a + c.lotes.length, 0) ?? 0}                                            unit="lotes"    to={`/org/${orgId}/campos`} />
+        <QuickStat label="Total cosechas" value={siembras.reduce((total, siembra) => total + (siembra.cosechas?.length ?? 0), 0)} unit="cosechas" to={`/org/${orgId}/reportes`} />
+        <QuickStat label="Lotes activos"  value={campos.reduce((total, campo) => total + (campo.lotes?.length ?? 0), 0)} unit="lotes" to={`/org/${orgId}/campos`} />
         <QuickStat label="Insumos"        value={insumos?.length ?? 0}                                                                             unit="tipos"    to={`/org/${orgId}/insumos`} />
         <QuickStat label="Total producción"
-          value={siembras?.reduce((a: number, s: any) => a + s.cosechas.reduce((b: number, c: any) => b + c.totalKg, 0), 0) ?? 0}
+          value={siembras.reduce((total, siembra) => total + (siembra.cosechas ?? []).reduce((subtotal, cosecha) => subtotal + cosecha.totalKg, 0), 0)}
           unit="kg" to={`/org/${orgId}/reportes`} big />
       </div>
 
@@ -458,14 +454,33 @@ function PerfilProductivoCard({ orgId }: { orgId: number }) {
     queryFn: () => organizacionesApi.obtenerActividadProductiva(orgId),
     enabled: orgId > 0,
   });
-  const [actividades, setActividades] = useState<ActividadProductiva[]>([]);
-  const [actividadPrincipal, setActividadPrincipal] = useState<ActividadProductiva | ''>('');
+  type EdicionPerfilProductivo = {
+    origen: NonNullable<typeof perfilQuery.data>;
+    actividades: ActividadProductiva[];
+    actividadPrincipal: ActividadProductiva | '';
+  };
+  const [edicion, setEdicion] = useState<EdicionPerfilProductivo | null>(null);
+  const edicionActual = edicion?.origen === perfilQuery.data ? edicion : null;
+  const actividades = edicionActual?.actividades ?? perfilQuery.data?.actividades ?? [];
+  const actividadPrincipal =
+    edicionActual?.actividadPrincipal ?? perfilQuery.data?.actividadPrincipal ?? '';
 
-  useEffect(() => {
-    if (!perfilQuery.data) return;
-    setActividades(perfilQuery.data.actividades);
-    setActividadPrincipal(perfilQuery.data.actividadPrincipal ?? '');
-  }, [perfilQuery.data]);
+  const actualizarEdicion = (
+    cambios: Partial<Pick<EdicionPerfilProductivo, 'actividades' | 'actividadPrincipal'>>,
+  ) => {
+    const origen = perfilQuery.data;
+    if (!origen) return;
+    setEdicion((actual) => {
+      const base: EdicionPerfilProductivo = actual?.origen === origen
+        ? actual
+        : {
+            origen,
+            actividades: origen.actividades,
+            actividadPrincipal: origen.actividadPrincipal ?? '',
+          };
+      return { ...base, ...cambios };
+    });
+  };
 
   const actualizarMutation = useMutation({
     mutationFn: () =>
@@ -474,6 +489,7 @@ function PerfilProductivoCard({ orgId }: { orgId: number }) {
         actividades,
       }),
     onSuccess: () => {
+      setEdicion(null);
       queryClient.invalidateQueries({ queryKey: ['actividad-productiva', orgId] });
     },
   });
@@ -482,11 +498,14 @@ function PerfilProductivoCard({ orgId }: { orgId: number }) {
     const siguiente = actividades.includes(actividad)
       ? actividades.filter((item) => item !== actividad)
       : [...actividades, actividad];
-    setActividades(siguiente);
-
-    if (!siguiente.includes(actividadPrincipal as ActividadProductiva)) {
-      setActividadPrincipal(siguiente[0] ?? '');
-    }
+    const actividadPrincipalSiguiente: ActividadProductiva | '' =
+      siguiente.includes(actividadPrincipal as ActividadProductiva)
+        ? actividadPrincipal
+        : siguiente[0] ?? '';
+    actualizarEdicion({
+      actividades: siguiente,
+      actividadPrincipal: actividadPrincipalSiguiente,
+    });
   };
 
   const puedeGuardar =
@@ -547,7 +566,9 @@ function PerfilProductivoCard({ orgId }: { orgId: number }) {
           </span>
           <select
             value={actividadPrincipal}
-            onChange={(event) => setActividadPrincipal(event.target.value as ActividadProductiva)}
+            onChange={(event) =>
+              actualizarEdicion({ actividadPrincipal: event.target.value as ActividadProductiva })
+            }
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
             disabled={!actividades.length}
           >

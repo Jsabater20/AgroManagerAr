@@ -110,8 +110,8 @@ export default function TareasPage() {
   const [filterTipo, setFilterTipo]       = useState<TipoTarea | ''>('');
   const [page, setPage]                   = useState(1);
 
-  const { data: tareas = [] as any[], isLoading } = useQuery({ queryKey: ['tareas', orgId], queryFn: () => tareasApi.getAll() });
-  const { data: campos = [] as any[] }            = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
+  const { data: tareas = [], isLoading } = useQuery({ queryKey: ['tareas', orgId], queryFn: () => tareasApi.getAll() });
+  const { data: campos = [] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
 
   const filtered = useMemo(() => (tareas ?? []).filter((t) => {
     if (filterEstado && t.estado !== filterEstado) return false;
@@ -293,7 +293,7 @@ export default function TareasPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {paged.map((t: any) => {
+                    {paged.map((t) => {
                       const estadoCfg = ESTADO_CONFIG[t.estado as EstadoTarea];
                       const EstadoIcon = estadoCfg.Icon;
                       const priCfg    = PRIORIDAD_CONFIG[t.prioridad as Prioridad];
@@ -436,7 +436,7 @@ export default function TareasPage() {
               <Field label="Campo">
                 <select value={form.campoId ?? 0} onChange={(e) => setForm({ ...form, campoId: Number(e.target.value) || undefined })} className="input">
                   <option value={0}>Sin campo</option>
-                  {campos?.map((c: any) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  {campos.map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}
                 </select>
               </Field>
             </div>

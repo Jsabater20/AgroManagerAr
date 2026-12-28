@@ -9,8 +9,8 @@ import type {
 } from './types';
 
 export const maquinariasApi = {
-  getAll: async () => {
-    const { data } = await api.get('/maquinarias');
+  getAll: async (): Promise<Maquinaria[]> => {
+    const { data } = await api.get<Maquinaria[]>('/maquinarias');
     return data;
   },
 

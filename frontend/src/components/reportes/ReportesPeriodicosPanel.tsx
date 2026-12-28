@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarRange,
@@ -226,21 +226,18 @@ function Resultado({ reporte }: { reporte: ReportePeriodico }) {
 }
 
 export function ReportesPeriodicosPanel() {
-  const [tipo, setTipo] = useState<TipoReportePeriodico>('SEMANAL');
+  const [tipoSeleccionado, setTipoSeleccionado] = useState<TipoReportePeriodico | null>(null);
   const [fecha, setFecha] = useState(fechaActual);
   const [solicitud, setSolicitud] = useState(0);
   const capacidades = useQuery({ queryKey: ['reportes', 'capacidades'], queryFn: reportesApi.capacidades });
   const preferencias = useQuery({ queryKey: ['reportes', 'preferencias'], queryFn: reportesApi.preferencias });
+  const tipo = tipoSeleccionado ?? preferencias.data?.tipoPeriodo ?? 'SEMANAL';
   const reporte = useQuery({
     queryKey: ['reportes', 'periodico', tipo, fecha, solicitud],
     queryFn: () => reportesApi.periodico(tipo, `${fecha}T12:00:00.000Z`),
     enabled: solicitud > 0 && Boolean(capacidades.data?.funcionalidades.semanalMensual),
   });
   const esPro = capacidades.data?.funcionalidades.semanalMensual;
-
-  useEffect(() => {
-    if (preferencias.data?.tipoPeriodo) setTipo(preferencias.data.tipoPeriodo);
-  }, [preferencias.data?.tipoPeriodo]);
 
   return (
     <section className="mb-6 overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 shadow-sm dark:border-emerald-900/70 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
@@ -251,7 +248,7 @@ export function ReportesPeriodicosPanel() {
           <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-300">Usa períodos cerrados de Argentina para que las cifras no cambien mientras las revisás.</p>
         </div>
         {esPro && <div className="flex flex-wrap items-center gap-2">
-          <select value={tipo} onChange={(event) => setTipo(event.target.value as TipoReportePeriodico)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+          <select value={tipo} onChange={(event) => setTipoSeleccionado(event.target.value as TipoReportePeriodico)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
             <option value="SEMANAL">Última semana cerrada</option>
             <option value="MENSUAL">Último mes cerrado</option>
           </select>

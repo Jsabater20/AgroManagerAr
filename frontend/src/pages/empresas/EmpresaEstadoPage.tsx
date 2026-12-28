@@ -2,6 +2,7 @@ import { Building2, CircleAlert, Clock3, LogOut, MessageCircle } from 'lucide-re
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth.store';
 import { WHATSAPP_BUSINESS_URL } from '../../components/ui/WhatsAppButton';
+import SectionGuide from '../../components/layout/SectionGuide';
 
 const contenidoPorEstado = {
   PENDIENTE: {
@@ -121,6 +122,7 @@ export default function EmpresaEstadoPage() {
           <MessageCircle size={19} />
           Consultar por WhatsApp
         </a>
+        <div className="mt-6"><SectionGuide /></div>
       </section>
     </main>
   );

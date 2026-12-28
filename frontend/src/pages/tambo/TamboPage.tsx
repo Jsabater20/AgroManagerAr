@@ -5,6 +5,7 @@ import { CalendarDays, Droplets, Loader2, Milk, Plus, Trash2 } from 'lucide-reac
 import toast from 'react-hot-toast';
 import { ganadoApi } from '../../api/ganado.api';
 import { tamboApi, type CreateRegistroOrdeneDto, type RegistroOrdene, type TurnoOrdene } from '../../api/tambo.api';
+import { getErrorMessage } from '../../lib/errorMessage';
 
 const TURNOS: Record<TurnoOrdene, string> = {
   MANANA: 'Mañana',
@@ -42,7 +43,7 @@ export default function TamboPage() {
       setForm(emptyForm);
       toast.success('Ordeñe registrado correctamente.');
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo registrar el ordeñe.'),
+    onError: (error) => toast.error(getErrorMessage(error, 'No se pudo registrar el ordeñe.')),
   });
   const removeMutation = useMutation({
     mutationFn: tamboApi.remove,
@@ -50,7 +51,7 @@ export default function TamboPage() {
       refresh();
       toast.success('Registro eliminado.');
     },
-    onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo eliminar el registro.'),
+    onError: (error) => toast.error(getErrorMessage(error, 'No se pudo eliminar el registro.')),
   });
 
   const resumen = resumenQuery.data;

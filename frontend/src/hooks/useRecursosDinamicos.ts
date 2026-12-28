@@ -7,7 +7,6 @@ export interface Recurso {
   id: number;
   nombre: string;
   descripcion?: string;
-  [key: string]: any;
 }
 
 /**

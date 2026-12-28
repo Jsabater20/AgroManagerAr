@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, ClipboardList, CloudSun, Mail, ReceiptText, Save, ShieldAlert, Smartphone, Wrench } from 'lucide-react';
 import { alertasApi } from '../../api/alertas.api';
@@ -67,32 +67,31 @@ export function PreferenciasAlertasPanel() {
     queryFn: alertasApi.preferencias,
     retry: false,
   });
-  const [configuracion, setConfiguracion] = useState<ConfiguracionAlertas>(configuracionInicial);
-
-  useEffect(() => {
-    if (!preferencias.data) return;
-    setConfiguracion({
-      alertasActivas: preferencias.data.alertasActivas,
-      notificacionEnApp: preferencias.data.notificacionEnApp,
-      notificacionPush: preferencias.data.notificacionPush,
-      notificacionEmail: preferencias.data.notificacionEmail,
-      soloPrioritarias: preferencias.data.soloPrioritarias,
-      alertasClimaActivas: preferencias.data.alertasClimaActivas,
-      alertasTareasActivas: preferencias.data.alertasTareasActivas,
-      alertasMaquinariasActivas: preferencias.data.alertasMaquinariasActivas,
-      alertasCostosActivas: preferencias.data.alertasCostosActivas,
-    });
-  }, [preferencias.data]);
+  const [configuracionEditada, setConfiguracionEditada] = useState<ConfiguracionAlertas | null>(null);
+  const configuracion: ConfiguracionAlertas = configuracionEditada ?? {
+    alertasActivas: preferencias.data?.alertasActivas ?? configuracionInicial.alertasActivas,
+    notificacionEnApp: preferencias.data?.notificacionEnApp ?? configuracionInicial.notificacionEnApp,
+    notificacionPush: preferencias.data?.notificacionPush ?? configuracionInicial.notificacionPush,
+    notificacionEmail: preferencias.data?.notificacionEmail ?? configuracionInicial.notificacionEmail,
+    soloPrioritarias: preferencias.data?.soloPrioritarias ?? configuracionInicial.soloPrioritarias,
+    alertasClimaActivas: preferencias.data?.alertasClimaActivas ?? configuracionInicial.alertasClimaActivas,
+    alertasTareasActivas: preferencias.data?.alertasTareasActivas ?? configuracionInicial.alertasTareasActivas,
+    alertasMaquinariasActivas: preferencias.data?.alertasMaquinariasActivas ?? configuracionInicial.alertasMaquinariasActivas,
+    alertasCostosActivas: preferencias.data?.alertasCostosActivas ?? configuracionInicial.alertasCostosActivas,
+  };
 
   const guardar = useMutation({
     mutationFn: () => alertasApi.actualizarPreferencias(configuracion),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['alertas', 'preferencias'] }),
+    onSuccess: () => {
+      setConfiguracionEditada(null);
+      queryClient.invalidateQueries({ queryKey: ['alertas', 'preferencias'] });
+    },
   });
 
   if (preferencias.isError) return null;
 
   const actualizar = <Clave extends keyof ConfiguracionAlertas>(clave: Clave, valor: ConfiguracionAlertas[Clave]) => {
-    setConfiguracion((actual) => ({ ...actual, [clave]: valor }));
+    setConfiguracionEditada((actual) => ({ ...(actual ?? configuracion), [clave]: valor }));
   };
   const canalesDeshabilitados = !configuracion.alertasActivas;
 

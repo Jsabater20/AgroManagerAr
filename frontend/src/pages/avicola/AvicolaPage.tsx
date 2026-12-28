@@ -10,6 +10,7 @@ import {
   type GalponAvicola,
   type TipoGalponAvicola,
 } from '../../api/avicola.api';
+import { getErrorMessage } from '../../lib/errorMessage';
 
 const TIPOS: Record<TipoGalponAvicola, string> = { POSTURA: 'Postura', ENGORDE: 'Engorde', RECRIA: 'Recría', OTRO: 'Otro' };
 const newGalpon: CreateGalponAvicolaDto = { nombre: '', tipo: 'POSTURA' };
@@ -27,9 +28,9 @@ export default function AvicolaPage() {
   const galponesQuery = useQuery({ queryKey: ['avicola', organizacionId], queryFn: avicolaApi.getAll });
   const resumenQuery = useQuery({ queryKey: ['avicola-resumen', organizacionId], queryFn: avicolaApi.getResumen });
   const refresh = () => { queryClient.invalidateQueries({ queryKey: ['avicola', organizacionId] }); queryClient.invalidateQueries({ queryKey: ['avicola-resumen', organizacionId] }); };
-  const galponMutation = useMutation({ mutationFn: avicolaApi.createGalpon, onSuccess: () => { refresh(); setCrearGalpon(false); setGalponForm(newGalpon); toast.success('Galpón registrado.'); }, onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo crear el galpón.') });
-  const registroMutation = useMutation({ mutationFn: ({ galponId, dto }: { galponId: number; dto: CreateRegistroAvicolaDto }) => avicolaApi.createRegistro(galponId, dto), onSuccess: () => { refresh(); setRegistroGalpon(null); setRegistroForm(newRegistro); toast.success('Registro diario guardado.'); }, onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo guardar el registro.') });
-  const deleteMutation = useMutation({ mutationFn: avicolaApi.removeRegistro, onSuccess: () => { refresh(); toast.success('Registro eliminado.'); }, onError: (error: any) => toast.error(error?.response?.data?.message || 'No se pudo eliminar el registro.') });
+  const galponMutation = useMutation({ mutationFn: avicolaApi.createGalpon, onSuccess: () => { refresh(); setCrearGalpon(false); setGalponForm(newGalpon); toast.success('Galpón registrado.'); }, onError: (error) => toast.error(getErrorMessage(error, 'No se pudo crear el galpón.')) });
+  const registroMutation = useMutation({ mutationFn: ({ galponId, dto }: { galponId: number; dto: CreateRegistroAvicolaDto }) => avicolaApi.createRegistro(galponId, dto), onSuccess: () => { refresh(); setRegistroGalpon(null); setRegistroForm(newRegistro); toast.success('Registro diario guardado.'); }, onError: (error) => toast.error(getErrorMessage(error, 'No se pudo guardar el registro.')) });
+  const deleteMutation = useMutation({ mutationFn: avicolaApi.removeRegistro, onSuccess: () => { refresh(); toast.success('Registro eliminado.'); }, onError: (error) => toast.error(getErrorMessage(error, 'No se pudo eliminar el registro.')) });
   const resumen = resumenQuery.data;
 
   return <div className="space-y-6">

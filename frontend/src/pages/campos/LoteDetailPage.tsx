@@ -37,8 +37,8 @@ export default function LoteDetailPage() {
     queryFn: () => siembrasApi.getAll(),
   });
 
-  const lote = campo?.lotes?.find((l: any) => l.id === lId);
-  const loteSiembras = (siembras ?? []).filter((s: any) => s.loteId === lId);
+  const lote = campo?.lotes?.find((item) => item.id === lId);
+  const loteSiembras = (siembras ?? []).filter((siembra) => siembra.loteId === lId);
 
   const isLoading = lCampo || lSiembras;
 

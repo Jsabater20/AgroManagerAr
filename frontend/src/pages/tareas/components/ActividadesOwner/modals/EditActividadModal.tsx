@@ -1,8 +1,9 @@
 // src/pages/Tareas/components/ActividadesOwner/modals/EditActividadModal.tsx
+import type { Actividad } from '../../../../../api/actividades.api';
 import './modals.css';
 
 interface EditActividadModalProps {
-  actividad: any;
+  actividad: Pick<Actividad, 'id' | 'titulo'>;
   onClose: () => void;
 }
 
