@@ -69,7 +69,7 @@ export class MaquinariasController {
   @Post('importar')
   @Auditar('importar_maquinarias', 'Maquinaria')
   async importar(@Request() req: AuthRequest, @Body() dto: ImportarMaquinariasDto) {
-    await this.planService.checkMaquinariasBatchLimit(req.organizacionId, dto.maquinarias.length);
+    if (!dto.idempotencyKey) await this.planService.checkMaquinariasBatchLimit(req.organizacionId, dto.maquinarias.length);
     return this.maquinariasService.importar(req.user.id, req.organizacionId, dto);
   }
 

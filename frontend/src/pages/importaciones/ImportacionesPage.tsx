@@ -5,6 +5,8 @@ import * as XLSX from 'xlsx';
 import { organizacionesApi } from '../../api/organizaciones.api';
 import { useAuthStore } from '../../store/auth.store';
 import { importGuides, templateRows, visibleImports } from '../../config/imports';
+import ImportPreparationPanel from '../../components/ui/ImportPreparationPanel';
+import ImportHistoryPanel from '../../components/ui/ImportHistoryPanel';
 
 export default function ImportacionesPage() {
   const { orgId } = useParams<{ orgId: string }>();
@@ -40,6 +42,7 @@ export default function ImportacionesPage() {
   if (!owner && member.isError) return <p role="alert" className="text-red-700 dark:text-red-300">No pudimos verificar tus permisos. Reintentá antes de importar.</p>;
   return <div className="space-y-6 text-slate-900 dark:text-slate-100">
     <header><h1 className="text-2xl font-bold">Traé tus planillas a AgroManager</h1><p className="mt-2 text-slate-600 dark:text-slate-300">Elegí qué información tenés. Te indicamos qué preparar, qué plantilla usar y dónde cargarla. Disponible en Free, Pro y Empresa según tus permisos y límites actuales.</p></header>
+    <ImportPreparationPanel/>
     <ol className="grid gap-3 sm:grid-cols-3" aria-label="Pasos de importación">{['1. Elegí los datos','2. Prepará la planilla','3. Revisá y confirmá'].map(text=><li key={text} className="rounded-xl border border-slate-300 bg-white p-4 font-semibold dark:border-slate-600 dark:bg-slate-900">{text}</li>)}</ol>
     <section className="rounded-2xl border border-slate-300 bg-white p-5 dark:border-slate-600 dark:bg-slate-900">
       <label htmlFor="import-kind" className="font-semibold">¿Qué querés cargar?</label>
@@ -64,5 +67,6 @@ export default function ImportacionesPage() {
     </section>}
     <aside className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"><strong>Para una primera carga:</strong> campos/lotes y catálogos → animales/equipos/siembras/galpones/cultivos/cuadros → registros diarios, cosechas y aplicaciones. Los reportes se generan con esos registros, no se importan como si fueran movimientos. Dividí archivos grandes y revisá duplicados antes de confirmar.</aside>
     <p className="text-xs text-slate-600 dark:text-slate-300">{importGuides.length} tipos de carga disponibles. Se muestran solo los habilitados para tu cuenta.</p>
+    <ImportHistoryPanel/>
   </div>;
 }

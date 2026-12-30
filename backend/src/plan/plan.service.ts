@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { MercadoPagoConfig, PreApproval } from 'mercadopago';
 import { Resend } from 'resend';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 import { isProtectedProAccount } from '../auth/system-accounts';
 
 const LIMITES_FREE = {
@@ -146,8 +147,8 @@ export class PlanService {
     return organizacion;
   }
 
-  async isOrgPro(organizacionId: number): Promise<boolean> {
-    const org = await this.prisma.organizacion.findUnique({
+  async isOrgPro(organizacionId: number, database: Prisma.TransactionClient = this.prisma): Promise<boolean> {
+    const org = await database.organizacion.findUnique({
       where: { id: organizacionId },
       select: {
         plan: true,
@@ -161,9 +162,9 @@ export class PlanService {
     return Boolean(org && (org.plan === 'PRO' || org.beneficiosPro.length > 0));
   }
 
-  async checkCamposLimit(organizacionId: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.campo.count({ where: { organizacionId } });
+  async checkCamposLimit(organizacionId: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId,database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database??this.prisma).campo.count({ where: { organizacionId } });
     if (count >= LIMITES_FREE.campos) {
       throw new ForbiddenException(
         `Plan Free: máximo ${LIMITES_FREE.campos} campo. Actualizá a Pro para agregar más.`,
@@ -171,9 +172,9 @@ export class PlanService {
     }
   }
 
-  async checkLotesLimit(organizacionId: number, nuevosLotes = 1) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.lote.count({
+  async checkLotesLimit(organizacionId: number, nuevosLotes = 1, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId,database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database??this.prisma).lote.count({
       where: { campo: { organizacionId } },
     });
     if (count + nuevosLotes > LIMITES_FREE.lotesPerCampo) {
@@ -193,9 +194,9 @@ export class PlanService {
     }
   }
 
-  async checkAnimalesBatchLimit(organizacionId: number, nuevosAnimales: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.animal.count({ where: { organizacionId } });
+  async checkAnimalesBatchLimit(organizacionId: number, nuevosAnimales: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId,database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database??this.prisma).animal.count({ where: { organizacionId } });
     if (count + nuevosAnimales > LIMITES_FREE.animales) {
       throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.animales} animales. Actualmente tenés ${count}.`);
     }
@@ -213,9 +214,9 @@ export class PlanService {
     }
   }
 
-  async checkSiembrasBatchLimit(organizacionId: number, nuevasSiembras: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.siembra.count({ where: { lote: { campo: { organizacionId } } } });
+  async checkSiembrasBatchLimit(organizacionId: number, nuevasSiembras: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId, database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database ?? this.prisma).siembra.count({ where: { lote: { campo: { organizacionId } } } });
     if (count + nuevasSiembras > LIMITES_FREE.siembras) {
       throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.siembras} siembras. Actualmente tenés ${count}.`);
     }
@@ -231,9 +232,9 @@ export class PlanService {
     }
   }
 
-  async checkMaquinariasBatchLimit(organizacionId: number, nuevas: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.maquinaria.count({ where: { organizacionId } });
+  async checkMaquinariasBatchLimit(organizacionId: number, nuevas: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId,database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database??this.prisma).maquinaria.count({ where: { organizacionId } });
     if (count + nuevas > LIMITES_FREE.maquinarias) {
       throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.maquinarias} maquinarias. Actualmente tenés ${count}.`);
     }
@@ -249,9 +250,9 @@ export class PlanService {
     }
   }
 
-  async checkGalponesAvicolasBatchLimit(organizacionId: number, nuevos: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.galponAvicola.count({ where: { organizacionId } });
+  async checkGalponesAvicolasBatchLimit(organizacionId: number, nuevos: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId, database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database ?? this.prisma).galponAvicola.count({ where: { organizacionId } });
     if (count + nuevos > LIMITES_FREE.galponesAvicolas) throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.galponesAvicolas} galpón.`);
   }
 
@@ -265,9 +266,9 @@ export class PlanService {
     }
   }
 
-  async checkRegistrosAvicolasBatchLimit(organizacionId: number, nuevos: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.registroAvicolaDiario.count({ where: { organizacionId } });
+  async checkRegistrosAvicolasBatchLimit(organizacionId: number, nuevos: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId, database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database ?? this.prisma).registroAvicolaDiario.count({ where: { organizacionId } });
     if (count + nuevos > LIMITES_FREE.registrosAvicolas) throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.registrosAvicolas} registros avícolas.`);
   }
 
@@ -281,9 +282,9 @@ export class PlanService {
     }
   }
 
-  async checkRegistrosOrdeneBatchLimit(organizacionId: number, nuevosRegistros: number) {
-    if (await this.isOrgPro(organizacionId)) return;
-    const count = await this.prisma.registroOrdene.count({ where: { organizacionId } });
+  async checkRegistrosOrdeneBatchLimit(organizacionId: number, nuevosRegistros: number, database?: Prisma.TransactionClient) {
+    if (await (database ? this.isOrgPro(organizacionId, database) : this.isOrgPro(organizacionId))) return;
+    const count = await (database ?? this.prisma).registroOrdene.count({ where: { organizacionId } });
     if (count + nuevosRegistros > LIMITES_FREE.registrosOrdene) throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.registrosOrdene} registros de ordeñe.`);
   }
 

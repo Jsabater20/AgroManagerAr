@@ -1,9 +1,10 @@
 import {
   IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber,
-  IsOptional, IsString, Min,
+  IsOptional, IsString, Min, IsBoolean,
   IsArray, ArrayMaxSize, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 import { SistemaLoteGanadero } from '@prisma/client';
 
 enum Especie {
@@ -129,7 +130,9 @@ export class UpdateAnimalDto {
   loteGanaderoId?: number;
 }
 
-export class ImportarAnimalesDto {
+export class ImportarAnimalesDto extends ImportConfirmationDto {
+  @IsOptional() @IsBoolean()
+  confirmarCoincidencias?: boolean;
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })

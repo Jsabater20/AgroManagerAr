@@ -1,73 +1,130 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { importSource } from '../../lib/importSource';
+import type { ImportSource } from '../../lib/importSource';
+import { importAttempt, forgetImportAttempt, isRevertedImportError } from '../../lib/importAttempt';
+import type { ImportAttempt } from '../../lib/importAttempt';
+import ImportRelationManager from '../../components/ui/ImportRelationManager';
+import { useImportRelations } from '../../hooks/useImportRelations';
 import { useQueryClient } from '@tanstack/react-query';
-import * as XLSX from 'xlsx';
-import { parseImportSheet } from '../../lib/importSheet';
 import toast from 'react-hot-toast';
 import { maquinariasApi } from '../../api/maquinarias.api';
 import type { CreateMaquinariaDto, Maquinaria } from '../../api/types';
+import WorkbookImportInput from '../../components/ui/WorkbookImportInput';
+import { importDate, mappedValue, suggestColumns } from '../../lib/flexibleImport';
+import ImportRowEditor from '../../components/ui/ImportRowEditor';
+import { overlayEdits } from '../../lib/importEdits';
+import type { ImportEdits } from '../../lib/importEdits';
+import type { ImportField, NumberFormat, PreparedSheet } from '../../lib/flexibleImport';
+import { getErrorMessage } from '../../lib/errorMessage';
 
-type FieldKey = 'nombre' | 'tipo' | 'marca' | 'modelo' | 'anio' | 'patente' | 'estado' | 'horasUso' | 'seguroVencimiento' | 'vtvVencimiento' | 'observaciones';
-type Row = Record<string, unknown>;
-const fields: Array<{ key: FieldKey; aliases: string[]; required?: boolean }> = [
-  { key: 'nombre', aliases: ['nombre', 'equipo', 'maquinaria'], required: true },
-  { key: 'tipo', aliases: ['tipo', 'categoria'], required: true },
-  { key: 'marca', aliases: ['marca'] }, { key: 'modelo', aliases: ['modelo'] },
-  { key: 'anio', aliases: ['anio', 'año'] }, { key: 'patente', aliases: ['patente', 'dominio'] },
-  { key: 'estado', aliases: ['estado'] }, { key: 'horasUso', aliases: ['horas uso', 'horometro'] },
-  { key: 'seguroVencimiento', aliases: ['seguro vencimiento', 'vencimiento seguro'] },
-  { key: 'vtvVencimiento', aliases: ['vtv vencimiento', 'vencimiento vtv'] },
-  { key: 'observaciones', aliases: ['observaciones', 'notas'] },
+type Key = 'nombre'|'tipo'|'marca'|'modelo'|'anio'|'patente'|'estado'|'horasUso'|'seguroVencimiento'|'vtvVencimiento'|'observaciones'|'campo';
+const fields: Array<ImportField & { id: Key; label: string; kind?: 'number'|'date'; required?: boolean }> = [
+  { id:'nombre',label:'Nombre',aliases:['nombre','equipo','maquinaria'],required:true },
+  { id:'tipo',label:'Tipo',aliases:['tipo','categoria'],ambiguousAliases:['categoria'],required:true },
+  { id:'marca',label:'Marca',aliases:['marca'] },{ id:'modelo',label:'Modelo',aliases:['modelo'] },
+  { id:'anio',label:'Año',aliases:['anio','año'],kind:'number' },
+  { id:'patente',label:'Patente / dominio',aliases:['patente','dominio'] },
+  { id:'estado',label:'Estado',aliases:['estado'] },
+  { id:'horasUso',label:'Horas de uso',aliases:['horas uso','horometro','horómetro','horas'],kind:'number' },
+  { id:'seguroVencimiento',label:'Vencimiento del seguro',aliases:['seguro vencimiento','vencimiento seguro'],kind:'date' },
+  { id:'vtvVencimiento',label:'Vencimiento VTV',aliases:['vtv vencimiento','vencimiento vtv'],kind:'date' },
+  { id:'observaciones',label:'Observaciones',aliases:['observaciones','notas','comentarios'] },
+  { id:'campo',label:'Campo',aliases:['campo'] },
 ];
-const norm = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const enumValue = (value: string, allowed: string[]) => allowed.find((item) => norm(item) === norm(value).replace(/\s+/g, '_'));
-const types = ['TRACTOR', 'SEMBRADORA', 'PULVERIZADORA', 'COSECHADORA', 'CAMIONETA', 'MIXER', 'ACOPLADO', 'TOLVA', 'HERRAMIENTA', 'OTRO'];
-const states = ['OPERATIVA', 'EN_MANTENIMIENTO', 'FUERA_DE_SERVICIO'];
+const norm=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const types=['TRACTOR','SEMBRADORA','PULVERIZADORA','COSECHADORA','CAMIONETA','MIXER','ACOPLADO','TOLVA','HERRAMIENTA','OTRO'];
+const states=['OPERATIVA','EN_MANTENIMIENTO','FUERA_DE_SERVICIO'];
+const enumValue=(value:string,allowed:string[])=>allowed.find(item=>norm(item)===norm(value).replace(/\s+/g,'_'));
 
-export default function MaquinariasImportModal({ existing, onClose }: { existing: Maquinaria[]; onClose: () => void }) {
-  const client = useQueryClient();
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [mapping, setMapping] = useState<Partial<Record<FieldKey, string>>>({});
-  const [filename, setFilename] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<number | null>(null);
-  const data = useMemo(() => rows.map((row) => Object.fromEntries(fields.map(({ key }) => [key, mapping[key] ? String(row[mapping[key]!] ?? '').trim() : ''])) as Record<FieldKey, string>), [rows, mapping]);
-  const problem = (row: Record<FieldKey, string>) => {
-    if (!row.nombre) return 'Falta nombre';
-    if (!enumValue(row.tipo, types)) return 'Tipo no reconocido';
-    if (existing.some((item) => norm(item.nombre) === norm(row.nombre))) return 'Nombre ya registrado';
-    if (row.patente && existing.some((item) => item.patente && norm(item.patente) === norm(row.patente))) return 'Patente ya registrada';
-    if (row.anio && (!/^\d{4}$/.test(row.anio) || Number(row.anio) < 1900 || Number(row.anio) > new Date().getFullYear() + 1)) return 'Año inválido';
-    if (row.horasUso && (!Number.isFinite(Number(row.horasUso.replace(',', '.'))) || Number(row.horasUso.replace(',', '.')) < 0)) return 'Horas de uso inválidas';
-    if (row.estado && !enumValue(row.estado, states)) return 'Estado no reconocido';
-    for (const value of [row.seguroVencimiento, row.vtvVencimiento]) if (value && Number.isNaN(new Date(value).getTime())) return 'Fecha inválida; usá AAAA-MM-DD';
+export default function MaquinariasImportModal({ existing,onClose }: { existing:Maquinaria[]; onClose:()=>void }) {
+  const client=useQueryClient();
+  const {owner,fields:fieldQuery}=useImportRelations();
+  const campos=fieldQuery.data??[];
+  const attempt=useRef<ImportAttempt|null>(null);
+  const inFlight=useRef(false);
+  const lastRequest=useRef<{payload:CreateMaquinariaDto[];key:string;confirmed:boolean;source?:ImportSource}|null>(null);
+  const [uncertain,setUncertain]=useState(false);
+  const [confirmedMatches,setConfirmedMatches]=useState(false);
+  const [fieldAssignments,setFieldAssignments]=useState<Record<string,string>>({});
+  const [prepared,setPrepared]=useState<PreparedSheet|null>(null);
+  const [mapping,setMapping]=useState<Partial<Record<Key,string>>>({});
+  const [format,setFormat]=useState<NumberFormat>('argentina');
+  const [ambiguous,setAmbiguous]=useState<string[]>([]);
+  const [reviewed,setReviewed]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [done,setDone]=useState<number|null>(null);
+  const [edits,setEdits]=useState<ImportEdits>({});
+  const [excluded,setExcluded]=useState<Record<number,boolean>>({});
+  const data=useMemo(()=>overlayEdits((prepared?.rows??[]).map(row=>Object.fromEntries(fields.map(field=>[field.id,mappedValue(row,mapping[field.id],field.kind??'text',format)])) as Record<Key,string>),edits),[prepared,mapping,format,edits]);
+  const included=data.map((row,index)=>({row,index})).filter(({index})=>!excluded[index]);
+  const duplicateMapping=new Set(Object.values(mapping).filter(Boolean)).size!==Object.values(mapping).filter(Boolean).length;
+  function reset() { setPrepared(null);setMapping({});setReviewed(false);setDone(null);setAmbiguous([]);setEdits({});setExcluded({});setFieldAssignments({});setConfirmedMatches(false);attempt.current=null;lastRequest.current=null;setUncertain(false); }
+  function campoElegido(name:string) {
+    if(fieldAssignments[name]!==undefined)return fieldAssignments[name];
+    if(!name.trim())return '';
+    const matches=campos.filter(campo=>norm(campo.nombre)===norm(name));
+    return matches.length===1?String(matches[0].id):undefined;
+  }
+  function useSheet(sheet:PreparedSheet,numberFormat:NumberFormat) {
+    const suggestions=suggestColumns(sheet.columns,fields);
+    setPrepared(sheet);setMapping(suggestions.mapping);setFormat(numberFormat);setAmbiguous(suggestions.ambiguous);setReviewed(false);
+  }
+  function problem(row:Record<Key,string>,index:number) {
+    for(const [field,column] of Object.entries(mapping)) if(edits[index]?.[field]===undefined && column && prepared?.cellIssues[index]?.[column]) return prepared.cellIssues[index][column];
+    if(!row.nombre)return 'Falta nombre';
+    if(!enumValue(row.tipo,types))return 'Tipo no reconocido';
+    if(!confirmedMatches && (included.filter(({row:item})=>norm(item.nombre)===norm(row.nombre)).length>1 || existing.some(item=>norm(item.nombre)===norm(row.nombre))))return 'Posible coincidencia de nombre; revisá y confirmá si es otro equipo';
+    if(row.campo && campoElegido(row.campo)===undefined)return 'Campo sin resolver; elegí uno existente o dejalo sin asignar explícitamente';
+    if(campoElegido(row.campo) && !campos.some(campo=>String(campo.id)===campoElegido(row.campo)))return 'Campo no disponible';
+    if(row.patente && (existing.some(item=>item.patente && norm(item.patente)===norm(row.patente)) || included.filter(({row:item})=>norm(item.patente)===norm(row.patente)).length>1))return 'Patente repetida o ya registrada';
+    if(row.anio && (!Number.isInteger(Number(row.anio))||Number(row.anio)<1900||Number(row.anio)>new Date().getFullYear()+1))return 'Año inválido';
+    if(row.horasUso && (!Number.isFinite(Number(row.horasUso))||Number(row.horasUso)<0))return 'Horas de uso inválidas';
+    if(row.estado && !enumValue(row.estado,states))return 'Estado no reconocido';
+    for(const date of [row.seguroVencimiento,row.vtvVencimiento])if(date) { try { importDate(date); } catch { return 'Fecha inválida; revisá su formato'; } }
     return '';
-  };
-  async function readFile(file?: File) {
-    if (!file) return; setRows([]);
-    try {
-      setError('');
-      if (!/\.(xlsx|csv)$/i.test(file.name)) throw new Error('Seleccioná un archivo .xlsx o .csv.');
-      if (file.size > 10 * 1024 * 1024) throw new Error('El archivo supera 10 MB.');
-      const workbook = XLSX.read(await file.arrayBuffer(), { cellDates: true, raw: true });
-      const parsed = parseImportSheet<Row>(workbook.Sheets[workbook.SheetNames[0]]);
-      if (!parsed.length) throw new Error('La planilla no tiene registros.');
-      if (parsed.length > 500) throw new Error('La planilla supera el máximo de 500 filas. Dividila en archivos más pequeños.');
-      const columns = Object.keys(parsed[0]);
-      const next: Partial<Record<FieldKey, string>> = {};
-      fields.forEach(({ key, aliases }) => { const found = columns.find((column) => [key, ...aliases].some((alias) => norm(alias) === norm(column))); if (found) next[key] = found; });
-      setHeaders(columns); setRows(parsed); setMapping(next); setFilename(file.name);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo leer el archivo.'); }
   }
-  async function importRows() {
-    const invalid = data.findIndex((row) => problem(row));
-    if (invalid >= 0) { toast.error(`Fila ${invalid + 2}: ${problem(data[invalid])}.`); return; }
-    const normalized = data.map((row): CreateMaquinariaDto => ({ nombre: row.nombre, tipo: enumValue(row.tipo, types) as CreateMaquinariaDto['tipo'], marca: row.marca || undefined, modelo: row.modelo || undefined, anio: row.anio ? Number(row.anio) : undefined, patente: row.patente || undefined, estado: row.estado ? enumValue(row.estado, states) as CreateMaquinariaDto['estado'] : undefined, horasUso: row.horasUso ? Number(row.horasUso.replace(',', '.')) : undefined, seguroVencimiento: row.seguroVencimiento || undefined, vtvVencimiento: row.vtvVencimiento || undefined, observaciones: row.observaciones || undefined }));
+  async function submit(retryOriginal=false) {
+    if(inFlight.current)return;
+    if(!retryOriginal&&(!reviewed||duplicateMapping||!included.length||included.some(({row,index})=>problem(row,index))))return;
+    const payload:CreateMaquinariaDto[]=included.map(({row})=>({
+      nombre:row.nombre,tipo:enumValue(row.tipo,types) as CreateMaquinariaDto['tipo'],marca:row.marca||undefined,modelo:row.modelo||undefined,
+      anio:row.anio?Number(row.anio):undefined,patente:row.patente||undefined,estado:row.estado?enumValue(row.estado,states) as CreateMaquinariaDto['estado']:undefined,
+      horasUso:row.horasUso?Number(row.horasUso):undefined,seguroVencimiento:row.seguroVencimiento?importDate(row.seguroVencimiento):undefined,vtvVencimiento:row.vtvVencimiento?importDate(row.vtvVencimiento):undefined,observaciones:row.observaciones||undefined,
+      campoId:Number(campoElegido(row.campo))||undefined,
+    }));
     setBusy(true);
-    try { const response = await maquinariasApi.importar(normalized); setResult(response.importados); await client.invalidateQueries({ queryKey: ['maquinarias'] }); toast.success(`Se importaron ${response.importados} maquinarias.`); }
-    catch (cause) { toast.error((cause as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'No se pudo completar la importación.'); }
-    finally { setBusy(false); }
+    inFlight.current=true;
+    try {
+      let request=retryOriginal?lastRequest.current:null;
+      if(!request){attempt.current=await importAttempt(attempt.current,{maquinarias:payload,confirmarCoincidencias:confirmedMatches});request={payload,key:attempt.current.key,confirmed:confirmedMatches,source:importSource(prepared,excluded)};lastRequest.current=request;}
+      const response=await maquinariasApi.importar(request.payload,{idempotencyKey:request.key,confirmarCoincidencias:request.confirmed,origenImportacion:request.source});
+      setDone(response.importados);setUncertain(false);await client.invalidateQueries({queryKey:['maquinarias']});toast.success('Maquinarias importadas.');
+    }
+    catch(cause) { if(isRevertedImportError(cause)){if(lastRequest.current)forgetImportAttempt(lastRequest.current.key);attempt.current=null;lastRequest.current=null;setReviewed(false);}const status=(cause as {response?:{status?:number}})?.response?.status;setUncertain(!status||status>=500);toast.error(getErrorMessage(cause,'No se confirmó la respuesta. Usá Reintentar confirmación original.')); }
+    finally { setBusy(false);inFlight.current=false; }
   }
-  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3" role="dialog" aria-modal="true"><section className="flex max-h-[92vh] w-full max-w-5xl flex-col rounded-2xl bg-white dark:bg-slate-900"><header className="flex items-start justify-between gap-3 border-b p-5 dark:border-slate-700"><div><h2 className="text-xl font-bold text-slate-900 dark:text-white">Importar maquinarias</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Cargá el inventario desde Excel o CSV. Los mantenimientos y gastos se importan por separado.</p></div><button type="button" onClick={onClose} className="text-sm">Cerrar</button></header><main className="overflow-auto p-5">{result !== null ? <p className="p-8 text-center font-semibold text-emerald-700">Se importaron {result} maquinarias.</p> : <><label className="block rounded-xl border-2 border-dashed border-green-300 bg-green-50 p-5 text-center text-sm text-gray-700 dark:bg-green-950/20 dark:text-gray-200">{filename || 'Elegir una planilla .xlsx o .csv'}<input className="mt-2 block w-full" type="file" accept=".xlsx,.csv" onChange={(event) => void readFile(event.target.files?.[0])} /></label>{error && <p className="mt-3 text-sm text-red-600">{error}</p>}{headers.length > 0 && <><div className="mt-4 grid gap-3 sm:grid-cols-3">{fields.map(({ key, required }) => <label key={key} className="text-xs font-medium text-gray-700 dark:text-gray-200">{key}{required ? ' *' : ' (opcional)'}<select className="input mt-1 w-full" value={mapping[key] ?? ''} onChange={(event) => setMapping((current) => ({ ...current, [key]: event.target.value || undefined }))}><option value="">No asignar</option>{headers.map((header) => <option key={header} value={header}>{header}</option>)}</select></label>)}</div><p className="my-3 text-sm text-gray-600 dark:text-gray-300">{rows.length} filas · vista previa de hasta 30. Los duplicados o datos incorrectos impiden confirmar.</p><div className="overflow-auto"><table className="min-w-full text-left text-xs"><thead><tr>{fields.slice(0, 7).map(({ key }) => <th className="p-2" key={key}>{key}</th>)}<th className="p-2">Revisión</th></tr></thead><tbody>{data.slice(0, 30).map((row, index) => <tr key={index} className="border-t dark:border-slate-700">{fields.slice(0, 7).map(({ key }) => <td className="p-2" key={key}>{row[key]}</td>)}<td className="p-2">{problem(row) || 'Lista'}</td></tr>)}</tbody></table></div></>}</>}</main><footer className="flex justify-end gap-2 border-t p-4 dark:border-slate-700"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2">{result === null ? 'Cancelar' : 'Listo'}</button>{rows.length > 0 && result === null && <button type="button" onClick={() => void importRows()} disabled={busy || data.some((row) => Boolean(problem(row)))} className="rounded-lg bg-green-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{busy ? 'Importando…' : `Importar ${rows.length}`}</button>}</footer></section></div>;
+  return <div role="dialog" aria-modal="true" aria-label="Importar maquinarias" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3">
+    <section className="flex max-h-[92vh] w-full max-w-5xl flex-col rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-xl dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+      <header className="flex justify-between gap-3 border-b border-slate-300 p-5 dark:border-slate-600"><div><h2 className="text-xl font-bold">Importar maquinarias</h2><p className="text-sm">Cargá tus propios encabezados. Los mantenimientos y gastos siguen separados.</p></div><button disabled={busy} type="button" onClick={onClose}>Cerrar</button></header>
+      <main className="overflow-auto p-5">
+        <fieldset disabled={busy||uncertain}>
+        <WorkbookImportInput fields={fields} disabled={busy||done!==null} onReset={reset} onPrepared={useSheet}/>
+        {prepared&&done===null&&<><ImportRelationManager kind="CAMPO" names={[...new Set(data.map(row=>row.campo).filter(Boolean))]} options={campos} owner={owner} disabled={busy} valueFor={campoElegido} onAssign={(name,id)=>setFieldAssignments(current=>({...current,[name]:id}))} onCreated={async(record,name)=>{await fieldQuery.refetch();if(name)setFieldAssignments(current=>({...current,[name]:String(record.id)}));}}/>
+          {fieldQuery.isError&&<p role="alert" className="text-red-700 dark:text-red-300">No pudimos verificar los campos. No confirmes relaciones sin revisar tus accesos.</p>}
+          <label className="my-3 flex gap-2 text-sm"><input disabled={busy} type="checkbox" checked={confirmedMatches} onChange={event=>setConfirmedMatches(event.target.checked)}/>Revisé nombres repetidos: son equipos nuevos distintos. No se actualizará ningún equipo existente.</label>
+          {existing.filter(item=>data.some(row=>norm(row.nombre)===norm(item.nombre))).map(item=><p key={item.id} className="text-sm text-amber-800 dark:text-amber-200">Coincidencia posible: {item.nombre} · {item.tipo} · {item.marca} {item.modelo} · patente {item.patente||'no informada'}</p>)}
+        </>}
+        {done!==null?<p role="status" className="p-8 text-center font-semibold">Se importaron {done} maquinarias.</p>:prepared&&<>
+          {ambiguous.length>0&&<p className="my-3 text-sm text-amber-800 dark:text-amber-200">Revisá manualmente estas correspondencias: {ambiguous.map(id=>fields.find(field=>field.id===id)?.label).join(', ')}.</p>}
+          <div className="my-4 grid gap-3 sm:grid-cols-3">{fields.map(field=><label key={field.id} className="text-sm">{field.label}{field.required?' *':' (opcional)'}<select disabled={busy} className="input mt-1 w-full" value={mapping[field.id]??''} onChange={event=>{setReviewed(false);setConfirmedMatches(false);setEdits({});setFieldAssignments({});setMapping(current=>({...current,[field.id]:event.target.value||undefined}));}}><option value="">No importar</option>{prepared.headers.map(header=><option key={header}>{header}</option>)}</select></label>)}</div>
+          <label className="my-3 flex gap-2 text-sm"><input disabled={busy} type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)}/>Revisé las columnas y las que decidí no importar.</label>
+          {duplicateMapping&&<p role="alert" className="text-red-700 dark:text-red-300">No uses una columna para más de un campo.</p>}
+        </>}
+        {prepared&&<ImportRowEditor rows={data} fields={fields.map(field=>({id:field.id,label:field.label,optional:!field.required}))} sourceRows={prepared.sourceRows} excluded={excluded} edits={edits} disabled={busy||done!==null} completed={done!==null} downloadDisabled={busy} onEdits={value=>{setEdits(value);setConfirmedMatches(false);}} onExcluded={setExcluded} issue={(row,index)=>problem(row as Record<Key,string>,index)} exportExtras={index=>({campo:campos.find(campo=>String(campo.id)===campoElegido(data[index].campo))?.nombre??(campoElegido(data[index].campo)===''?'':data[index].campo)})}/>}
+        </fieldset>
+        {uncertain&&<p role="alert" className="my-3 text-amber-800 dark:text-amber-200">La respuesta quedó sin confirmar. Las ediciones están pausadas. <button disabled={busy} type="button" className="font-semibold underline" onClick={()=>void submit(true)}>Reintentar confirmación original</button></p>}
+      </main>
+      <footer className="flex justify-end gap-2 border-t border-slate-300 p-4 dark:border-slate-600"><button disabled={busy} type="button" onClick={onClose} className="rounded-lg border px-4 py-2">{done===null?'Cancelar':'Listo'}</button>{included.length>0&&done===null&&<button disabled={uncertain||busy||!reviewed||duplicateMapping||included.some(({row,index})=>Boolean(problem(row,index)))} onClick={()=>void submit()} className="rounded-lg bg-emerald-700 px-4 py-2 text-white disabled:opacity-50">{busy?'Importando…':'Confirmar '+included.length+' maquinarias'}</button>}</footer>
+    </section>
+  </div>;
 }

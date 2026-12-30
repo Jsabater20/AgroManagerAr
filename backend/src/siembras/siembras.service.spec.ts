@@ -9,6 +9,7 @@ describe('SiembrasService importaciones agrícolas', () => {
     siembra: { findFirst: jest.fn(), findMany: jest.fn(), findUnique: jest.fn() },
     cosecha: { findMany: jest.fn() },
     insumo: { findMany: jest.fn() },
+    aplicacionInsumo: { findMany: jest.fn() },
     asignacionCampo: { findMany: jest.fn() },
     $transaction: jest.fn(),
   } as any;
@@ -24,6 +25,7 @@ describe('SiembrasService importaciones agrícolas', () => {
     prisma.tipoCultivo.findMany.mockResolvedValue([{ id: 20 }]);
     prisma.campania.findMany.mockResolvedValue([]);
     prisma.siembra.findFirst.mockResolvedValue(null);
+    prisma.aplicacionInsumo.findMany.mockResolvedValue([]);
     prisma.$transaction.mockImplementation(async (callback) => callback({
       siembra: { create: jest.fn().mockResolvedValue({ id: 30 }) },
       cosecha: { create: jest.fn().mockResolvedValue({ id: 40 }) },
@@ -34,6 +36,14 @@ describe('SiembrasService importaciones agrícolas', () => {
   it('rechaza siembras cuando el miembro no tiene acceso al módulo', async () => {
     memberAccessService.requireModule.mockRejectedValue(new ForbiddenException());
     await expect(service.importar({ siembras: [{ loteId: 10, tipoCultivoId: 20, fechaSiembra: '2026-10-01' }] }, 7, 3)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('no vuelve a importar una aplicación que ya existe', async () => {
+    prisma.siembra.findUnique.mockResolvedValue({ id: 30, lote: { campo: { organizacionId: 3, id: 1 } } });
+    prisma.insumo.findMany.mockResolvedValue([{ id: 20 }]);
+    prisma.aplicacionInsumo.findMany.mockResolvedValue([{ siembraId: 30, insumoId: 20, fecha: new Date('2026-12-01') }]);
+    await expect(service.importarAplicaciones({ aplicaciones: [{ siembraId: 30, insumoId: 20, fecha: '2026-12-01', cantidad: 10, unidad: 'kg' }] }, 7, 3)).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 

@@ -263,13 +263,13 @@ export default function MaquinariaDetailPage() {
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="mb-4 flex flex-wrap gap-2">
-        <ProductionImportButton mode="mantenimientos" onImport={async rows => {
-          const result = await maquinariasApi.importarMantenimientos(maqId, rows as unknown as CreateMantenimientoDto[]);
+        <ProductionImportButton mode="mantenimientos" targetId={maqId} onImport={async (rows, idempotencyKey, origenImportacion) => {
+          const result = await maquinariasApi.importarMantenimientos(maqId, rows as unknown as CreateMantenimientoDto[], {idempotencyKey,origenImportacion});
           await qc.invalidateQueries({ queryKey: ['maquinarias'] });
           return result;
         }} />
-        <ProductionImportButton mode="gastos-maquinaria" onImport={async rows => {
-          const result = await maquinariasApi.importarGastos(maqId, rows as unknown as CreateGastoDto[]);
+        <ProductionImportButton mode="gastos-maquinaria" targetId={maqId} onImport={async (rows, idempotencyKey, origenImportacion) => {
+          const result = await maquinariasApi.importarGastos(maqId, rows as unknown as CreateGastoDto[], {idempotencyKey,origenImportacion});
           await qc.invalidateQueries({ queryKey: ['maquinarias'] });
           return result;
         }} />

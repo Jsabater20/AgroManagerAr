@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import type { Animal as AnimalModel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
+import { ImportRequestsService } from '../imports/import-requests.service';
 import { IMPORT_TRANSACTION_OPTIONS } from '../common/import-options';
 import { PlanService } from '../plan/plan.service';
 import { MemberAccessService } from '../organizations/member-access.service';
@@ -36,6 +38,7 @@ export class GanadoService {
     private prisma: PrismaService,
     private planService: PlanService,
     private memberAccessService: MemberAccessService,
+    private readonly importRequests: ImportRequestsService = new ImportRequestsService(prisma),
   ) {}
 
   async findAll(usuarioId: number, organizacionId: number) {
@@ -66,9 +69,9 @@ export class GanadoService {
     });
   }
 
-  async crearLote(dto: CreateLoteGanaderoDto, usuarioId: number, organizacionId: number) {
+  async crearLote(dto: CreateLoteGanaderoDto, usuarioId: number, organizacionId: number, transaction?: Prisma.TransactionClient) {
     await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Ganadería');
-    return this.prisma.loteGanadero.create({
+    return (transaction??this.prisma).loteGanadero.create({
       data: {
         ...dto,
         nombre: dto.nombre.trim(),
@@ -139,21 +142,30 @@ export class GanadoService {
     });
   }
 
-  async importarAnimales(dto: ImportarAnimalesDto, usuarioId: number, organizacionId: number) {
+  async importarAnimales(dto: ImportarAnimalesDto, usuarioId: number, organizacionId: number, transaction?: Prisma.TransactionClient) {
     await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Ganadería');
+    if(dto.idempotencyKey) return this.importRequests.run(organizacionId,usuarioId,'ANIMALES',dto.idempotencyKey,dto,
+      tx=>this.importarAnimales({...dto,idempotencyKey:undefined},usuarioId,organizacionId,tx));
+    const database=transaction??this.prisma;
     if (!dto.animales.length) throw new BadRequestException('No hay animales para importar.');
     const caravanas = dto.animales.map((animal) => animal.caravana?.trim().toLocaleLowerCase()).filter((value): value is string => Boolean(value));
     if (new Set(caravanas).size !== caravanas.length) throw new BadRequestException('La planilla contiene caravanas repetidas. Corregilas antes de importar.');
-    const existing = await this.prisma.animal.findMany({ where: { organizacionId, caravana: { in: caravanas, mode: 'insensitive' } }, select: { caravana: true } });
+    const existing = await database.animal.findMany({ where: { organizacionId, caravana: { in: caravanas, mode: 'insensitive' } }, select: { caravana: true } });
     if (existing.length) throw new BadRequestException(`Ya existe una caravana registrada: ${existing[0].caravana}.`);
-    await this.planService.checkAnimalesBatchLimit(organizacionId, dto.animales.length);
+    const names=dto.animales.map(row=>row.nombre.trim().toLowerCase());
+    if(!dto.confirmarCoincidencias) {
+      const possible=await database.animal.findMany({where:{organizacionId,nombre:{in:names,mode:'insensitive'}},select:{nombre:true}});
+      if(possible.length || new Set(names).size!==names.length) throw new BadRequestException('Hay posibles coincidencias de nombre. Revisalas y confirmá si son animales distintos; no se actualizará ninguno existente.');
+    }
+    if(transaction) await this.planService.checkAnimalesBatchLimit(organizacionId,dto.animales.length,transaction);
+    else await this.planService.checkAnimalesBatchLimit(organizacionId,dto.animales.length);
     const loteIds = [...new Set(dto.animales.map((animal) => animal.loteGanaderoId).filter((id): id is number => Boolean(id)))];
     if (loteIds.length) {
-      const lotes = await this.prisma.loteGanadero.findMany({ where: { id: { in: loteIds }, organizacionId, estado: 'ACTIVO' }, select: { id: true } });
+      const lotes = await database.loteGanadero.findMany({ where: { id: { in: loteIds }, organizacionId, estado: 'ACTIVO' }, select: { id: true } });
       if (lotes.length !== loteIds.length) throw new BadRequestException('Uno o más lotes ya no están disponibles en esta organización.');
       if (dto.animales.some((animal) => animal.loteGanaderoId && animal.especie !== 'BOVINO')) throw new BadRequestException('Solo se pueden vincular animales bovinos a lotes ganaderos.');
     }
-    return this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       const created: AnimalModel[] = [];
       for (const animal of dto.animales) {
         created.push(await tx.animal.create({ data: {
@@ -165,7 +177,8 @@ export class GanadoService {
         } }));
       }
       return { importados: created.length, animales: created };
-    }, IMPORT_TRANSACTION_OPTIONS);
+    };
+    return transaction ? write(transaction) : this.prisma.$transaction(write,IMPORT_TRANSACTION_OPTIONS);
   }
 
   async update(

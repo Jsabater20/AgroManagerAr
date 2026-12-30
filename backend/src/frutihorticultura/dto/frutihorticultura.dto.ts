@@ -10,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 import {
   EstadoCultivoFrutihorticola,
   SistemaFrutihorticola,
@@ -141,6 +142,6 @@ export class CreateCosechaFrutihorticolaDto {
   observaciones?: string;
 }
 
-export class ImportarCultivosFrutihorticolasDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateCultivoFrutihorticolaDto) cultivos!: CreateCultivoFrutihorticolaDto[]; }
+export class ImportarCultivosFrutihorticolasDto extends ImportConfirmationDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateCultivoFrutihorticolaDto) cultivos!: CreateCultivoFrutihorticolaDto[]; }
 export class CosechaFrutihorticolaImportadaDto extends CreateCosechaFrutihorticolaDto { @IsInt() @Min(1) cultivoId!: number; }
-export class ImportarCosechasFrutihorticolasDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CosechaFrutihorticolaImportadaDto) cosechas!: CosechaFrutihorticolaImportadaDto[]; }
+export class ImportarCosechasFrutihorticolasDto extends ImportConfirmationDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CosechaFrutihorticolaImportadaDto) cosechas!: CosechaFrutihorticolaImportadaDto[]; }

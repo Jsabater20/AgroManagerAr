@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Usuario {
+  importacionesConfirmadas ImportacionConfirmada[]
   id                                       Int       @id @default(autoincrement())
   email                                    String    @unique
   nombre                                   String
@@ -773,6 +774,7 @@ model RegistroAvicolaDiario {
 }
 
 model Organizacion {
+  importacionesConfirmadas ImportacionConfirmada[]
   id                        Int                               @id @default(autoincrement())
   nombre                    String
   email                     String                            @unique
@@ -844,6 +846,29 @@ model CalculoGuardado {
 
   @@index([organizacionId, tipo, createdAt])
   @@index([usuarioId, createdAt])
+}
+
+model ImportacionConfirmada {
+  id             String @id @default(uuid())
+  clave          String
+  organizacionId Int
+  usuarioId      Int
+  modulo         String
+  huella         String
+  resultado      Json
+  trazabilidad   Json?
+  origen         Json?
+  cantidad       Int?
+  revertidaAt    DateTime?
+  revertidaPorId Int?
+  revertidaPorNombre String?
+  motivoReversion String?
+  createdAt      DateTime @default(now())
+  organizacion   Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  usuario        Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([organizacionId, usuarioId, modulo, clave])
+  @@index([organizacionId, createdAt])
 }
 
 model OrganizacionActividadProductiva {

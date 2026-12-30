@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ImportRequestsService } from '../imports/import-requests.service';
 import { IMPORT_TRANSACTION_OPTIONS } from '../common/import-options';
 import { MemberAccessService } from '../organizations/member-access.service';
 import { CreateMovimientoDto, ImportarMovimientosDto, UpdateMovimientoDto } from './dto/finanzas.dto';
@@ -15,6 +16,7 @@ export class FinanzasService {
   constructor(
     private prisma: PrismaService,
     private memberAccessService: MemberAccessService,
+    private readonly importRequests: ImportRequestsService = new ImportRequestsService(prisma),
   ) {}
 
   async findAll(usuarioId: number, organizacionId: number) {
@@ -64,7 +66,11 @@ export class FinanzasService {
     });
   }
 
-  async importar(usuarioId: number, organizacionId: number, dto: ImportarMovimientosDto) {
+  async importar(usuarioId: number, organizacionId: number, dto: ImportarMovimientosDto, transaction?: Prisma.TransactionClient) {
+    await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Finanzas');
+    if (dto.idempotencyKey) return this.importRequests.run(organizacionId, usuarioId, 'FINANZAS', dto.idempotencyKey, dto,
+      tx => this.importar(usuarioId, organizacionId, { ...dto, idempotencyKey: undefined }, tx));
+    const database = transaction ?? this.prisma;
     if (!dto.movimientos.length) throw new BadRequestException('No hay movimientos para importar.');
     const acceso = await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Finanzas');
     const preparados: Prisma.MovimientoFinancieroCreateManyInput[] = [];
@@ -77,14 +83,15 @@ export class FinanzasService {
       [row.tipo, row.concepto.trim().toLowerCase(), new Date(row.fecha).toISOString().slice(0,10), row.monto, row.campoId ?? '', row.siembraId ?? ''].join('|');
     const claves = preparados.map(row => clave({ ...row, fecha: new Date(row.fecha) }));
     if (new Set(claves).size !== claves.length) throw new BadRequestException('La planilla contiene movimientos repetidos.');
-    const existentes = await this.prisma.movimientoFinanciero.findMany({ where: { organizacionId } });
+    const existentes = await database.movimientoFinanciero.findMany({ where: { organizacionId } });
     const conocidas = new Set(existentes.map(clave));
     if (claves.some(key => conocidas.has(key))) throw new BadRequestException('Uno de los movimientos ya está registrado. Revisá la planilla.');
-    return this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       const creados: Prisma.MovimientoFinancieroGetPayload<{}>[] = [];
       for (const data of preparados) creados.push(await tx.movimientoFinanciero.create({ data }));
       return { importados: creados.length, movimientos: creados };
-    }, IMPORT_TRANSACTION_OPTIONS);
+    };
+    return transaction ? write(transaction) : this.prisma.$transaction(write, IMPORT_TRANSACTION_OPTIONS);
   }
 
   async update(

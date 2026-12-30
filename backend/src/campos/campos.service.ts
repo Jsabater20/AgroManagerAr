@@ -155,12 +155,13 @@ export class CamposService {
     return campo;
   }
 
-  async create(dto: CreateCampoDto, usuarioId: number, organizacionId: number) {
+  async create(dto: CreateCampoDto, usuarioId: number, organizacionId: number, transaction?: Prisma.TransactionClient) {
     await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Campos');
-    await this.planService.checkCamposLimit(organizacionId);
+    if(transaction) await this.planService.checkCamposLimit(organizacionId,transaction);
+    else await this.planService.checkCamposLimit(organizacionId);
     const { actividades, geometria, ...datosCampo } = dto;
     const datosMapa = datosMapaCampo({ geometria, latitud: dto.latitud, longitud: dto.longitud });
-    const campo = await this.prisma.campo.create({
+    const campo = await (transaction??this.prisma).campo.create({
       data: {
         ...datosCampo,
         ...datosMapa,
@@ -172,8 +173,12 @@ export class CamposService {
       },
       include: { lotes: true, usuario: true, actividadesProductivas: true },
     });
-    await this.referidosService.marcarPrimerCampoCreado(usuarioId);
+    if(!transaction) await this.despuesDeCrearCampo(usuarioId);
     return campo;
+  }
+
+  despuesDeCrearCampo(usuarioId: number) {
+    return this.referidosService.marcarPrimerCampoCreado(usuarioId);
   }
 
   async createConLotes(
@@ -366,10 +371,12 @@ export class CamposService {
     dto: CreateLoteDto,
     usuarioId: number,
     organizacionId: number,
+    transaction?: Prisma.TransactionClient,
   ) {
     const campo = await this.findOne(campoId, usuarioId, organizacionId);
-    await this.planService.checkLotesLimit(organizacionId);
-    return this.prisma.lote.create({
+    if(transaction) await this.planService.checkLotesLimit(organizacionId,1,transaction);
+    else await this.planService.checkLotesLimit(organizacionId);
+    return (transaction??this.prisma).lote.create({
       data: { ...dto, campoId },
     });
   }

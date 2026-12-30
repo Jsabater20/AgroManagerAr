@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 
 export enum TipoMovimiento {
   INGRESO = 'INGRESO',
@@ -61,7 +62,7 @@ export class CreateMovimientoDto {
 
 export class UpdateMovimientoDto extends PartialType(CreateMovimientoDto) {}
 
-export class ImportarMovimientosDto {
+export class ImportarMovimientosDto extends ImportConfirmationDto {
   @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateMovimientoDto)
   movimientos!: CreateMovimientoDto[];
 }

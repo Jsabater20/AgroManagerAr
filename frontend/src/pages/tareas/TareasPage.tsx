@@ -235,8 +235,8 @@ export default function TareasPage() {
               <h1 className="text-2xl font-bold text-gray-900">Tareas rurales</h1>
               <p className="text-gray-500 mt-1 text-sm">Planificación y seguimiento de actividades</p>
             </div>
-            <div className="flex flex-wrap gap-2"><ProductionImportButton mode="tareas" choices={campos} onImport={async rows => {
-              const result = await tareasApi.importar(rows as unknown as CreateTareaDto[]);
+            <div className="flex flex-wrap gap-2"><ProductionImportButton mode="tareas" choices={campos} onImport={async (rows, idempotencyKey, origenImportacion) => {
+              const result = await tareasApi.importar(rows as unknown as CreateTareaDto[], {idempotencyKey,origenImportacion});
               await queryClient.invalidateQueries({ queryKey: ['tareas'] });
               return result;
             }} /><button onClick={openCreate}

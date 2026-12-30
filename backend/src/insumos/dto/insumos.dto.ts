@@ -1,5 +1,6 @@
 import { IsArray, ArrayMaxSize, IsEnum, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 
 enum TipoInsumo {
   FERTILIZANTE = 'FERTILIZANTE',
@@ -43,7 +44,7 @@ export class UpdateInsumoDto {
   descripcion?: string;
 }
 
-export class ImportarInsumosDto {
+export class ImportarInsumosDto extends ImportConfirmationDto {
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })

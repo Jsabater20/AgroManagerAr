@@ -4,6 +4,7 @@ import {
   IsArray, ArrayMaxSize, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 
 enum EstadoSiembra {
   EN_CURSO = 'EN_CURSO',
@@ -39,7 +40,7 @@ export class CreateSiembraDto {
   campaniaId?: number;
 }
 
-export class ImportarSiembrasDto {
+export class ImportarSiembrasDto extends ImportConfirmationDto {
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })
@@ -97,7 +98,7 @@ export class CreateCosechaDto {
   observaciones?: string;
 }
 
-export class ImportarCosechasDto {
+export class ImportarCosechasDto extends ImportConfirmationDto {
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })
@@ -132,7 +133,7 @@ export class CreateAplicacionDto {
   observaciones?: string;
 }
 
-export class ImportarAplicacionesDto {
+export class ImportarAplicacionesDto extends ImportConfirmationDto {
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })

@@ -1,5 +1,6 @@
 import { ArrayMaxSize, IsArray, IsDateString, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 
 export class CreateCuadroYerbaDto {
   @IsInt()
@@ -58,6 +59,6 @@ export class CreateCosechaYerbaDto {
   observaciones?: string;
 }
 
-export class ImportarCuadrosYerbaDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateCuadroYerbaDto) cuadros!: CreateCuadroYerbaDto[]; }
+export class ImportarCuadrosYerbaDto extends ImportConfirmationDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateCuadroYerbaDto) cuadros!: CreateCuadroYerbaDto[]; }
 export class CosechaYerbaImportadaDto extends CreateCosechaYerbaDto { @IsInt() @Min(1) cuadroId!: number; }
-export class ImportarCosechasYerbaDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CosechaYerbaImportadaDto) cosechas!: CosechaYerbaImportadaDto[]; }
+export class ImportarCosechasYerbaDto extends ImportConfirmationDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CosechaYerbaImportadaDto) cosechas!: CosechaYerbaImportadaDto[]; }

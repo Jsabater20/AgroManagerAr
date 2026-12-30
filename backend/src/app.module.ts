@@ -6,6 +6,8 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
+import { ImportRequestsModule } from './imports/import-requests.module';
+import { ImportRelationsController } from './imports/import-relations.controller';
 import { AuthModule } from './auth/auth.module';
 import { CamposModule } from './campos/campos.module';
 import { CultivosModule } from './cultivos/cultivos.module';
@@ -59,6 +61,7 @@ import { AgroManagerDigitalModule } from './agromanager-digital/agromanager-digi
     ]),
     ScheduleModule.forRoot(),
     PrismaModule,
+    ImportRequestsModule,
     AuthModule,
     PlanModule,
     UsersModule,
@@ -98,7 +101,7 @@ import { AgroManagerDigitalModule } from './agromanager-digital/agromanager-digi
     NovedadesModule,
     AgroManagerDigitalModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, ImportRelationsController],
   providers: [
     AppService,
     {

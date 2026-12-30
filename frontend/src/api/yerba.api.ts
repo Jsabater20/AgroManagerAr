@@ -1,3 +1,4 @@
+import type { ImportSource } from '../lib/importSource';
 import { api } from './client';
 
 export interface CosechaYerba { id: number; fechaCosecha: string; kgHojaVerde: number; kgCanchada?: number | null; jornales?: number | null; observaciones?: string | null; usuario?: { id: number; nombre: string; apellido?: string }; }
@@ -6,8 +7,8 @@ export interface ResumenYerba { cuadrosActivos: number; cosechasAnuales: number;
 export interface CreateCuadroYerbaDto { campoId: number; loteId?: number; nombre: string; superficieHa?: number; edadPlantacion?: number; observaciones?: string; }
 export interface CreateCosechaYerbaDto { fechaCosecha: string; kgHojaVerde: number; kgCanchada?: number; jornales?: number; observaciones?: string; }
 export const yerbaApi = {
-  importarCuadros: (cuadros: CreateCuadroYerbaDto[]) => api.post<{ importados: number }>('/yerba/cuadros/importar', { cuadros }).then((response) => response.data),
-  importarCosechas: (cosechas: Array<CreateCosechaYerbaDto & { cuadroId: number }>) => api.post<{ importados: number }>('/yerba/cosechas/importar', { cosechas }).then((response) => response.data),
+  importarCuadros: (cuadros: CreateCuadroYerbaDto[], options?: {idempotencyKey:string;origenImportacion?:ImportSource}) => api.post<{ importados: number }>('/yerba/cuadros/importar', { cuadros , ...options }).then((response) => response.data),
+  importarCosechas: (cosechas: Array<CreateCosechaYerbaDto & { cuadroId: number }>, options?: {idempotencyKey:string;origenImportacion?:ImportSource}) => api.post<{ importados: number }>('/yerba/cosechas/importar', { cosechas , ...options }).then((response) => response.data),
   getAll: () => api.get<CuadroYerba[]>('/yerba').then((response) => response.data),
   getResumen: () => api.get<ResumenYerba>('/yerba/resumen').then((response) => response.data),
   createCuadro: (dto: CreateCuadroYerbaDto) => api.post<CuadroYerba>('/yerba/cuadros', dto).then((response) => response.data),

@@ -8,5 +8,6 @@ import { OrganizationsModule } from '../organizations/organizations.module';
   imports: [PlanModule, OrganizationsModule],
   controllers: [GanadoController],
   providers: [GanadoService],
+  exports: [GanadoService],
 })
 export class GanadoModule {}

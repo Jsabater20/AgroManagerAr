@@ -1,5 +1,6 @@
 import { ArrayMaxSize, IsArray, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 import { TurnoOrdene } from '@prisma/client';
 
 export class CreateRegistroOrdeneDto {
@@ -24,7 +25,7 @@ export class CreateRegistroOrdeneDto {
   observaciones?: string;
 }
 
-export class ImportarOrdenesDto {
+export class ImportarOrdenesDto extends ImportConfirmationDto {
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })

@@ -39,7 +39,7 @@ export class AuditInterceptor implements NestInterceptor {
             organizacionId: Number.isNaN(organizacionId) ? undefined : organizacionId,
             accion: metadata.accion,
             entidad: metadata.entidad,
-            entidadId: response?.id || null,
+            entidadId: Number.isSafeInteger(response?.id) ? response.id : null,
             cambios: response,
             ipAddress,
             userAgent,

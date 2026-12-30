@@ -5,6 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ImportRequestsService } from '../imports/import-requests.service';
+import type { Prisma } from '@prisma/client';
 import { MemberAccessService } from '../organizations/member-access.service';
 import { PlanService } from '../plan/plan.service';
 import {
@@ -21,9 +23,14 @@ export class FrutihorticulturaService {
     private readonly prisma: PrismaService,
     private readonly memberAccessService: MemberAccessService,
     private readonly planService: PlanService,
+    private readonly importRequests: ImportRequestsService = new ImportRequestsService(prisma),
   ) {}
 
-  async importarCultivos(dto: ImportarCultivosFrutihorticolasDto, usuarioId: number, organizacionId: number) {
+  async importarCultivos(dto: ImportarCultivosFrutihorticolasDto, usuarioId: number, organizacionId: number, transaction?: Prisma.TransactionClient) {
+    await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Cultivos');
+    if (dto.idempotencyKey) return this.importRequests.run(organizacionId, usuarioId, 'CULTIVOS_FRUTI', dto.idempotencyKey, dto,
+      tx => this.importarCultivos({ ...dto, idempotencyKey: undefined }, usuarioId, organizacionId, tx));
+    const database = transaction ?? this.prisma;
     if (!dto.cultivos.length) throw new BadRequestException('No hay cultivos para importar.');
     const claves = dto.cultivos.map((item) => `${item.campoId}|${item.nombre.trim().toLowerCase()}`);
     if (new Set(claves).size !== claves.length) throw new BadRequestException('La planilla repite cultivos en el mismo campo.');
@@ -32,29 +39,34 @@ export class FrutihorticulturaService {
       if (!row.nombre.trim()) throw new ForbiddenException('Hay nombres vacíos en la planilla.');
       await this.validarUbicacion(row.campoId, row.loteId, usuarioId, organizacionId);
     }
-    const existentes = await this.prisma.cultivoFrutihorticola.findMany({ where: { organizacionId }, select: { campoId: true, nombre: true } });
+    const existentes = await database.cultivoFrutihorticola.findMany({ where: { organizacionId }, select: { campoId: true, nombre: true } });
     if (dto.cultivos.some(row => existentes.some(item => item.campoId === row.campoId && item.nombre.trim().toLowerCase() === row.nombre.trim().toLowerCase()))) throw new ForbiddenException('Ya existe un registro con ese nombre en el campo.');
-    if (!(await this.planService.isOrgPro(organizacionId)) && existentes.length + dto.cultivos.length > this.planService.getLimitesFree().cultivosFrutihorticolas) throw new ForbiddenException('La importación supera el límite de tu plan.');
-    const resultado = await this.prisma.cultivoFrutihorticola.createMany({ data: dto.cultivos.map(row => ({ ...row, nombre: row.nombre.trim(), especie: row.especie.trim(), usuarioId, organizacionId, fechaInicio: new Date(row.fechaInicio), fechaEstimadaCosecha: row.fechaEstimadaCosecha ? new Date(row.fechaEstimadaCosecha) : undefined })) });
+    if (!(await (transaction ? this.planService.isOrgPro(organizacionId, transaction) : this.planService.isOrgPro(organizacionId))) && existentes.length + dto.cultivos.length > this.planService.getLimitesFree().cultivosFrutihorticolas) throw new ForbiddenException('La importación supera el límite de tu plan.');
+    const resultado = await database.cultivoFrutihorticola.createMany({ data: dto.cultivos.map(row => ({ ...row, nombre: row.nombre.trim(), especie: row.especie.trim(), usuarioId, organizacionId, fechaInicio: new Date(row.fechaInicio), fechaEstimadaCosecha: row.fechaEstimadaCosecha ? new Date(row.fechaEstimadaCosecha) : undefined })) });
     return { importados: resultado.count };
   }
 
-  async importarCosechas(dto: ImportarCosechasFrutihorticolasDto, usuarioId: number, organizacionId: number) {
+  async importarCosechas(dto: ImportarCosechasFrutihorticolasDto, usuarioId: number, organizacionId: number, transaction?: Prisma.TransactionClient) {
+    await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Cultivos');
+    if (dto.idempotencyKey) return this.importRequests.run(organizacionId, usuarioId, 'COSECHAS_FRUTI', dto.idempotencyKey, dto,
+      tx => this.importarCosechas({ ...dto, idempotencyKey: undefined }, usuarioId, organizacionId, tx));
+    const database = transaction ?? this.prisma;
     if (!dto.cosechas.length) throw new BadRequestException('No hay cosechas para importar.');
     const claves = dto.cosechas.map((item) => `${item.cultivoId}|${item.fechaCosecha.slice(0, 10)}`);
     if (new Set(claves).size !== claves.length) throw new BadRequestException('La planilla repite cosechas del mismo cultivo y fecha.');
-    const pro = await this.planService.isOrgPro(organizacionId);
+    const pro = await (transaction ? this.planService.isOrgPro(organizacionId, transaction) : this.planService.isOrgPro(organizacionId));
     for (const parentId of new Set(dto.cosechas.map(row => row.cultivoId))) {
-      await this.findOne(parentId, usuarioId, organizacionId);
-      const existentes = await this.prisma.cosechaFrutihorticola.findMany({ where: { cultivoId: parentId }, select: { fechaCosecha: true } });
+      const parent = await this.findOne(parentId, usuarioId, organizacionId);
+      const existentes = await database.cosechaFrutihorticola.findMany({ where: { cultivoId: parentId }, select: { fechaCosecha: true } });
       const filas = dto.cosechas.filter(row => row.cultivoId === parentId);
+      if (filas.some(row => new Date(row.fechaCosecha) < parent.fechaInicio)) throw new BadRequestException('La cosecha no puede ser anterior al inicio del cultivo.');
       if (filas.some(row => existentes.some(item => item.fechaCosecha.toISOString().slice(0, 10) === new Date(row.fechaCosecha).toISOString().slice(0, 10)))) throw new ForbiddenException('Ya existe una cosecha para ese destino y fecha.');
       if (!pro && existentes.length + filas.length > this.planService.getLimitesFree().cosechasFrutihorticolasPorCultivo) throw new ForbiddenException('La importación supera el límite de cosechas de tu plan.');
     }
     for (const row of dto.cosechas) {
       if ((row.kgPrimera ?? 0) + (row.kgSegunda ?? 0) + (row.kgDescarte ?? 0) <= 0) throw new ForbiddenException('Cada cosecha debe tener una cantidad mayor a cero.');
     }
-    const resultado = await this.prisma.cosechaFrutihorticola.createMany({ data: dto.cosechas.map(row => ({ ...row, usuarioId, fechaCosecha: new Date(row.fechaCosecha) })) });
+    const resultado = await database.cosechaFrutihorticola.createMany({ data: dto.cosechas.map(row => ({ ...row, usuarioId, fechaCosecha: new Date(row.fechaCosecha) })) });
     return { importados: resultado.count };
   }
 

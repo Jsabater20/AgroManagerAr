@@ -8,6 +8,7 @@
   IsString,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 import { EstadoTarea } from '@prisma/client';
 
 enum TipoTarea {
@@ -117,7 +118,7 @@ export class UpdateTareaEstadoDto {
   estado!: EstadoTarea;
 }
 
-export class ImportarTareasDto {
+export class ImportarTareasDto extends ImportConfirmationDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500)
   @ValidateNested({ each: true }) @Type(() => CreateTareaDto)
   tareas!: CreateTareaDto[];

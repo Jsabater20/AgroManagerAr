@@ -1,6 +1,7 @@
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  IsBoolean,
   IsArray,
   IsDateString,
   IsEnum,
@@ -13,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 
 export enum TipoMaquinaria {
   TRACTOR = 'TRACTOR',
@@ -148,7 +150,9 @@ export class UpdateMaquinariaDto {
   campoId?: number;
 }
 
-export class ImportarMaquinariasDto {
+export class ImportarMaquinariasDto extends ImportConfirmationDto {
+  @IsOptional() @IsBoolean()
+  confirmarCoincidencias?: boolean;
   @IsArray()
   @ArrayMaxSize(500)
   @ValidateNested({ each: true })
@@ -205,12 +209,12 @@ export class CreateGastoDto {
   observaciones?: string;
 }
 
-export class ImportarMantenimientosDto {
+export class ImportarMantenimientosDto extends ImportConfirmationDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500)
   @ValidateNested({ each: true }) @Type(() => CreateMantenimientoDto)
   mantenimientos!: CreateMantenimientoDto[];
 }
-export class ImportarGastosMaquinariaDto {
+export class ImportarGastosMaquinariaDto extends ImportConfirmationDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500)
   @ValidateNested({ each: true }) @Type(() => CreateGastoDto)
   gastos!: CreateGastoDto[];

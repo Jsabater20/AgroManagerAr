@@ -1,3 +1,4 @@
+import type { ImportSource } from '../lib/importSource';
 import { api } from './client';
 
 export type SistemaFrutihorticola =
@@ -67,8 +68,8 @@ export interface CreateCosechaFrutihorticolaDto {
 }
 
 export const frutihorticulturaApi = {
-  importarCultivos: (cultivos: CreateCultivoFrutihorticolaDto[]) => api.post<{ importados: number }>('/frutihorticultura/importar', { cultivos }).then((response) => response.data),
-  importarCosechas: (cosechas: Array<CreateCosechaFrutihorticolaDto & { cultivoId: number }>) => api.post<{ importados: number }>('/frutihorticultura/cosechas/importar', { cosechas }).then((response) => response.data),
+  importarCultivos: (cultivos: CreateCultivoFrutihorticolaDto[], options?: {idempotencyKey:string;origenImportacion?:ImportSource}) => api.post<{ importados: number }>('/frutihorticultura/importar', { cultivos , ...options }).then((response) => response.data),
+  importarCosechas: (cosechas: Array<CreateCosechaFrutihorticolaDto & { cultivoId: number }>, options?: {idempotencyKey:string;origenImportacion?:ImportSource}) => api.post<{ importados: number }>('/frutihorticultura/cosechas/importar', { cosechas , ...options }).then((response) => response.data),
   getAll: () =>
     api.get<CultivoFrutihorticola[]>('/frutihorticultura').then((response) => response.data),
   create: (dto: CreateCultivoFrutihorticolaDto) =>

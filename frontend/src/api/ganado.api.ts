@@ -1,3 +1,4 @@
+import type { ImportSource } from '../lib/importSource';
 import { api } from './client';
 import type {
   Animal,
@@ -15,7 +16,7 @@ import type {
 
 export const ganadoApi = {
   getAll:   (): Promise<Animal[]> => api.get('/ganado').then(r => r.data),
-  importar: (animales: CreateAnimalDto[]) => api.post('/ganado/importar', { animales }).then(r => r.data),
+  importar: (animales: CreateAnimalDto[], options?:{idempotencyKey:string;confirmarCoincidencias:boolean;origenImportacion?:ImportSource}) => api.post('/ganado/importar', { animales,...options }).then(r => r.data),
   getOne:   (id: number): Promise<Animal> => api.get(`/ganado/${id}`).then(r => r.data),
   create:   (dto: CreateAnimalDto): Promise<Animal> => api.post('/ganado', dto).then(r => r.data),
   update:   (id: number, dto: Partial<CreateAnimalDto>): Promise<Animal> => api.patch(`/ganado/${id}`, dto).then(r => r.data),

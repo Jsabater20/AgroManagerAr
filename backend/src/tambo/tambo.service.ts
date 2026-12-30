@@ -1,6 +1,8 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { RegistroOrdene as RegistroOrdeneModel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ImportRequestsService } from '../imports/import-requests.service';
+import type { Prisma } from '@prisma/client';
 import { IMPORT_TRANSACTION_OPTIONS } from '../common/import-options';
 import { MemberAccessService } from '../organizations/member-access.service';
 import { PlanService } from '../plan/plan.service';
@@ -12,6 +14,7 @@ export class TamboService {
     private readonly prisma: PrismaService,
     private readonly memberAccessService: MemberAccessService,
     private readonly planService: PlanService,
+    private readonly importRequests: ImportRequestsService = new ImportRequestsService(prisma),
   ) {}
 
   async findAll(usuarioId: number, organizacionId: number) {
@@ -97,25 +100,30 @@ export class TamboService {
     });
   }
 
-  async importar(dto: ImportarOrdenesDto, usuarioId: number, organizacionId: number) {
+  async importar(dto: ImportarOrdenesDto, usuarioId: number, organizacionId: number, transaction?: Prisma.TransactionClient) {
+    await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Ganadería');
+    if (dto.idempotencyKey) return this.importRequests.run(organizacionId, usuarioId, 'ORDENES', dto.idempotencyKey, dto,
+      tx => this.importar({ ...dto, idempotencyKey: undefined }, usuarioId, organizacionId, tx));
+    const database = transaction ?? this.prisma;
     await this.requireAccess(usuarioId, organizacionId);
     if (!dto.registros.length) throw new ConflictException('No hay registros de ordeñe para importar.');
-    await this.planService.checkRegistrosOrdeneBatchLimit(organizacionId, dto.registros.length);
+    await (transaction ? this.planService.checkRegistrosOrdeneBatchLimit(organizacionId, dto.registros.length, transaction) : this.planService.checkRegistrosOrdeneBatchLimit(organizacionId, dto.registros.length));
     const animalIds = [...new Set(dto.registros.map((row) => row.animalId).filter((id): id is number => Boolean(id)))];
     if (animalIds.length) {
-      const animals = await this.prisma.animal.findMany({ where: { id: { in: animalIds }, organizacionId, especie: 'BOVINO', sexo: 'HEMBRA' }, select: { id: true } });
+      const animals = await database.animal.findMany({ where: { id: { in: animalIds }, organizacionId, especie: 'BOVINO', sexo: 'HEMBRA' }, select: { id: true } });
       if (animals.length !== animalIds.length) throw new NotFoundException('Hay animales que no son vacas registradas en esta organización.');
     }
     const keys = dto.registros.map((row) => `${row.animalId ?? 'tanque'}:${row.fecha.slice(0, 10)}:${row.turno}`);
     if (new Set(keys).size !== keys.length) throw new ConflictException('La planilla repite el mismo animal/tanque, fecha y turno.');
-    const existing = await this.prisma.registroOrdene.findMany({ where: { organizacionId }, select: { animalId: true, fecha: true, turno: true } });
+    const existing = await database.registroOrdene.findMany({ where: { organizacionId }, select: { animalId: true, fecha: true, turno: true } });
     const known = new Set(existing.map(row => `${row.animalId ?? 'tanque'}:${row.fecha.toISOString().slice(0,10)}:${row.turno}`));
     if (keys.some(key => known.has(key))) throw new ConflictException('Uno de los ordeñes ya está registrado para ese animal, fecha y turno.');
-    return this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       const created: RegistroOrdeneModel[] = [];
       for (const row of dto.registros) created.push(await tx.registroOrdene.create({ data: { organizacionId, usuarioId, animalId: row.animalId, fecha: new Date(row.fecha), turno: row.turno, litros: row.litros, observaciones: row.observaciones?.trim() || null } }));
       return { importados: created.length, registros: created };
-    }, IMPORT_TRANSACTION_OPTIONS);
+    };
+    return transaction ? write(transaction) : this.prisma.$transaction(write, IMPORT_TRANSACTION_OPTIONS);
   }
 
   async remove(id: number, usuarioId: number, organizacionId: number) {
