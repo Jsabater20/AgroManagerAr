@@ -1,4 +1,4 @@
-import { IsDateString, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDateString, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateCuadroYerbaDto {
@@ -57,3 +57,7 @@ export class CreateCosechaYerbaDto {
   @IsString()
   observaciones?: string;
 }
+
+export class ImportarCuadrosYerbaDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateCuadroYerbaDto) cuadros!: CreateCuadroYerbaDto[]; }
+export class CosechaYerbaImportadaDto extends CreateCosechaYerbaDto { @IsInt() @Min(1) cuadroId!: number; }
+export class ImportarCosechasYerbaDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CosechaYerbaImportadaDto) cosechas!: CosechaYerbaImportadaDto[]; }

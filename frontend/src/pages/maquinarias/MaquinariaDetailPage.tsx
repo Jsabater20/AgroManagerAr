@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maquinariasApi } from '../../api/maquinarias.api';
+import ProductionImportButton from '../../components/ui/ProductionImportButton';
 import { camposApi } from '../../api/campos.api';
 import type {
   CreateGastoDto,
@@ -261,6 +262,18 @@ export default function MaquinariaDetailPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <ProductionImportButton mode="mantenimientos" onImport={async rows => {
+          const result = await maquinariasApi.importarMantenimientos(maqId, rows as unknown as CreateMantenimientoDto[]);
+          await qc.invalidateQueries({ queryKey: ['maquinarias'] });
+          return result;
+        }} />
+        <ProductionImportButton mode="gastos-maquinaria" onImport={async rows => {
+          const result = await maquinariasApi.importarGastos(maqId, rows as unknown as CreateGastoDto[]);
+          await qc.invalidateQueries({ queryKey: ['maquinarias'] });
+          return result;
+        }} />
+      </div>
       {/* Back */}
       <button
         onClick={() => navigate(`/org/${orgId}/maquinarias`)}

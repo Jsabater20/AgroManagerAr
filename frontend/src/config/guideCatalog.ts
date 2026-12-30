@@ -36,6 +36,21 @@ const terrainTerms = [
 ] as const;
 
 export const sectionGuides: Record<string, SectionGuide> = {
+  importaciones: guide(
+    'importaciones',
+    'Importar mis planillas',
+    'Traé datos existentes sin cargarlos uno por uno, respetando el orden de los registros relacionados.',
+    [
+      task('Preparar una carga',
+        'Elegí el tipo de información que querés cargar.',
+        'Revisá los registros que deben existir antes y preparalos desde sus secciones.',
+        'Descargá Excel o CSV y reemplazá la fila ficticia por tus datos.'),
+      task('Revisar y confirmar',
+        'Confirmá que preparaste los datos y abrí la sección indicada.',
+        'Elegí el botón de importación, cargá el archivo y ajustá las columnas.',
+        'Corregí las filas señaladas, confirmá la carga y revisá el resumen.'),
+    ],
+  ),
   dashboard: guide(
     'dashboard',
     'Inicio',

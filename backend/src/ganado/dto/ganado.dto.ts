@@ -1,6 +1,7 @@
 import {
   IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber,
   IsOptional, IsString, Min,
+  IsArray, ArrayMaxSize, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { SistemaLoteGanadero } from '@prisma/client';
@@ -57,6 +58,11 @@ export class CreateAnimalDto {
   @IsNotEmpty()
   nombre!: string;
 
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  caravana?: string;
+
   @IsEnum(Especie)
   especie!: Especie;
 
@@ -94,6 +100,11 @@ export class UpdateAnimalDto {
   nombre?: string;
 
   @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  caravana?: string;
+
+  @IsOptional()
   @IsEnum(CategoriaAnimal)
   categoria?: CategoriaAnimal;
 
@@ -116,6 +127,14 @@ export class UpdateAnimalDto {
   @Min(1)
   @Type(() => Number)
   loteGanaderoId?: number;
+}
+
+export class ImportarAnimalesDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => CreateAnimalDto)
+  animales!: CreateAnimalDto[];
 }
 
 export class CreatePrenezDto {

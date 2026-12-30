@@ -36,6 +36,7 @@ const MaquinariasPage = lazy(() => import('./pages/maquinarias/MaquinariasPage')
 const MaquinariaDetailPage = lazy(() => import('./pages/maquinarias/MaquinariaDetailPage'));
 const ReportesPage = lazy(() => import('./pages/reportes/ReportesPage'));
 const FinanzasPage = lazy(() => import('./pages/finanzas/FinanzasPage'));
+const ImportacionesPage = lazy(() => import('./pages/importaciones/ImportacionesPage'));
 const CampaniasPage = lazy(() => import('./pages/campanias/CampaniasPage'));
 const RentabilidadPage = lazy(() => import('./pages/rentabilidad/RentabilidadPage'));
 const ClimaPage = lazy(() => import('./pages/clima/ClimaPage'));
@@ -207,6 +208,7 @@ export default function App() {
               <Route path="/org/:orgId/maquinarias/:id" element={<MaquinariaDetailPage />} />
               <Route path="/org/:orgId/reportes" element={<ReportesPage />} />
               <Route path="/org/:orgId/finanzas" element={<FinanzasPage />} />
+              <Route path="/org/:orgId/importaciones" element={<ImportacionesPage />} />
               <Route path="/org/:orgId/campanias" element={<CampaniasPage />} />
               <Route path="/org/:orgId/rentabilidad" element={<RentabilidadPage />} />
               <Route path="/org/:orgId/clima" element={<ClimaPage />} />

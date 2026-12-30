@@ -1,4 +1,5 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsArray, ArrayMaxSize, IsEnum, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 enum TipoInsumo {
   FERTILIZANTE = 'FERTILIZANTE',
@@ -40,4 +41,12 @@ export class UpdateInsumoDto {
   @IsOptional()
   @IsString()
   descripcion?: string;
+}
+
+export class ImportarInsumosDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => CreateInsumoDto)
+  insumos!: CreateInsumoDto[];
 }

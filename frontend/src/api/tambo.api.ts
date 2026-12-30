@@ -32,5 +32,6 @@ export const tamboApi = {
   getAll: () => api.get<RegistroOrdene[]>('/tambo').then((response) => response.data),
   getResumen: () => api.get<ResumenTambo>('/tambo/resumen').then((response) => response.data),
   create: (dto: CreateRegistroOrdeneDto) => api.post<RegistroOrdene>('/tambo', dto).then((response) => response.data),
+  importar: (registros: CreateRegistroOrdeneDto[]) => api.post<{ importados: number }>('/tambo/importar', { registros }).then((response) => response.data),
   remove: (id: number) => api.delete('/tambo/' + id).then((response) => response.data),
 };

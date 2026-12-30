@@ -1,4 +1,4 @@
-import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TurnoOrdene } from '@prisma/client';
 
@@ -22,4 +22,12 @@ export class CreateRegistroOrdeneDto {
   @IsOptional()
   @IsString()
   observaciones?: string;
+}
+
+export class ImportarOrdenesDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => CreateRegistroOrdeneDto)
+  registros!: CreateRegistroOrdeneDto[];
 }

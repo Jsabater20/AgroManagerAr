@@ -52,6 +52,8 @@ export const avicolaApi = {
   getAll: () => api.get<GalponAvicola[]>('/avicola').then((response) => response.data),
   getResumen: () => api.get<ResumenAvicola>('/avicola/resumen').then((response) => response.data),
   createGalpon: (dto: CreateGalponAvicolaDto) => api.post<GalponAvicola>('/avicola/galpones', dto).then((response) => response.data),
+  importarGalpones: (galpones: CreateGalponAvicolaDto[]) => api.post<{ importados: number }>('/avicola/galpones/importar', { galpones }).then((response) => response.data),
+  importarRegistros: (registros: Array<CreateRegistroAvicolaDto & { galponId: number }>) => api.post<{ importados: number }>('/avicola/registros/importar', { registros }).then((response) => response.data),
   createRegistro: (galponId: number, dto: CreateRegistroAvicolaDto) => api.post<RegistroAvicolaDiario>('/avicola/galpones/' + galponId + '/registros', dto).then((response) => response.data),
   removeRegistro: (id: number) => api.delete('/avicola/registros/' + id).then((response) => response.data),
 };

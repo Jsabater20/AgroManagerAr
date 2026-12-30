@@ -496,6 +496,7 @@ model Animal {
   id              Int              @id @default(autoincrement())
   usuarioId       Int
   nombre          String
+  caravana        String?
   especie         Especie
   sexo            Sexo
   categoria       CategoriaAnimal
@@ -515,6 +516,7 @@ model Animal {
 
   @@index([organizacionId])
   @@index([loteGanaderoId])
+  @@unique([organizacionId, caravana])
 }
 
 model Prenez {

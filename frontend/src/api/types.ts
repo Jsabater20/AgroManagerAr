@@ -245,6 +245,7 @@ export type EstadoLoteGanadero = 'ACTIVO' | 'CERRADO';
 export interface Animal {
   id: number;
   nombre: string;
+  caravana?: string | null;
   especie: Especie;
   sexo: Sexo;
   categoria: CategoriaAnimal;
@@ -277,6 +278,7 @@ export interface RegistroPeso {
 
 export interface CreateAnimalDto {
   nombre: string;
+  caravana?: string;
   especie: Especie;
   sexo: Sexo;
   categoria: CategoriaAnimal;

@@ -14,7 +14,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DemoGuard } from '../auth/demo.guard';
 import { OrganizationGuard } from '../organizations/organization.guard';
 import { FinanzasService } from './finanzas.service';
-import { CreateMovimientoDto, UpdateMovimientoDto } from './dto/finanzas.dto';
+import { CreateMovimientoDto, ImportarMovimientosDto, UpdateMovimientoDto } from './dto/finanzas.dto';
+import { Auditar } from '../audit/decorators/audit.decorator';
 
 interface AuthRequest {
   user: { id: number };
@@ -44,6 +45,12 @@ export class FinanzasController {
   @Post()
   create(@Body() dto: CreateMovimientoDto, @Request() req: AuthRequest) {
     return this.finanzasService.create(req.user.id, req.organizacionId, dto);
+  }
+
+  @Post('importar')
+  @Auditar('importar_movimientos_financieros', 'MovimientoFinanciero')
+  importar(@Body() dto: ImportarMovimientosDto, @Request() req: AuthRequest) {
+    return this.finanzasService.importar(req.user.id, req.organizacionId, dto);
   }
 
   @Patch(':id')

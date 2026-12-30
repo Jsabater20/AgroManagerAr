@@ -19,6 +19,9 @@ import {
   CreateGastoDto,
   CreateMaquinariaDto,
   CreateMantenimientoDto,
+  ImportarMaquinariasDto,
+  ImportarMantenimientosDto,
+  ImportarGastosMaquinariaDto,
   UpdateMaquinariaDto,
 } from './dto/maquinarias.dto';
 import { Auditar } from '../audit/decorators/audit.decorator';
@@ -63,6 +66,14 @@ export class MaquinariasController {
   }
 
   @UseGuards(DemoGuard)
+  @Post('importar')
+  @Auditar('importar_maquinarias', 'Maquinaria')
+  async importar(@Request() req: AuthRequest, @Body() dto: ImportarMaquinariasDto) {
+    await this.planService.checkMaquinariasBatchLimit(req.organizacionId, dto.maquinarias.length);
+    return this.maquinariasService.importar(req.user.id, req.organizacionId, dto);
+  }
+
+  @UseGuards(DemoGuard)
   @Patch(':id')
   @Auditar('modificar_maquinaria', 'Maquinaria')
   update(
@@ -93,6 +104,7 @@ export class MaquinariasController {
 
   @UseGuards(DemoGuard)
   @Post(':id/mantenimientos')
+
   @Auditar('crear_mantenimiento', 'MantenimientoMaquinaria')
   addMantenimiento(
     @Param('id', ParseIntPipe) id: number,
@@ -105,6 +117,20 @@ export class MaquinariasController {
       req.organizacionId,
       dto,
     );
+  }
+
+  @UseGuards(DemoGuard)
+  @Post(':id/mantenimientos/importar')
+  @Auditar('importar_mantenimientos', 'MantenimientoMaquinaria')
+  importarMantenimientos(@Param('id', ParseIntPipe) id: number, @Request() req: AuthRequest, @Body() dto: ImportarMantenimientosDto) {
+    return this.maquinariasService.importarMantenimientos(id, req.user.id, req.organizacionId, dto);
+  }
+
+  @UseGuards(DemoGuard)
+  @Post(':id/gastos/importar')
+  @Auditar('importar_gastos_maquinaria', 'GastoMaquinaria')
+  importarGastos(@Param('id', ParseIntPipe) id: number, @Request() req: AuthRequest, @Body() dto: ImportarGastosMaquinariaDto) {
+    return this.maquinariasService.importarGastos(id, req.user.id, req.organizacionId, dto);
   }
 
   @UseGuards(DemoGuard)

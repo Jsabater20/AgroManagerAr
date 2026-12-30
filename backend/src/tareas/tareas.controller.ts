@@ -15,6 +15,7 @@ import {
   CreateTareaDto,
   UpdateTareaDto,
   UpdateTareaEstadoDto,
+  ImportarTareasDto,
 } from './dto/tareas.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DemoGuard } from '../auth/demo.guard';
@@ -45,6 +46,12 @@ export class TareasController {
   @Auditar('crear_tarea', 'Tarea')
   create(@Body() dto: CreateTareaDto, @Request() req: AuthRequest) {
     return this.tareasService.create(dto, req.user.id, req.organizacionId);
+  }
+
+  @Post('importar')
+  @Auditar('importar_tareas', 'Tarea')
+  importar(@Body() dto: ImportarTareasDto, @Request() req: AuthRequest) {
+    return this.tareasService.importar(dto, req.user.id, req.organizacionId);
   }
 
   @Patch(':id')

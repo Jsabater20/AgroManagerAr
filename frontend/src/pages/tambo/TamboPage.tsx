@@ -3,11 +3,12 @@ import { filterRecords, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { CalendarDays, Droplets, Loader2, Milk, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Droplets, Loader2, Milk, Plus, Trash2, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ganadoApi } from '../../api/ganado.api';
 import { tamboApi, type CreateRegistroOrdeneDto, type RegistroOrdene, type TurnoOrdene } from '../../api/tambo.api';
 import { getErrorMessage } from '../../lib/errorMessage';
+import TamboImportModal from './TamboImportModal';
 
 const TURNOS: Record<TurnoOrdene, string> = {
   MANANA: 'Mañana',
@@ -27,6 +28,7 @@ export default function TamboPage() {
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
   const [abierto, setAbierto] = useState(false);
+  const [importar, setImportar] = useState(false);
   const [form, setForm] = useState<CreateRegistroOrdeneDto>(emptyForm);
 
   const registrosQuery = useQuery({ queryKey: ['tambo', organizacionId], queryFn: tamboApi.getAll });
@@ -61,13 +63,14 @@ export default function TamboPage() {
   const searchedRecords = filterRecords(registrosQuery.data, recordQuery, searchFields.ordeñes);
   return (
     <div className="space-y-6">
+      {importar && <TamboImportModal onClose={() => setImportar(false)} />}
       <header className="mobile-page-heading flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-600">Producción especializada</p>
           <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Tambo y lácteos</h1>
           <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Llevá el control simple de los ordeñes, por vaca o por tanque general, sin mezclar información entre establecimientos.</p>
         </div>
-        <button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-800"><Plus size={16} /> Registrar ordeñe</button>
+        <div className="flex gap-2"><button type="button" onClick={() => setImportar(true)} className="inline-flex items-center gap-2 rounded-lg border border-sky-700 bg-white px-4 py-2.5 text-sm font-semibold text-sky-800 hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300"><FileSpreadsheet size={16} />Importar planilla</button><button type="button" onClick={() => setAbierto(true)} className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-800"><Plus size={16} /> Registrar ordeñe</button></div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

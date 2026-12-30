@@ -1,4 +1,7 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsDateString,
   IsEnum,
   IsInt,
@@ -7,7 +10,9 @@ import {
   IsOptional,
   IsString,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export enum TipoMaquinaria {
   TRACTOR = 'TRACTOR',
@@ -143,6 +148,14 @@ export class UpdateMaquinariaDto {
   campoId?: number;
 }
 
+export class ImportarMaquinariasDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => CreateMaquinariaDto)
+  maquinarias: CreateMaquinariaDto[];
+}
+
 export class CreateMantenimientoDto {
   @IsEnum(TipoMantenimiento)
   tipo: TipoMantenimiento;
@@ -190,4 +203,15 @@ export class CreateGastoDto {
   @IsString()
   @IsOptional()
   observaciones?: string;
+}
+
+export class ImportarMantenimientosDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500)
+  @ValidateNested({ each: true }) @Type(() => CreateMantenimientoDto)
+  mantenimientos!: CreateMantenimientoDto[];
+}
+export class ImportarGastosMaquinariaDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500)
+  @ValidateNested({ each: true }) @Type(() => CreateGastoDto)
+  gastos!: CreateGastoDto[];
 }

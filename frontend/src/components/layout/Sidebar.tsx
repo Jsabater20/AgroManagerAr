@@ -27,6 +27,7 @@ import {
   Calculator,
   BellRing,
   Sparkles,
+  FileSpreadsheet,
   Search,
   Moon,
   Sun,
@@ -50,6 +51,7 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
+  { to: (id) => `/org/${id}/importaciones`, label: 'Importar mis planillas', icon: FileSpreadsheet, modulo: null },
   { to: (id) => `/org/${id}/dashboard`, label: 'Inicio', icon: LayoutDashboard, modulo: 'Dashboard' },
   { to: (id) => `/org/${id}/atencion`, label: 'Qué necesita atención', icon: BellRing, modulo: 'Dashboard', soloOwner: true },
   { to: (id) => `/org/${id}/campos`, label: 'Campos y lotes', icon: Map, modulo: 'Campos' },
@@ -73,7 +75,7 @@ const navItems: NavItem[] = [
 ];
 
 const navGroups = [
-  { id: 'daily', label: 'El día a día', sections: ['campos', 'tareas', 'clima', 'atencion'] },
+  { id: 'daily', label: 'El día a día', sections: ['campos', 'tareas', 'clima', 'atencion', 'importaciones'] },
   { id: 'production', label: 'Lo que producís', sections: ['cultivos', 'siembras', 'ganado', 'frutihorticultura', 'yerba', 'tambo', 'avicola', 'insumos', 'maquinarias'] },
   { id: 'numbers', label: 'Números y planificación', sections: ['finanzas', 'campanias', 'rentabilidad', 'produccion', 'reportes', 'calculos'] },
 ];
@@ -140,7 +142,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     ? []
     : canManageMembers
     ? navItems
-    : navItems.filter((item) => item.modulo !== null && !item.soloOwner && modulosHabilitados.has(item.modulo));
+    : navItems.filter((item) => item.label === 'Importar mis planillas' || (item.modulo !== null && !item.soloOwner && modulosHabilitados.has(item.modulo)));
   const empresasQuery = useQuery({
     queryKey: ['empresas-mias'],
     queryFn: empresasApi.listarMias,

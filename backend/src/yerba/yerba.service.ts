@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { MemberAccessService } from '../organizations/member-access.service';
 import { PlanService } from '../plan/plan.service';
-import { CreateCosechaYerbaDto, CreateCuadroYerbaDto } from './dto/yerba.dto';
+import { CreateCosechaYerbaDto, CreateCuadroYerbaDto, ImportarCuadrosYerbaDto, ImportarCosechasYerbaDto } from './dto/yerba.dto';
 
 @Injectable()
 export class YerbaService {
@@ -11,6 +11,41 @@ export class YerbaService {
     private readonly memberAccessService: MemberAccessService,
     private readonly planService: PlanService,
   ) {}
+
+  async importarCuadros(dto: ImportarCuadrosYerbaDto, usuarioId: number, organizacionId: number) {
+    if (!dto.cuadros.length) throw new ForbiddenException('No hay cuadros para importar.');
+    const keys = dto.cuadros.map((row) => `${row.campoId}|${row.nombre.trim().toLowerCase()}`);
+    if (new Set(keys).size !== keys.length) throw new ForbiddenException('La planilla repite cuadros dentro del mismo campo.');
+    await this.requireAccess(usuarioId, organizacionId);
+    for (const row of dto.cuadros) {
+      if (!row.nombre.trim()) throw new ForbiddenException('Hay nombres vacíos en la planilla.');
+      await this.validarUbicacion(row.campoId, row.loteId, usuarioId, organizacionId);
+    }
+    const existentes = await this.prisma.cuadroYerba.findMany({ where: { organizacionId }, select: { campoId: true, nombre: true } });
+    if (dto.cuadros.some(row => existentes.some(item => item.campoId === row.campoId && item.nombre.trim().toLowerCase() === row.nombre.trim().toLowerCase()))) throw new ForbiddenException('Ya existe un registro con ese nombre en el campo.');
+    if (!(await this.planService.isOrgPro(organizacionId)) && existentes.length + dto.cuadros.length > this.planService.getLimitesFree().cuadrosYerba) throw new ForbiddenException('La importación supera el límite de tu plan.');
+    const resultado = await this.prisma.cuadroYerba.createMany({ data: dto.cuadros.map(row => ({ ...row, nombre: row.nombre.trim(), usuarioId, organizacionId })) });
+    return { importados: resultado.count };
+  }
+
+  async importarCosechas(dto: ImportarCosechasYerbaDto, usuarioId: number, organizacionId: number) {
+    if (!dto.cosechas.length) throw new ForbiddenException('No hay cosechas para importar.');
+    const keys = dto.cosechas.map((row) => `${row.cuadroId}|${row.fechaCosecha.slice(0, 10)}`);
+    if (new Set(keys).size !== keys.length) throw new ForbiddenException('La planilla repite cosechas del mismo cuadro y fecha.');
+    const pro = await this.planService.isOrgPro(organizacionId);
+    for (const parentId of new Set(dto.cosechas.map(row => row.cuadroId))) {
+      await this.findOne(parentId, usuarioId, organizacionId);
+      const existentes = await this.prisma.cosechaYerba.findMany({ where: { cuadroId: parentId }, select: { fechaCosecha: true } });
+      const filas = dto.cosechas.filter(row => row.cuadroId === parentId);
+      if (filas.some(row => existentes.some(item => item.fechaCosecha.toISOString().slice(0, 10) === new Date(row.fechaCosecha).toISOString().slice(0, 10)))) throw new ForbiddenException('Ya existe una cosecha para ese destino y fecha.');
+      if (!pro && existentes.length + filas.length > this.planService.getLimitesFree().cosechasYerbaPorCuadro) throw new ForbiddenException('La importación supera el límite de cosechas de tu plan.');
+    }
+    for (const row of dto.cosechas) {
+
+    }
+    const resultado = await this.prisma.cosechaYerba.createMany({ data: dto.cosechas.map(row => ({ ...row, usuarioId, fechaCosecha: new Date(row.fechaCosecha) })) });
+    return { importados: resultado.count };
+  }
 
   async findAll(usuarioId: number, organizacionId: number) {
     const acceso = await this.requireAccess(usuarioId, organizacionId);

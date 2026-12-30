@@ -18,6 +18,7 @@ import { maquinariasApi } from '../../api/maquinarias.api';
 import { camposApi } from '../../api/campos.api';
 import type { CreateMaquinariaDto, EstadoMaquinaria, Maquinaria, TipoMaquinaria } from '../../api/types';
 import { ResponsablesRecurso } from '../../components/equipo/ResponsablesEquipo';
+import MaquinariasImportModal from './MaquinariasImportModal';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -70,6 +71,7 @@ export default function MaquinariasPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState(false);
+  const [importModal, setImportModal] = useState(false);
   const [form, setForm] = useState<CreateMaquinariaDto>(EMPTY);
 
   const { data: maquinarias = [], isLoading } = useQuery<
@@ -157,12 +159,15 @@ export default function MaquinariasPage() {
             Gestión de equipos, mantenimiento y costos operativos
           </p>
         </div>
-        <button
-          onClick={() => setModal(true)}
-          className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-        >
-          <Plus className="w-4 h-4" /> Nueva maquinaria
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setImportModal(true)} className="rounded-lg border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-50">Importar planilla</button>
+          <button
+            onClick={() => setModal(true)}
+            className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700"
+          >
+            <Plus className="w-4 h-4" /> Nueva maquinaria
+          </button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -297,6 +302,7 @@ export default function MaquinariasPage() {
       )}
 
       {/* Modal crear */}
+      {importModal && <MaquinariasImportModal existing={maquinarias} onClose={() => setImportModal(false)} />}
       {modal && (
         <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="mobile-dialog-panel bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">

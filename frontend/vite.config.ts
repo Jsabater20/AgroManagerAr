@@ -4,6 +4,19 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    manifest: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'vendor-monitoring', test: /[\\/]node_modules[\\/]@sentry[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5174,
     strictPort: true,

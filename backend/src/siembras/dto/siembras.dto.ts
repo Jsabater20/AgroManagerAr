@@ -1,6 +1,7 @@
 import {
   IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber,
   IsOptional, IsString, Min,
+  IsArray, ArrayMaxSize, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -36,6 +37,14 @@ export class CreateSiembraDto {
   @IsInt()
   @Type(() => Number)
   campaniaId?: number;
+}
+
+export class ImportarSiembrasDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => CreateSiembraDto)
+  siembras!: CreateSiembraDto[];
 }
 
 export class UpdateSiembraDto {
@@ -88,6 +97,20 @@ export class CreateCosechaDto {
   observaciones?: string;
 }
 
+export class ImportarCosechasDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => ImportarCosechaFilaDto)
+  cosechas!: ImportarCosechaFilaDto[];
+}
+
+export class ImportarCosechaFilaDto extends CreateCosechaDto {
+  @IsInt()
+  @Type(() => Number)
+  siembraId!: number;
+}
+
 export class CreateAplicacionDto {
   @IsInt()
   @Type(() => Number)
@@ -107,4 +130,18 @@ export class CreateAplicacionDto {
   @IsOptional()
   @IsString()
   observaciones?: string;
+}
+
+export class ImportarAplicacionesDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => ImportarAplicacionFilaDto)
+  aplicaciones!: ImportarAplicacionFilaDto[];
+}
+
+export class ImportarAplicacionFilaDto extends CreateAplicacionDto {
+  @IsInt()
+  @Type(() => Number)
+  siembraId!: number;
 }

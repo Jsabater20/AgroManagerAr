@@ -1,4 +1,4 @@
-import { IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TipoGalponAvicola } from '@prisma/client';
 
@@ -57,4 +57,19 @@ export class CreateRegistroAvicolaDto {
   @IsOptional()
   @IsString()
   observaciones?: string;
+}
+
+export class ImportarGalponesAvicolasDto {
+  @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => CreateGalponAvicolaDto)
+  galpones!: CreateGalponAvicolaDto[];
+}
+
+export class ImportarRegistroAvicolaFilaDto extends CreateRegistroAvicolaDto {
+  @IsInt() @Type(() => Number)
+  galponId!: number;
+}
+
+export class ImportarRegistrosAvicolasDto {
+  @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => ImportarRegistroAvicolaFilaDto)
+  registros!: ImportarRegistroAvicolaFilaDto[];
 }

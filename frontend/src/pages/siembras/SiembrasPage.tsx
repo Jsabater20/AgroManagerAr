@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import {
-  Sprout, Plus, Loader2, BadgeCheck, AlertCircle, Clock,
+  Sprout, Plus, Loader2, BadgeCheck, AlertCircle, Clock, FileSpreadsheet,
   ChevronDown, Wheat, FlaskConical, ChevronLeft, ChevronRight, X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -19,6 +19,9 @@ import type {
   EstadoSiembra, Siembra,
 } from '../../api/types';
 import { EvidenceAction } from '../../components/evidencias/EvidenceAction';
+import SiembrasImportModal from './SiembrasImportModal';
+import CosechasImportModal from './CosechasImportModal';
+import AplicacionesImportModal from './AplicacionesImportModal';
 
 const PAGE_SIZE = 10;
 
@@ -46,6 +49,9 @@ export default function SiembrasPage() {
   const queryClient = useQueryClient();
 
   const [showModal, setShowModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [showCosechaImportModal, setShowCosechaImportModal] = useState(false);
+  const [showAplicacionesImportModal, setShowAplicacionesImportModal] = useState(false);
   const [form, setForm] = useState<CreateSiembraDto>(emptyForm);
   const [selectedCampoId, setSelectedCampoId] = useState<number>(0);
   const [estadoTarget, setEstadoTarget] = useState<Siembra | null>(null);
@@ -66,7 +72,7 @@ export default function SiembrasPage() {
   const { data: campanias = [] } = useQuery({
     queryKey: ['campanias', orgId],
     queryFn: campaniasApi.getAll,
-    enabled: showModal,
+    enabled: showModal || showImportModal,
     retry: false,
   });
 
@@ -128,14 +134,15 @@ export default function SiembrasPage() {
 
   return (
     <div>
+      {showImportModal && <SiembrasImportModal onClose={() => setShowImportModal(false)} campos={campos} cultivos={cultivos} campanias={campanias} />}
+      {showCosechaImportModal && <CosechasImportModal onClose={() => setShowCosechaImportModal(false)} siembras={siembras ?? []} />}
+      {showAplicacionesImportModal && <AplicacionesImportModal onClose={() => setShowAplicacionesImportModal(false)} siembras={siembras ?? []} insumos={insumos} />}
       <div className="mobile-page-heading flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Siembras</h1>
           <p className="text-gray-500 mt-1 text-sm">Registros de siembra y estado de cultivos</p>
         </div>
-        <button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
-          <Plus size={16} />Nueva siembra
-        </button>
+        <div className="flex flex-wrap gap-2"><button onClick={() => setShowImportModal(true)} className="flex items-center gap-2 border border-emerald-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300"><FileSpreadsheet size={16} />Importar siembras</button><button onClick={() => setShowCosechaImportModal(true)} className="flex items-center gap-2 border border-amber-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-amber-800 hover:bg-amber-50 dark:bg-slate-900 dark:text-amber-300"><FileSpreadsheet size={16} />Importar cosechas</button><button onClick={() => setShowAplicacionesImportModal(true)} className="flex items-center gap-2 border border-sky-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-sky-800 hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300"><FileSpreadsheet size={16} />Importar aplicaciones</button><button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"><Plus size={16} />Nueva siembra</button></div>
       </div>
 
 <RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar siembras" placeholder="Cultivo, número, campo, lote, campaña o fecha" count={filtered.length} total={(siembras ?? []).length} />

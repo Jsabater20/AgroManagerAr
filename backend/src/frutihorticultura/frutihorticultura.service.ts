@@ -11,6 +11,8 @@ import {
   CreateCosechaFrutihorticolaDto,
   CreateCultivoFrutihorticolaDto,
   UpdateCultivoFrutihorticolaDto,
+  ImportarCultivosFrutihorticolasDto,
+  ImportarCosechasFrutihorticolasDto,
 } from './dto/frutihorticultura.dto';
 
 @Injectable()
@@ -20,6 +22,41 @@ export class FrutihorticulturaService {
     private readonly memberAccessService: MemberAccessService,
     private readonly planService: PlanService,
   ) {}
+
+  async importarCultivos(dto: ImportarCultivosFrutihorticolasDto, usuarioId: number, organizacionId: number) {
+    if (!dto.cultivos.length) throw new BadRequestException('No hay cultivos para importar.');
+    const claves = dto.cultivos.map((item) => `${item.campoId}|${item.nombre.trim().toLowerCase()}`);
+    if (new Set(claves).size !== claves.length) throw new BadRequestException('La planilla repite cultivos en el mismo campo.');
+    await this.requireAccess(usuarioId, organizacionId);
+    for (const row of dto.cultivos) {
+      if (!row.nombre.trim()) throw new ForbiddenException('Hay nombres vacíos en la planilla.');
+      await this.validarUbicacion(row.campoId, row.loteId, usuarioId, organizacionId);
+    }
+    const existentes = await this.prisma.cultivoFrutihorticola.findMany({ where: { organizacionId }, select: { campoId: true, nombre: true } });
+    if (dto.cultivos.some(row => existentes.some(item => item.campoId === row.campoId && item.nombre.trim().toLowerCase() === row.nombre.trim().toLowerCase()))) throw new ForbiddenException('Ya existe un registro con ese nombre en el campo.');
+    if (!(await this.planService.isOrgPro(organizacionId)) && existentes.length + dto.cultivos.length > this.planService.getLimitesFree().cultivosFrutihorticolas) throw new ForbiddenException('La importación supera el límite de tu plan.');
+    const resultado = await this.prisma.cultivoFrutihorticola.createMany({ data: dto.cultivos.map(row => ({ ...row, nombre: row.nombre.trim(), especie: row.especie.trim(), usuarioId, organizacionId, fechaInicio: new Date(row.fechaInicio), fechaEstimadaCosecha: row.fechaEstimadaCosecha ? new Date(row.fechaEstimadaCosecha) : undefined })) });
+    return { importados: resultado.count };
+  }
+
+  async importarCosechas(dto: ImportarCosechasFrutihorticolasDto, usuarioId: number, organizacionId: number) {
+    if (!dto.cosechas.length) throw new BadRequestException('No hay cosechas para importar.');
+    const claves = dto.cosechas.map((item) => `${item.cultivoId}|${item.fechaCosecha.slice(0, 10)}`);
+    if (new Set(claves).size !== claves.length) throw new BadRequestException('La planilla repite cosechas del mismo cultivo y fecha.');
+    const pro = await this.planService.isOrgPro(organizacionId);
+    for (const parentId of new Set(dto.cosechas.map(row => row.cultivoId))) {
+      await this.findOne(parentId, usuarioId, organizacionId);
+      const existentes = await this.prisma.cosechaFrutihorticola.findMany({ where: { cultivoId: parentId }, select: { fechaCosecha: true } });
+      const filas = dto.cosechas.filter(row => row.cultivoId === parentId);
+      if (filas.some(row => existentes.some(item => item.fechaCosecha.toISOString().slice(0, 10) === new Date(row.fechaCosecha).toISOString().slice(0, 10)))) throw new ForbiddenException('Ya existe una cosecha para ese destino y fecha.');
+      if (!pro && existentes.length + filas.length > this.planService.getLimitesFree().cosechasFrutihorticolasPorCultivo) throw new ForbiddenException('La importación supera el límite de cosechas de tu plan.');
+    }
+    for (const row of dto.cosechas) {
+      if ((row.kgPrimera ?? 0) + (row.kgSegunda ?? 0) + (row.kgDescarte ?? 0) <= 0) throw new ForbiddenException('Cada cosecha debe tener una cantidad mayor a cero.');
+    }
+    const resultado = await this.prisma.cosechaFrutihorticola.createMany({ data: dto.cosechas.map(row => ({ ...row, usuarioId, fechaCosecha: new Date(row.fechaCosecha) })) });
+    return { importados: resultado.count };
+  }
 
   async findAll(usuarioId: number, organizacionId: number) {
     const acceso = await this.requireAccess(usuarioId, organizacionId);

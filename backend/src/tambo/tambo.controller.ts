@@ -4,7 +4,7 @@ import { DemoGuard } from '../auth/demo.guard';
 import { OrganizationGuard } from '../organizations/organization.guard';
 import { Auditar } from '../audit/decorators/audit.decorator';
 import { TamboService } from './tambo.service';
-import { CreateRegistroOrdeneDto } from './dto/tambo.dto';
+import { CreateRegistroOrdeneDto, ImportarOrdenesDto } from './dto/tambo.dto';
 
 interface AuthRequest {
   user: { id: number };
@@ -24,6 +24,12 @@ export class TamboController {
   @Get('resumen')
   resumen(@Request() req: AuthRequest) {
     return this.service.resumen(req.user.id, req.organizacionId);
+  }
+
+  @Post('importar')
+  @Auditar('importar_registros_ordene', 'RegistroOrdene')
+  importar(@Body() dto: ImportarOrdenesDto, @Request() req: AuthRequest) {
+    return this.service.importar(dto, req.user.id, req.organizacionId);
   }
 
   @Post()

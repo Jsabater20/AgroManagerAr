@@ -15,6 +15,9 @@ import {
   UpdateSiembraDto,
   CreateCosechaDto,
   CreateAplicacionDto,
+  ImportarSiembrasDto,
+  ImportarCosechasDto,
+  ImportarAplicacionesDto,
 } from './dto/siembras.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DemoGuard } from '../auth/demo.guard';
@@ -30,6 +33,13 @@ interface AuthRequest {
 @Controller('siembras')
 export class SiembrasController {
   constructor(private siembrasService: SiembrasService) {}
+
+  @Get()
+  @Post('importar')
+  @Auditar('importar_siembras', 'Siembra')
+  importar(@Body() dto: ImportarSiembrasDto, @Request() req: AuthRequest) {
+    return this.siembrasService.importar(dto, req.user.id, req.organizacionId);
+  }
 
   @Get()
   findAll(@Request() req: AuthRequest) {
@@ -85,6 +95,12 @@ export class SiembrasController {
     );
   }
 
+  @Post('cosechas/importar')
+  @Auditar('importar_cosechas', 'Cosecha')
+  importarCosechas(@Body() dto: ImportarCosechasDto, @Request() req: AuthRequest) {
+    return this.siembrasService.importarCosechas(dto, req.user.id, req.organizacionId);
+  }
+
   @Post(':id/aplicaciones')
   @Auditar('registrar_aplicacion_insumo', 'AplicacionInsumo')
   addAplicacion(
@@ -98,5 +114,11 @@ export class SiembrasController {
       req.user.id,
       req.organizacionId,
     );
+  }
+
+  @Post('aplicaciones/importar')
+  @Auditar('importar_aplicaciones_insumo', 'AplicacionInsumo')
+  importarAplicaciones(@Body() dto: ImportarAplicacionesDto, @Request() req: AuthRequest) {
+    return this.siembrasService.importarAplicaciones(dto, req.user.id, req.organizacionId);
   }
 }

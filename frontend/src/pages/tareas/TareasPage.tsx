@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tareasApi } from '../../api/tareas.api';
+import ProductionImportButton from '../../components/ui/ProductionImportButton';
 import { camposApi } from '../../api/campos.api';
 import { ActividadesOwner } from './components/ActividadesOwner/ActividadesOwner';
 import { ActividadesAsignadas } from './components/ActividadesAsignadas';
@@ -234,10 +235,14 @@ export default function TareasPage() {
               <h1 className="text-2xl font-bold text-gray-900">Tareas rurales</h1>
               <p className="text-gray-500 mt-1 text-sm">Planificación y seguimiento de actividades</p>
             </div>
-            <button onClick={openCreate}
+            <div className="flex flex-wrap gap-2"><ProductionImportButton mode="tareas" choices={campos} onImport={async rows => {
+              const result = await tareasApi.importar(rows as unknown as CreateTareaDto[]);
+              await queryClient.invalidateQueries({ queryKey: ['tareas'] });
+              return result;
+            }} /><button onClick={openCreate}
               className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
               <Plus size={16} />Nueva tarea
-            </button>
+            </button></div>
           </div>
 
           {/* Mini stats */}

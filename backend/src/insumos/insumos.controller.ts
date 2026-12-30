@@ -11,7 +11,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { InsumosService } from './insumos.service';
-import { CreateInsumoDto, UpdateInsumoDto } from './dto/insumos.dto';
+import { CreateInsumoDto, ImportarInsumosDto, UpdateInsumoDto } from './dto/insumos.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DemoGuard } from '../auth/demo.guard';
 import { OrganizationGuard } from '../organizations/organization.guard';
@@ -34,6 +34,11 @@ export class InsumosController {
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number, @Request() req: AuthRequest) {
     return this.insumosService.findOne(id, req.user.id, req.organizacionId);
+  }
+
+  @Post('importar')
+  importar(@Body() dto: ImportarInsumosDto, @Request() req: AuthRequest) {
+    return this.insumosService.importar(dto, req.user.id, req.organizacionId);
   }
 
   @Post()

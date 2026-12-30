@@ -193,6 +193,14 @@ export class PlanService {
     }
   }
 
+  async checkAnimalesBatchLimit(organizacionId: number, nuevosAnimales: number) {
+    if (await this.isOrgPro(organizacionId)) return;
+    const count = await this.prisma.animal.count({ where: { organizacionId } });
+    if (count + nuevosAnimales > LIMITES_FREE.animales) {
+      throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.animales} animales. Actualmente tenés ${count}.`);
+    }
+  }
+
   async checkSiembrasLimit(organizacionId: number) {
     if (await this.isOrgPro(organizacionId)) return;
     const count = await this.prisma.siembra.count({
@@ -202,6 +210,14 @@ export class PlanService {
       throw new ForbiddenException(
         `Plan Free: máximo ${LIMITES_FREE.siembras} siembras. Actualizá a Pro para agregar más.`,
       );
+    }
+  }
+
+  async checkSiembrasBatchLimit(organizacionId: number, nuevasSiembras: number) {
+    if (await this.isOrgPro(organizacionId)) return;
+    const count = await this.prisma.siembra.count({ where: { lote: { campo: { organizacionId } } } });
+    if (count + nuevasSiembras > LIMITES_FREE.siembras) {
+      throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.siembras} siembras. Actualmente tenés ${count}.`);
     }
   }
 
@@ -215,6 +231,14 @@ export class PlanService {
     }
   }
 
+  async checkMaquinariasBatchLimit(organizacionId: number, nuevas: number) {
+    if (await this.isOrgPro(organizacionId)) return;
+    const count = await this.prisma.maquinaria.count({ where: { organizacionId } });
+    if (count + nuevas > LIMITES_FREE.maquinarias) {
+      throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.maquinarias} maquinarias. Actualmente tenés ${count}.`);
+    }
+  }
+
   async checkGalponesAvicolasLimit(organizacionId: number) {
     if (await this.isOrgPro(organizacionId)) return;
     const count = await this.prisma.galponAvicola.count({ where: { organizacionId } });
@@ -223,6 +247,12 @@ export class PlanService {
         `Plan Free: máximo ${LIMITES_FREE.galponesAvicolas} galpón avícola. Actualizá a Pro para agregar más.`,
       );
     }
+  }
+
+  async checkGalponesAvicolasBatchLimit(organizacionId: number, nuevos: number) {
+    if (await this.isOrgPro(organizacionId)) return;
+    const count = await this.prisma.galponAvicola.count({ where: { organizacionId } });
+    if (count + nuevos > LIMITES_FREE.galponesAvicolas) throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.galponesAvicolas} galpón.`);
   }
 
   async checkRegistrosAvicolasLimit(organizacionId: number) {
@@ -235,6 +265,12 @@ export class PlanService {
     }
   }
 
+  async checkRegistrosAvicolasBatchLimit(organizacionId: number, nuevos: number) {
+    if (await this.isOrgPro(organizacionId)) return;
+    const count = await this.prisma.registroAvicolaDiario.count({ where: { organizacionId } });
+    if (count + nuevos > LIMITES_FREE.registrosAvicolas) throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.registrosAvicolas} registros avícolas.`);
+  }
+
   async checkRegistrosOrdeneLimit(organizacionId: number) {
     if (await this.isOrgPro(organizacionId)) return;
     const count = await this.prisma.registroOrdene.count({ where: { organizacionId } });
@@ -243,6 +279,12 @@ export class PlanService {
         `Plan Free: máximo ${LIMITES_FREE.registrosOrdene} registros de ordeñe. Actualizá a Pro para seguir cargando información.`,
       );
     }
+  }
+
+  async checkRegistrosOrdeneBatchLimit(organizacionId: number, nuevosRegistros: number) {
+    if (await this.isOrgPro(organizacionId)) return;
+    const count = await this.prisma.registroOrdene.count({ where: { organizacionId } });
+    if (count + nuevosRegistros > LIMITES_FREE.registrosOrdene) throw new ForbiddenException(`Plan Free: la importación supera el máximo de ${LIMITES_FREE.registrosOrdene} registros de ordeñe.`);
   }
 
   async checkCultivosFrutihorticolasLimit(organizacionId: number) {

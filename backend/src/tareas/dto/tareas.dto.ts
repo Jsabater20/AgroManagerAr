@@ -1,5 +1,6 @@
 ﻿import {
   IsDateString,
+  ArrayMaxSize, ArrayMinSize, IsArray, ValidateNested,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -114,5 +115,11 @@ export class UpdateTareaDto {
 export class UpdateTareaEstadoDto {
   @IsEnum(EstadoTarea)
   estado!: EstadoTarea;
+}
+
+export class ImportarTareasDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500)
+  @ValidateNested({ each: true }) @Type(() => CreateTareaDto)
+  tareas!: CreateTareaDto[];
 }
 

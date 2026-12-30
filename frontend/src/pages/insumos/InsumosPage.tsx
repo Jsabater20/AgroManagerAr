@@ -3,13 +3,14 @@ import { matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { FlaskConical, Plus, Loader2, Trash2, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { FlaskConical, Plus, Loader2, Trash2, ChevronLeft, ChevronRight, X, FileSpreadsheet } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 import toast from 'react-hot-toast';
 import { insumosApi } from '../../api/insumos.api';
 import type { CreateInsumoDto, TipoInsumo } from '../../api/types';
 import { EvidenceAction } from '../../components/evidencias/EvidenceAction';
+import InsumosImportModal from './InsumosImportModal';
 
 const emptyForm: CreateInsumoDto = { nombre: '', tipo: 'FERTILIZANTE', unidad: '', descripcion: '' };
 
@@ -32,6 +33,7 @@ export default function InsumosPage() {
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [form, setForm] = useState<CreateInsumoDto>(emptyForm);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [filterTipo, setFilterTipo] = useState<TipoInsumo | ''>('');
@@ -69,19 +71,20 @@ export default function InsumosPage() {
 
   return (
     <div>
+      {showImport && <InsumosImportModal existing={insumos ?? []} onClose={() => setShowImport(false)} />}
       {/* Header */}
       <div className="mobile-page-heading flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Insumos</h1>
           <p className="text-gray-500 mt-1 text-sm">Semillas, agroquímicos y fertilizantes</p>
         </div>
-        <button
+        <div className="flex gap-2"><button onClick={() => setShowImport(true)} className="flex items-center gap-2 border border-emerald-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300"><FileSpreadsheet size={16} />Importar planilla</button><button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
         >
           <Plus size={16} />
           Nuevo insumo
-        </button>
+        </button></div>
       </div>
 
 <RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar insumos" placeholder="Nombre, número, tipo, unidad o descripción" count={filtered.length} total={(insumos ?? []).length} />

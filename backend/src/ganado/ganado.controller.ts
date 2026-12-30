@@ -20,6 +20,7 @@ import {
   CreateLoteGanaderoDto,
   CreateRegistroLoteGanaderoDto,
   CerrarLoteGanaderoDto,
+  ImportarAnimalesDto,
 } from './dto/ganado.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DemoGuard } from '../auth/demo.guard';
@@ -50,6 +51,10 @@ export class GanadoController {
   @Patch('lotes/:id/cerrar')
   @Auditar('cerrar_lote_ganadero', 'LoteGanadero')
   cerrarLote(@Param('id', ParseIntPipe) id: number, @Body() dto: CerrarLoteGanaderoDto, @Request() req: AuthRequest) { return this.ganadoService.cerrarLote(id, dto, req.user.id, req.organizacionId); }
+
+  @Post('importar')
+  @Auditar('importar_animales_ganado', 'Animal')
+  importarAnimales(@Body() dto: ImportarAnimalesDto, @Request() req: AuthRequest) { return this.ganadoService.importarAnimales(dto, req.user.id, req.organizacionId); }
 
   @Get()
   findAll(@Request() req: AuthRequest) {

@@ -18,6 +18,8 @@ import {
   CreateCosechaFrutihorticolaDto,
   CreateCultivoFrutihorticolaDto,
   UpdateCultivoFrutihorticolaDto,
+  ImportarCultivosFrutihorticolasDto,
+  ImportarCosechasFrutihorticolasDto,
 } from './dto/frutihorticultura.dto';
 
 interface AuthRequest {
@@ -45,6 +47,14 @@ export class FrutihorticulturaController {
   create(@Body() dto: CreateCultivoFrutihorticolaDto, @Request() req: AuthRequest) {
     return this.service.create(dto, req.user.id, req.organizacionId);
   }
+
+  @Post('importar')
+  @Auditar('importar_cultivos_frutihorticolas', 'CultivoFrutihorticola')
+  importar(@Body() dto: ImportarCultivosFrutihorticolasDto, @Request() req: AuthRequest) { return this.service.importarCultivos(dto, req.user.id, req.organizacionId); }
+
+  @Post('cosechas/importar')
+  @Auditar('importar_cosechas_frutihorticolas', 'CosechaFrutihorticola')
+  importarCosechas(@Body() dto: ImportarCosechasFrutihorticolasDto, @Request() req: AuthRequest) { return this.service.importarCosechas(dto, req.user.id, req.organizacionId); }
 
   @Patch(':id')
   @Auditar('actualizar_cultivo_frutihorticola', 'CultivoFrutihorticola')

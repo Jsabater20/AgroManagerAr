@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize, IsArray, ValidateNested,
   IsDateString,
   IsEnum,
   IsInt,
@@ -139,3 +140,7 @@ export class CreateCosechaFrutihorticolaDto {
   @IsString()
   observaciones?: string;
 }
+
+export class ImportarCultivosFrutihorticolasDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CreateCultivoFrutihorticolaDto) cultivos!: CreateCultivoFrutihorticolaDto[]; }
+export class CosechaFrutihorticolaImportadaDto extends CreateCosechaFrutihorticolaDto { @IsInt() @Min(1) cultivoId!: number; }
+export class ImportarCosechasFrutihorticolasDto { @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => CosechaFrutihorticolaImportadaDto) cosechas!: CosechaFrutihorticolaImportadaDto[]; }

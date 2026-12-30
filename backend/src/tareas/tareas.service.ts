@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { EstadoTarea, RepetirTarea } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
+import { ImportarTareasDto } from './dto/tareas.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { MemberAccessService } from '../organizations/member-access.service';
 import { CreateTareaDto, UpdateTareaDto, UpdateTareaEstadoDto } from './dto/tareas.dto';
@@ -10,6 +12,37 @@ export class TareasService {
     private prisma: PrismaService,
     private memberAccessService: MemberAccessService,
   ) {}
+
+  async importar(dto: ImportarTareasDto, usuarioId: number, organizacionId: number) {
+    const acceso = await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Tareas');
+    if (!dto.tareas.length || dto.tareas.length > 500) throw new BadRequestException('Importá entre 1 y 500 tareas.');
+    const key = (row: { titulo: string; fechaProgramada: string | Date; campoId?: number | null }) =>
+      [row.titulo.trim().toLowerCase(), new Date(row.fechaProgramada).toISOString().slice(0,10), row.campoId ?? ''].join('|');
+    const keys = dto.tareas.map(key);
+    if (new Set(keys).size !== keys.length) throw new BadRequestException('La planilla repite tareas con el mismo título, campo y fecha.');
+    for (const row of dto.tareas) {
+      if (!row.titulo.trim()) throw new BadRequestException('Hay títulos vacíos.');
+      if (row.fechaLimite && new Date(row.fechaLimite) < new Date(row.fechaProgramada)) throw new BadRequestException('La fecha límite no puede ser anterior a la programada.');
+      if (!acceso.esOwner && !row.campoId) throw new ForbiddenException('Elegí un campo asignado.');
+      if (row.campoId) {
+        const campo = await this.prisma.campo.findFirst({ where: { id: row.campoId, organizacionId }, select: { id: true } });
+        if (!campo) throw new BadRequestException('El campo no pertenece a esta organización.');
+        if (!acceso.esOwner) {
+          if (!acceso.usuarioOrganizacionId) throw new ForbiddenException();
+          const assignment = await this.prisma.asignacionCampo.findFirst({ where: { campoId: row.campoId, usuarioOrganizacionId: acceso.usuarioOrganizacionId, activo: true }, select: { id: true } });
+          if (!assignment) throw new ForbiddenException('No tenés acceso al campo.');
+        }
+      }
+    }
+    const existing = await this.prisma.tareaRural.findMany({ where: { organizacionId }, select: { titulo: true, fechaProgramada: true, campoId: true } });
+    const known = new Set(existing.map(key));
+    if (keys.some(item => known.has(item))) throw new BadRequestException('Ya existe una de las tareas. Revisá título, campo y fecha.');
+    const result = await this.prisma.tareaRural.createMany({ data: dto.tareas.map(row => ({
+      ...row, titulo: row.titulo.trim(), usuarioId, organizacionId,
+      fechaProgramada: new Date(row.fechaProgramada), fechaLimite: row.fechaLimite ? new Date(row.fechaLimite) : undefined,
+    })) });
+    return { importados: result.count };
+  }
 
   async findAll(usuarioId: number, organizacionId: number) {
     await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Tareas');

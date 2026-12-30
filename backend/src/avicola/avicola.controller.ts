@@ -4,7 +4,7 @@ import { DemoGuard } from '../auth/demo.guard';
 import { OrganizationGuard } from '../organizations/organization.guard';
 import { Auditar } from '../audit/decorators/audit.decorator';
 import { AvicolaService } from './avicola.service';
-import { CreateGalponAvicolaDto, CreateRegistroAvicolaDto } from './dto/avicola.dto';
+import { CreateGalponAvicolaDto, CreateRegistroAvicolaDto, ImportarGalponesAvicolasDto, ImportarRegistrosAvicolasDto } from './dto/avicola.dto';
 
 interface AuthRequest { user: { id: number }; organizacionId: number; }
 
@@ -19,6 +19,10 @@ export class AvicolaController {
   @Get('resumen')
   resumen(@Request() req: AuthRequest) { return this.service.resumen(req.user.id, req.organizacionId); }
 
+  @Post('galpones/importar')
+  @Auditar('importar_galpones_avicolas', 'GalponAvicola')
+  importarGalpones(@Body() dto: ImportarGalponesAvicolasDto, @Request() req: AuthRequest) { return this.service.importarGalpones(dto, req.user.id, req.organizacionId); }
+
   @Post('galpones')
   @Auditar('crear_galpon_avicola', 'GalponAvicola')
   createGalpon(@Body() dto: CreateGalponAvicolaDto, @Request() req: AuthRequest) { return this.service.createGalpon(dto, req.user.id, req.organizacionId); }
@@ -26,6 +30,10 @@ export class AvicolaController {
   @Post('galpones/:id/registros')
   @Auditar('registrar_control_avicola', 'RegistroAvicolaDiario')
   createRegistro(@Param('id', ParseIntPipe) id: number, @Body() dto: CreateRegistroAvicolaDto, @Request() req: AuthRequest) { return this.service.createRegistro(id, dto, req.user.id, req.organizacionId); }
+
+  @Post('registros/importar')
+  @Auditar('importar_registros_avicolas', 'RegistroAvicolaDiario')
+  importarRegistros(@Body() dto: ImportarRegistrosAvicolasDto, @Request() req: AuthRequest) { return this.service.importarRegistros(dto, req.user.id, req.organizacionId); }
 
   @Delete('registros/:id')
   @Auditar('eliminar_control_avicola', 'RegistroAvicolaDiario')

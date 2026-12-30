@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { finanzasApi } from '../../api/finanzas.api';
 import { camposApi } from '../../api/campos.api';
 import type { CreateMovimientoDto, CategoriaMovimiento, TipoMovimiento } from '../../api/types';
+import FinanzasImportModal from './FinanzasImportModal';
 
 const CATEGORIA_LABEL: Record<CategoriaMovimiento, string> = {
   COSECHA: 'Cosecha', VENTA_ANIMAL: 'Venta animal', INSUMO: 'Insumo',
@@ -35,6 +36,7 @@ export default function FinanzasPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const [tipoFiltro, setTipoFiltro] = useState<'' | TipoMovimiento>('');
   const [modal, setModal] = useState(false);
+  const [importModal, setImportModal] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [form, setForm] = useState<CreateMovimientoDto>(EMPTY);
 
@@ -91,9 +93,12 @@ export default function FinanzasPage() {
           <h1 className="text-2xl font-bold text-gray-900">Finanzas</h1>
           <p className="text-gray-500 text-sm mt-1">Ingresos, egresos y saldo del establecimiento</p>
         </div>
-        <button onClick={openCreate} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm">
-          <Plus size={16} /> Registrar movimiento
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setImportModal(true)} className="rounded-xl border border-green-700 px-4 py-2.5 text-sm font-medium text-green-700 hover:bg-green-50">Importar planilla</button>
+          <button onClick={openCreate} className="flex items-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-medium text-white transition-colors shadow-sm hover:bg-green-800">
+            <Plus size={16} /> Registrar movimiento
+          </button>
+        </div>
       </div>
 
       {/* Resumen */}
@@ -200,6 +205,7 @@ export default function FinanzasPage() {
       </div>
 
       {/* Modal */}
+      {importModal && <FinanzasImportModal onClose={() => setImportModal(false)} />}
       {modal && (
         <div aria-label="Formulario de AgroManager" aria-modal="true" role="dialog" className="mobile-dialog-backdrop fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
           <div className="mobile-dialog-panel bg-white rounded-2xl w-full max-w-md shadow-2xl">

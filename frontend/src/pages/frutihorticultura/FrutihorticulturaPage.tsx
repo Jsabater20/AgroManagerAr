@@ -15,6 +15,7 @@ import {
   type SistemaFrutihorticola,
 } from '../../api/frutihorticultura.api';
 import { getErrorMessage } from '../../lib/errorMessage';
+import ProductionImportButton from '../../components/ui/ProductionImportButton';
 
 const SISTEMAS: Array<{ value: SistemaFrutihorticola; label: string }> = [
   { value: 'CAMPO_ABIERTO', label: 'Campo abierto' },
@@ -112,9 +113,9 @@ export default function FrutihorticulturaPage() {
           <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Frutihorticultura</h1>
           <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Registrá huertas, invernaderos y montes frutales. SeguÍ cada cultivo y separá la cosecha por primera, segunda y descarte.</p>
         </div>
-        <button type="button" onClick={() => setCrearAbierto(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
+        <div className="flex flex-wrap gap-2"><ProductionImportButton mode="cultivos" choices={camposQuery.data ?? []} onImport={rows => frutihorticulturaApi.importarCultivos(rows as unknown as CreateCultivoFrutihorticolaDto[]).then(result => { void refresh(); return result; })} /><ProductionImportButton mode="cosechas-fruti" choices={(cultivosQuery.data ?? []).map(item => ({ id: item.id, nombre: item.nombre + ' — ' + item.campo.nombre }))} onImport={rows => frutihorticulturaApi.importarCosechas(rows as unknown as Array<CreateCosechaFrutihorticolaDto & { cultivoId: number }>).then(result => { void refresh(); return result; })} /><button type="button" onClick={() => setCrearAbierto(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800">
           <Plus size={16} /> Nuevo cultivo
-        </button>
+        </button></div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-3">

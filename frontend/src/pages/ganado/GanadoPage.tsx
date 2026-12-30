@@ -18,6 +18,7 @@ import type {
   CreateRegistroLoteGanaderoDto, CerrarLoteGanaderoDto,
 } from '../../api/types';
 import { EvidenceAction } from '../../components/evidencias/EvidenceAction';
+import GanadoImportModal from './GanadoImportModal';
 
 const PAGE_SIZE = 10;
 const MOSTRAR_UI_AVANZADA_LOTE = false;
@@ -88,7 +89,7 @@ const SISTEMA_LOTE_CONFIG: Record<SistemaLoteGanadero, { label: string; descript
 
 const emptyAnimal: CreateAnimalDto = {
   nombre: '', especie: 'BOVINO', sexo: 'HEMBRA', categoria: 'VACA',
-  peso: undefined, fechaNacimiento: undefined, observaciones: '',
+  caravana: '', peso: undefined, fechaNacimiento: undefined, observaciones: '',
 };
 
 const emptyPrenez: CreatePrenezDto = { fechaInicio: '', fechaEstimadaParto: '', observaciones: '' };
@@ -161,6 +162,7 @@ export default function GanadoPage() {
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
   const [showModal, setShowModal]           = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [form, setForm]                     = useState<CreateAnimalDto>(emptyAnimal);
   const [prenezTarget, setPrenezTarget]     = useState<Animal | null>(null);
   const [prenezForm, setPrenezForm]         = useState<CreatePrenezDto>(emptyPrenez);
@@ -337,6 +339,7 @@ export default function GanadoPage() {
 
   return (
     <div>
+      {showImportModal && <GanadoImportModal onClose={() => setShowImportModal(false)} animales={animales ?? []} lotes={lotesGanaderos} />}
       {/* Header */}
       <div className="mobile-page-heading flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
@@ -344,6 +347,10 @@ export default function GanadoPage() {
           <p className="text-gray-500 mt-1 text-sm">Registro de animales y seguimiento de preñez</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button onClick={() => setShowImportModal(true)}
+            className="flex items-center gap-2 border border-emerald-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-500/10">
+            <ClipboardPlus size={16} />Importar planilla
+          </button>
           <button onClick={() => setShowLoteModal(true)}
             className="flex items-center gap-2 border border-green-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-green-800 transition-colors hover:bg-green-50 dark:bg-slate-900 dark:text-green-300 dark:hover:bg-green-500/10">
             <Plus size={16} />Nuevo rodeo o lote
@@ -541,6 +548,7 @@ export default function GanadoPage() {
                     <tr key={a.id} className="hover:bg-gray-50 transition-colors">
                       <td data-label="Nombre" className="px-5 py-3.5 font-medium text-gray-900">
                         {a.nombre}<span className="ml-2 text-xs font-normal text-gray-500">#{a.id}</span>
+                        {a.caravana && <p className="mt-0.5 text-xs font-normal text-gray-500">Caravana: {a.caravana}</p>}
                         {a.loteGanadero && <p className="mt-0.5 text-xs font-normal text-amber-700">{a.loteGanadero.nombre}</p>}
                       </td>
                       <td data-label="Especie" className="px-5 py-3.5">
@@ -717,6 +725,10 @@ export default function GanadoPage() {
             <Field label="Nombre *">
               <input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                 className="input" placeholder="Ej: Pancha, Lote 14..." />
+            </Field>
+            <Field label="Caravana">
+              <input value={form.caravana ?? ''} onChange={(e) => setForm({ ...form, caravana: e.target.value })}
+                className="input" placeholder="Número o código de identificación (opcional)" />
             </Field>
             <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Especie *">

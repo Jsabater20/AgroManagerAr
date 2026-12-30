@@ -2,6 +2,8 @@ import { api } from './client';
 import type { TareaRural, CreateTareaDto, EstadoTarea, ResultadoEstadoTarea } from './types';
 
 export const tareasApi = {
+  importar: (tareas: CreateTareaDto[]): Promise<{ importados: number }> =>
+    api.post('/tareas/importar', { tareas }).then(response => response.data),
   getAll: (): Promise<TareaRural[]> =>
     api.get('/tareas').then((r) => r.data),
 

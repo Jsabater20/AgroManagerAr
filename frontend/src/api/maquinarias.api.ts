@@ -9,6 +9,10 @@ import type {
 } from './types';
 
 export const maquinariasApi = {
+  importarMantenimientos: (id: number, mantenimientos: CreateMantenimientoDto[]): Promise<{ importados: number }> =>
+    api.post('/maquinarias/' + id + '/mantenimientos/importar', { mantenimientos }).then(response => response.data),
+  importarGastos: (id: number, gastos: CreateGastoDto[]): Promise<{ importados: number }> =>
+    api.post('/maquinarias/' + id + '/gastos/importar', { gastos }).then(response => response.data),
   getAll: async (): Promise<Maquinaria[]> => {
     const { data } = await api.get<Maquinaria[]>('/maquinarias');
     return data;
@@ -19,6 +23,9 @@ export const maquinariasApi = {
 
   create: (dto: CreateMaquinariaDto): Promise<Maquinaria> =>
     api.post('/maquinarias', dto).then((r) => r.data),
+
+  importar: (maquinarias: CreateMaquinariaDto[]): Promise<{ importados: number }> =>
+    api.post('/maquinarias/importar', { maquinarias }).then((r) => r.data),
 
   update: (id: number, dto: Partial<CreateMaquinariaDto>): Promise<Maquinaria> =>
     api.patch(`/maquinarias/${id}`, dto).then((r) => r.data),
