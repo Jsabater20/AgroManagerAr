@@ -68,6 +68,7 @@ export const searchFields = {
   animales: [
     'id',
     'nombre',
+    'caravana',
     'especie',
     'sexo',
     'categoria',
@@ -163,6 +164,7 @@ export const searchFields = {
     'turno',
     'animal.id',
     'animal.nombre',
+    'animal.caravana',
     'observaciones',
     'usuario.nombre',
     'usuario.apellido',

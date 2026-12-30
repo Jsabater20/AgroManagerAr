@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecursoResponse } from './dto/recurso-response.dto';
+import { animalLabel } from '../ganado/animal-identity';
 
 @Injectable()
 export class RecursosService {
@@ -124,13 +125,14 @@ export class RecursosService {
             id: true,
             nombre: true,
             especie: true,
+            caravana: true,
             categoria: true,
           },
           orderBy: { nombre: 'asc' },
         });
         return animales.map((a) => ({
           id: a.id,
-          nombre: a.nombre,
+          nombre: animalLabel(a),
           descripcion: `${a.especie} - ${a.categoria}`,
         }));
       }

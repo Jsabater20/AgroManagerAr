@@ -496,7 +496,7 @@ model AplicacionInsumo {
 model Animal {
   id              Int              @id @default(autoincrement())
   usuarioId       Int
-  nombre          String
+  nombre          String?
   caravana        String?
   especie         Especie
   sexo            Sexo

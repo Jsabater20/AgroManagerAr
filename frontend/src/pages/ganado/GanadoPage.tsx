@@ -1,5 +1,6 @@
 import RecordSearch from '../../components/ui/RecordSearch';
 import { filterRecords, matchesRecord, searchFields } from '../../lib/recordSearch';
+import { animalLabel, hasAnimalIdentity } from '../../lib/animalIdentity';
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -19,6 +20,7 @@ import type {
 } from '../../api/types';
 import { EvidenceAction } from '../../components/evidencias/EvidenceAction';
 import GanadoImportModal from './GanadoImportModal';
+import { getErrorMessage } from '../../lib/errorMessage';
 
 const PAGE_SIZE = 10;
 const MOSTRAR_UI_AVANZADA_LOTE = false;
@@ -162,6 +164,8 @@ export default function GanadoPage() {
   const organizacionId = Number(orgId);
   const queryClient = useQueryClient();
   const [showModal, setShowModal]           = useState(false);
+  const [identityTarget, setIdentityTarget] = useState<Animal | null>(null);
+  const [identityForm, setIdentityForm] = useState({ nombre: '', caravana: '' });
   const [showImportModal, setShowImportModal] = useState(false);
   const [form, setForm]                     = useState<CreateAnimalDto>(emptyAnimal);
   const [prenezTarget, setPrenezTarget]     = useState<Animal | null>(null);
@@ -231,7 +235,17 @@ export default function GanadoPage() {
       toast.success('Animal registrado');
       setShowModal(false); setForm(emptyAnimal);
     },
-    onError: () => toast.error('Error al registrar el animal'),
+    onError: error => toast.error(getErrorMessage(error, 'Error al registrar el animal')),
+  });
+
+  const identityMutation = useMutation({
+    mutationFn: ({ id, ...identity }: { id: number; nombre: string; caravana: string }) => ganadoApi.update(id, identity),
+    onSuccess: async () => {
+      await Promise.all(['ganado', 'tambo', 'recursos'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+      setIdentityTarget(null);
+      toast.success('Identificación actualizada. Se conserva el historial del animal.');
+    },
+    onError: error => toast.error(getErrorMessage(error, 'No se pudo actualizar la identificación.')),
   });
 
   const deleteMutation = useMutation({
@@ -546,9 +560,9 @@ export default function GanadoPage() {
                   const canPrenez    = a.sexo === 'HEMBRA';
                   return (
                     <tr key={a.id} className="hover:bg-gray-50 transition-colors">
-                      <td data-label="Nombre" className="px-5 py-3.5 font-medium text-gray-900">
-                        {a.nombre}<span className="ml-2 text-xs font-normal text-gray-500">#{a.id}</span>
-                        {a.caravana && <p className="mt-0.5 text-xs font-normal text-gray-500">Caravana: {a.caravana}</p>}
+                      <td data-label="Identificaci?n" className="px-5 py-3.5 font-medium text-gray-900">
+                        {animalLabel(a)}<span className="ml-2 text-xs font-normal text-gray-500">#{a.id}</span>
+                        {!a.caravana && <p className="mt-0.5 text-xs font-normal text-gray-500">Sin caravana ? nombre provisorio</p>}
                         {a.loteGanadero && <p className="mt-0.5 text-xs font-normal text-amber-700">{a.loteGanadero.nombre}</p>}
                       </td>
                       <td data-label="Especie" className="px-5 py-3.5">
@@ -577,7 +591,8 @@ export default function GanadoPage() {
                       </td>
                       <td data-label="Acciones" className="px-5 py-3.5">
                         <div className="flex items-center gap-2 justify-end">
-                          <EvidenceAction organizacionId={organizacionId} origen="GANADERIA" tipoRecurso="ANIMAL" recursoId={a.id} titulo={`Evidencia de ${a.nombre}`} compacto />
+                          <EvidenceAction organizacionId={organizacionId} origen="GANADERIA" tipoRecurso="ANIMAL" recursoId={a.id} titulo={`Evidencia de ${animalLabel(a)}`} compacto />
+                          <button type="button" disabled={identityMutation.isPending} onClick={() => { setIdentityForm({ nombre: a.nombre ?? '', caravana: a.caravana ?? '' }); setIdentityTarget(a); }} className="rounded-lg border border-sky-300 px-3 py-1.5 text-xs font-semibold text-sky-900 dark:border-sky-700 dark:text-sky-200">Editar identificación</button>
                           {canPrenez && (
                             <button
                               onClick={() => { setPrenezForm({ ...emptyPrenez, fechaInicio: today() }); setPrenezTarget(a); }}
@@ -593,7 +608,7 @@ export default function GanadoPage() {
                             <Scale size={13} />Pesos
                           </button>
                           <button aria-label="Eliminar registro"
-                            onClick={() => { if (window.confirm(`¿Eliminar "${a.nombre}"?`)) deleteMutation.mutate(a.id); }}
+                            onClick={() => { if (window.confirm(`¿Eliminar "${animalLabel(a)}"?`)) deleteMutation.mutate(a.id); }}
                             className="mobile-row-action p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                           >
                             <Trash2 size={15} />
@@ -719,16 +734,25 @@ export default function GanadoPage() {
       )}
 
       {/* Modal: Nuevo Animal */}
+      {identityTarget && <Modal title={`Identificación — ${animalLabel(identityTarget)}`} onClose={() => { if (!identityMutation.isPending) setIdentityTarget(null); }}>
+        <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!hasAnimalIdentity(identityForm)) { toast.error('Conservá un nombre o una caravana.'); return; } identityMutation.mutate({ id: identityTarget.id, ...identityForm }); }}>
+          <p className="text-sm text-slate-700 dark:text-slate-300">Podés agregar la caravana cuando la tenga. Se mantienen el mismo animal, sus pesajes, preñeces y registros vinculados. No podés dejar ambos datos vacíos.</p>
+          <Field label="Nombre (opcional si tiene caravana)"><input className="input" required={!identityForm.caravana.trim()} value={identityForm.nombre} onChange={event => setIdentityForm(current => ({ ...current, nombre: event.target.value }))}/></Field>
+          <Field label="Caravana (opcional si tiene nombre)"><input className="input" required={!identityForm.nombre.trim()} value={identityForm.caravana} onChange={event => setIdentityForm(current => ({ ...current, caravana: event.target.value }))}/></Field>
+          <ModalActions onCancel={() => { if (!identityMutation.isPending) setIdentityTarget(null); }} loading={identityMutation.isPending} label="Guardar identificación"/>
+        </form>
+      </Modal>}
       {showModal && (
         <Modal title="Nuevo animal" onClose={() => { setShowModal(false); setForm(emptyAnimal); }}>
-          <form onSubmit={(e) => { e.preventDefault(); createMutation.mutate(form); }} className="space-y-4">
-            <Field label="Nombre *">
-              <input required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                className="input" placeholder="Ej: Pancha, Lote 14..." />
+          <form onSubmit={(e) => { e.preventDefault(); if(!hasAnimalIdentity(form)){toast.error('Ingresá un nombre provisorio o una caravana.');return;}createMutation.mutate(form); }} className="space-y-4">
+            <p className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">Completá al menos uno: nombre o caravana. Si el animal es nuevo y todavía no tiene caravana, usá un nombre provisorio; después podés agregar la caravana.</p>
+            <Field label="Nombre (opcional si tiene caravana)">
+              <input required={!form.caravana?.trim()} value={form.nombre ?? ''} onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                className="input" placeholder="Ej: Ternero nuevo 1" />
             </Field>
-            <Field label="Caravana">
-              <input value={form.caravana ?? ''} onChange={(e) => setForm({ ...form, caravana: e.target.value })}
-                className="input" placeholder="Número o código de identificación (opcional)" />
+            <Field label="Caravana (opcional si tiene nombre)">
+              <input required={!form.nombre?.trim()} value={form.caravana ?? ''} onChange={(e) => setForm({ ...form, caravana: e.target.value })}
+                className="input" placeholder="Número o código, conservando ceros iniciales" />
             </Field>
             <div className="mobile-form-grid grid grid-cols-2 gap-3">
               <Field label="Especie *">
@@ -790,7 +814,7 @@ export default function GanadoPage() {
 
       {/* Modal: Historial de pesos */}
       {pesosTarget && (
-        <Modal title={`Historial de pesos — ${pesosTarget.nombre}`} onClose={() => setPesosTarget(null)}>
+        <Modal title={`Historial de pesos — ${animalLabel(pesosTarget)}`} onClose={() => setPesosTarget(null)}>
           {/* Tabla historial */}
           {pesosLoading ? (
             <div className="flex justify-center py-6"><Loader2 size={24} className="animate-spin text-green-600" /></div>
@@ -876,7 +900,7 @@ export default function GanadoPage() {
 
       {/* Modal: Preñez */}
       {prenezTarget && (
-        <Modal title={`Preñez — ${prenezTarget.nombre}`} onClose={() => setPrenezTarget(null)}>
+        <Modal title={`Preñez — ${animalLabel(prenezTarget)}`} onClose={() => setPrenezTarget(null)}>
           <p className="text-sm text-gray-500 mb-4">
             {ESPECIE_LABELS[prenezTarget.especie]} · {CATEGORIA_LABELS[prenezTarget.categoria]}
             {' · '}Gestación: <strong>{GESTATION_DAYS[prenezTarget.especie]} días</strong>

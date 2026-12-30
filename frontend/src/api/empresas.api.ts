@@ -203,7 +203,8 @@ export interface MaquinariaConsolidadaEmpresa {
 
 export interface AnimalConsolidadoEmpresa {
   id: number;
-  nombre: string;
+  nombre: string | null;
+  caravana?: string | null;
   especie: string;
   sexo: string;
   categoria: string;

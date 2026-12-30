@@ -11,7 +11,7 @@ export interface ImportGuide {
   ownerOnly?: boolean;
 }
 export const importGuides: ImportGuide[] = [
-  { id: 'animales', title: 'Animales', module: 'Ganadería', section: 'ganado', action: 'Importar planilla', prerequisites: [], note: 'La caravana identifica al animal. Revisá su especie y categoría. Podés vincular un lote ganadero existente o dejarlo sin asignar; no se inventan lotes.', example: { nombre: 'Ejemplo ternera', caravana: 'DEMO-001', especie: 'BOVINO', sexo: 'HEMBRA', categoria: 'TERNERA', peso: 180 }, optional: ['fechaNacimiento','observaciones'] },
+  { id: 'animales', title: 'Animales', module: 'Ganadería', section: 'ganado', action: 'Importar planilla', prerequisites: [], note: 'La caravana identifica al animal. Revisá su especie y categoría. Podés vincular un lote ganadero existente o dejarlo sin asignar; no se inventan lotes.', example: { nombre: 'Ejemplo ternera', caravana: 'DEMO-001', especie: 'BOVINO', sexo: 'HEMBRA', categoria: 'TERNERA', peso: 180 }, optional: ['nombre','caravana','fechaNacimiento','observaciones'] },
   { id: 'insumos', title: 'Insumos', module: 'Insumos', section: 'insumos', action: 'Importar planilla', prerequisites: [], note: 'Cargá el catálogo antes de importar aplicaciones; esta importación no carga cantidades de stock. Usá las unidades admitidas por Insumos.', example: { nombre: 'Ejemplo fertilizante', tipo: 'FERTILIZANTE', unidad: 'kg' }, optional: ['descripcion'] },
   { id: 'maquinarias', title: 'Maquinarias', module: 'Maquinarias', section: 'maquinarias', action: 'Importar planilla', prerequisites: [], note: 'Importá primero los equipos; después sus gastos y mantenimientos. No repitas nombre ni patente.', example: { nombre: 'Ejemplo tractor', tipo: 'TRACTOR', marca: 'Ejemplo', modelo: 'Modelo', anio: 2020, patente: '', horasUso: 500 }, optional: ['estado','seguroVencimiento','vtvVencimiento','observaciones'] },
   { id: 'siembras', title: 'Siembras', module: 'Siembras', section: 'siembras', action: 'Importar siembras', prerequisites: [{section:'campos',label:'Campos y lotes',module:'Campos'},{section:'cultivos',label:'Tipos de cultivo',module:'Cultivos'}], note: 'Primero creá los campos, sus lotes y los tipos de cultivo. Relacioná los nombres de la planilla con los existentes.', example: { lote: 'Lote Norte', cultivo: 'Maíz', campo: 'Ejemplo campo', fecha: '2026-12-01' }, optional: ['densidad','campania','observaciones'] },
@@ -33,5 +33,5 @@ export function visibleImports(isOwner: boolean, modules: string[]) {
   return importGuides.filter(guide => isOwner || (!guide.ownerOnly && modules.includes(guide.module)));
 }
 export function templateRows(guide: ImportGuide) {
-  return [{ ...guide.example, ...Object.fromEntries(guide.optional.map(key => [key, ''])) }];
+  return [{ ...Object.fromEntries(guide.optional.map(key => [key, ''])), ...guide.example }];
 }

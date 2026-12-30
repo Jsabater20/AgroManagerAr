@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { importSource } from '../../lib/importSource';
+import { hasAnimalIdentity } from '../../lib/animalIdentity';
 import type { ImportSource } from '../../lib/importSource';
 import { importAttempt, forgetImportAttempt, isRevertedImportError } from '../../lib/importAttempt';
 import type { ImportAttempt } from '../../lib/importAttempt';
@@ -20,7 +21,7 @@ type CampoImportacion = 'nombre' | 'caravana' | 'especie' | 'sexo' | 'categoria'
 type Fila = Record<string, unknown>;
 
 const CAMPOS: { id: CampoImportacion; label: string; aliases: string[]; ambiguousAliases?: string[] }[] = [
-  { id: 'nombre', label: 'Nombre / identificación', aliases: ['nombre', 'identificacion', 'animal', 'id'], ambiguousAliases: ['identificacion','id'] },
+  { id: 'nombre', label: 'Nombre (opcional con caravana)', aliases: ['nombre', 'animal'], ambiguousAliases: ['identificacion','id'] },
   { id: 'caravana', label: 'Caravana', aliases: ['caravana', 'arete', 'chapeta', 'crotal', 'rp','identificacion'], ambiguousAliases: ['rp','identificacion'] },
   { id: 'especie', label: 'Especie', aliases: ['especie', 'tipo de animal'] },
   { id: 'sexo', label: 'Sexo', aliases: ['sexo', 'genero'] },
@@ -106,7 +107,7 @@ export default function GanadoImportModal({ onClose, animales, lotes }: { onClos
   function problemas(row: (typeof listos)[number], index: number) {
     const result: string[] = [];
     for (const [field,column] of Object.entries(mapping)) if(edits[index]?.[field]===undefined && column && prepared?.cellIssues[index]?.[column]) result.push(prepared.cellIssues[index][column]);
-    if (!row.nombre) result.push('Falta nombre/identificación');
+    if (!hasAnimalIdentity(row)) result.push('Falta nombre provisorio o caravana: completá al menos uno');
     if (!['BOVINO', 'PORCINO', 'EQUINO', 'OVINO', 'CAPRINO', 'AVIAR'].includes(enumValor(row.especie, ESPECIE_ALIASES))) result.push('Especie inválida');
     if (!['MACHO', 'HEMBRA'].includes(enumValor(row.sexo, SEXO_ALIASES))) result.push('Sexo inválido');
     const categorias = ['VACA','VAQUILLONA','TERNERA','TORO','NOVILLO','TERNERO','CERDA','VERRACO','LECHON','YEGUA','POTRANCA','PADRILLO','POTRO','OVEJA','BORREGA','CARNERO','CORDERO','CABRA','CABRIO','CABRITO','GALLINA','GALLO','POLLO','POLLA'];
@@ -127,12 +128,12 @@ export default function GanadoImportModal({ onClose, animales, lotes }: { onClos
     if(inFlight.current)return;
     let request=retryOriginal?lastRequest.current:null;
     if(!request) {
-      const possible=filasIncluidas.some(({row})=>animales.some(animal=>normalizar(animal.nombre)===normalizar(row.nombre)) || filasIncluidas.filter(item=>normalizar(item.row.nombre)===normalizar(row.nombre)).length>1);
+      const possible=filasIncluidas.some(({row})=>!row.caravana && row.nombre && (animales.some(animal=>normalizar(animal.nombre??'')===normalizar(row.nombre)) || filasIncluidas.filter(item=>normalizar(item.row.nombre)===normalizar(row.nombre)).length>1));
       if(possible&&!confirmedMatches){toast.error('Revisá y confirmá las coincidencias de nombre.');return;}
       if(!mappingReviewed || new Set(Object.values(mapping).filter(Boolean)).size!==Object.values(mapping).filter(Boolean).length){toast.error('Revisá las columnas antes de confirmar.');return;}
       if(!filasIncluidas.length||filasIncluidas.some(({row,index})=>problemas(row,index).length)){toast.error('Corregí o excluí las filas pendientes.');return;}
       const payload:CreateAnimalDto[]=filasIncluidas.map(({row,index})=>({
-        nombre:row.nombre,caravana:row.caravana||undefined,
+        nombre:row.nombre||undefined,caravana:row.caravana||undefined,
         especie:enumValor(row.especie,ESPECIE_ALIASES) as CreateAnimalDto['especie'],
         sexo:enumValor(row.sexo,SEXO_ALIASES) as CreateAnimalDto['sexo'],
         categoria:enumValor(row.categoria,{}) as CreateAnimalDto['categoria'],
@@ -194,11 +195,12 @@ export default function GanadoImportModal({ onClose, animales, lotes }: { onClos
             <select disabled={guardando} value={loteGeneral} onChange={(event) => {setLoteGeneral(event.target.value);setLotePorFila({});}} className="input mt-1 w-full"><option value="auto">Usar coincidencias por nombre</option><option value="">Dejar todos sin lote</option>{lotes.filter((lote) => lote.estado === 'ACTIVO').map((lote) => <option key={lote.id} value={lote.id}>{lote.nombre}</option>)}</select>
           </label><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">También podés elegir un lote distinto en cada fila.</p></div>
           <ImportRelationManager kind="LOTE_GANADERO" names={gruposDeLote} options={lotes.filter(lote=>lote.estado==='ACTIVO')} owner={owner} disabled={guardando||resultado!==null} valueFor={name=>{const index=listos.findIndex(row=>normalizar(row.lote)===normalizar(name));return index>=0?loteElegido(listos[index],index):undefined;}} onAssign={resolverGrupoLote} onCreated={async(record,name)=>{await queryClient.invalidateQueries({queryKey:['ganado-lotes']});if(name)resolverGrupoLote(name,String(record.id));}}/>
-          <label className="my-3 flex gap-2 text-sm"><input disabled={guardando} type="checkbox" checked={confirmedMatches} onChange={event=>setConfirmedMatches(event.target.checked)}/>Revisé nombres repetidos o similares: si los incluyo, son animales nuevos distintos. No se sobrescribirá ninguno.</label>
-          {filasIncluidas.filter(({row})=>animales.some(animal=>normalizar(animal.nombre)===normalizar(row.nombre))).map(({row,index})=><p key={index} className="text-sm text-amber-800 dark:text-amber-200">Posible coincidencia: {row.nombre}. Revisá la caravana en Ganadería antes de confirmar.</p>)}
+          <p className="my-3 text-sm">Cada fila necesita nombre o caravana, al menos uno. Si todavía no tiene caravana, usá un nombre provisorio. Las caravanas repetidas no se permiten.</p>
+          <label className="my-3 flex gap-2 text-sm"><input disabled={guardando} type="checkbox" checked={confirmedMatches} onChange={event=>setConfirmedMatches(event.target.checked)}/>Si hay animales sin caravana con nombres provisorios repetidos, revisé que son animales distintos. No se sobrescribirá ninguno.</label>
+          {filasIncluidas.filter(({row})=>!row.caravana && row.nombre && animales.some(animal=>normalizar(animal.nombre??'')===normalizar(row.nombre))).map(({row,index})=><p key={index} className="text-sm text-amber-800 dark:text-amber-200">Posible coincidencia: {row.nombre}. Revisá la caravana en Ganadería antes de confirmar.</p>)}
           <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-100">El servidor vuelve a verificar permisos, límites y caravanas antes de guardar. La operación se confirma completa o no se guarda.</p>
         </>}
-        {prepared && <ImportRowEditor rows={listos} fields={CAMPOS.filter(field=>field.id!=='lote').map(field=>({id:field.id,label:field.label,optional:['caravana','peso','fechaNacimiento','observaciones'].includes(field.id)}))} sourceRows={prepared.sourceRows} excluded={excluidas} edits={edits} disabled={guardando||resultado!==null} completed={resultado!==null} downloadDisabled={guardando}
+        {prepared && <ImportRowEditor rows={listos} fields={CAMPOS.filter(field=>field.id!=='lote').map(field=>({id:field.id,label:field.label,optional:['nombre','caravana','peso','fechaNacimiento','observaciones'].includes(field.id)}))} sourceRows={prepared.sourceRows} excluded={excluidas} edits={edits} disabled={guardando||resultado!==null} completed={resultado!==null} downloadDisabled={guardando}
           onEdits={value=>{setEdits(value);setConfirmedMatches(false);}} onExcluded={setExcluidas} issue={(row,index)=>problemas(row as (typeof listos)[number],index).join('; ')}
           extra={index=><select disabled={guardando||resultado!==null} className="input min-w-32" aria-label={'Lote fila '+prepared.sourceRows[index]} value={loteElegido(listos[index],index)??"pending"} onChange={event=>setLotePorFila(current=>({...current,[index]:event.target.value}))}><option value="pending" disabled>Relación pendiente</option><option value="">Sin lote</option>{lotes.filter(lote=>lote.estado==='ACTIVO').map(lote=><option key={lote.id} value={lote.id}>{lote.nombre}</option>)}</select>}
           exportExtras={index=>({lote:lotes.find(lote=>String(lote.id)===loteElegido(listos[index],index))?.nombre??(loteElegido(listos[index],index)===''?'':listos[index].lote)})}/>}

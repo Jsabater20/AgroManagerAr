@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { animalLabel } from '../../lib/animalIdentity';
 import { useParams } from 'react-router-dom';
 import { FileSpreadsheet, FileText, Wheat, FlaskConical, PawPrint, ClipboardList, Download } from 'lucide-react';
 import { camposApi } from '../../api/campos.api';
@@ -336,7 +337,7 @@ function InsumosReport({ insumos }: { insumos: Insumo[] }) {
             <tbody className="divide-y divide-gray-50">
               {filtered.map(i => (
                 <tr key={i.id} className="hover:bg-gray-50/50">
-                  <td data-label="Nombre" className="py-3 pr-4 font-medium text-gray-900">{i.nombre}</td>
+                  <td data-label="Identificaci?n" className="py-3 pr-4 font-medium text-gray-900">{i.nombre}</td>
                   <td data-label="Tipo" className="py-3 pr-4">
                     <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
                       {TIPO_INSUMO[i.tipo]}
@@ -363,7 +364,7 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
 
   const handleExcel = () => {
     const rows = filtered.map(a => ({
-      'Nombre': a.nombre,
+      'Caravana': a.caravana ?? '', 'Nombre': a.nombre ?? '',
       'Especie': ESPECIE[a.especie],
       'Sexo': a.sexo === 'MACHO' ? 'Macho' : 'Hembra',
       'Categoría': a.categoria,
@@ -377,9 +378,9 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
   };
 
   const handlePdf = () => {
-    const cols = ['Nombre', 'Especie', 'Sexo', 'Categoría', 'Peso (kg)', 'Preñeces', 'Nac.'];
+    const cols = ['Caravana', 'Nombre', 'Especie', 'Sexo', 'Categoría', 'Peso (kg)', 'Preñeces', 'Nac.'];
     const rows = filtered.map(a => [
-      a.nombre,
+      a.caravana ?? '-', a.nombre ?? '-',
       ESPECIE[a.especie],
       a.sexo === 'MACHO' ? 'Macho' : 'Hembra',
       a.categoria,
@@ -430,7 +431,7 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
           <table role="table" className="mobile-record-table w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
-                {['Nombre', 'Especie', 'Sexo', 'Categoría', 'Peso', 'Preñeces', 'Fecha nac.'].map(h => (
+                {['Identificaci?n', 'Especie', 'Sexo', 'Categoría', 'Peso', 'Preñeces', 'Fecha nac.'].map(h => (
                   <th key={h} className="text-left text-xs font-semibold text-gray-500 pb-3 pr-4">{h}</th>
                 ))}
               </tr>
@@ -440,7 +441,7 @@ function AnimalesReport({ animales }: { animales: Animal[] }) {
                 const prenezActiva = a.preneces?.find(p => p.estado === 'EN_CURSO');
                 return (
                   <tr key={a.id} className="hover:bg-gray-50/50">
-                    <td data-label="Nombre" className="py-3 pr-4 font-medium text-gray-900">{a.nombre}</td>
+                    <td data-label="Identificaci?n" className="py-3 pr-4 font-medium text-gray-900">{animalLabel(a)}</td>
                     <td data-label="Especie" className="py-3 pr-4 text-gray-600">{ESPECIE[a.especie]}</td>
                     <td data-label="Sexo" className="py-3 pr-4 text-gray-600">{a.sexo === 'MACHO' ? 'Macho' : 'Hembra'}</td>
                     <td data-label="Categoría" className="py-3 pr-4 text-gray-600">{a.categoria}</td>

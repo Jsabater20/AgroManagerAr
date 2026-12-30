@@ -833,6 +833,7 @@ export class EmpresasService {
           id: true,
           nombre: true,
           especie: true,
+          caravana: true,
           sexo: true,
           categoria: true,
           peso: true,

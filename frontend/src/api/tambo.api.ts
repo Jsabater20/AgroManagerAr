@@ -8,7 +8,7 @@ export interface RegistroOrdene {
   turno: TurnoOrdene;
   litros: number;
   observaciones?: string | null;
-  animal?: { id: number; nombre: string; categoria: string } | null;
+  animal?: { id: number; nombre: string | null; caravana?: string | null; categoria: string } | null;
   usuario: { id: number; nombre: string; apellido: string };
 }
 

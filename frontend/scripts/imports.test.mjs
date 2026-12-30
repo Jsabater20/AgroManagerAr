@@ -36,7 +36,9 @@ test('catálogo sin IDs repetidos y con destinos válidos',()=>{
   for(const item of importGuides) {
     assert.match(item.section,/^[a-z]+$/);
     assert.ok(item.action && item.note && Object.keys(item.example).length);
-    assert.ok(!item.optional.some(key=>key in item.example));
+    const template=templateRows(item)[0];
+    assert.ok(item.optional.every(key=>key in template));
+    for(const [key,value] of Object.entries(item.example))assert.deepEqual(template[key],value);
   }
 });
 test('permisos: no muestra destinos sin acceso ni tareas rurales a miembros',()=>{

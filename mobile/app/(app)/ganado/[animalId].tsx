@@ -1,10 +1,12 @@
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useMemo, useState } from 'react';
+import { animalLabel, hasAnimalIdentity } from '@/lib/animalIdentity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   actualizarEstadoPrenez,
   crearPeso,
+  actualizarAnimal,
   crearPrenez,
   eliminarPeso,
   getAnimal,
@@ -48,6 +50,13 @@ export default function AnimalDetalleScreen() {
       queryClient.invalidateQueries({ queryKey: ['ganado-pesos', animalIdNumber] }),
     ]);
   };
+  const [identityOpen, setIdentityOpen] = useState(false);
+  const [identityForm, setIdentityForm] = useState({ nombre: '', caravana: '' });
+  const identityMutation = useMutation({
+    mutationFn: () => actualizarAnimal(animalIdNumber, identityForm),
+    onSuccess: async () => { await refreshAnimal(); setIdentityOpen(false); },
+    onError: (error: unknown) => Alert.alert('No pudimos actualizar la identificación', getApiErrorMessage(error, 'Conservá un nombre o una caravana y revisá que no esté repetida.')),
+  });
   const addWeightMutation = useMutation({
     mutationFn: () => crearPeso(animalIdNumber, { peso: Number(weight), fecha: weightDate, observaciones: weightNotes.trim() || undefined }),
     onSuccess: async () => {
@@ -97,7 +106,7 @@ export default function AnimalDetalleScreen() {
       <Pressable onPress={() => router.back()}><Text className="text-sm font-semibold text-emerald-800">‹ Ganadería</Text></Pressable>
 
       <View className="mt-5 rounded-2xl bg-emerald-800 p-5">
-        <Text className="text-3xl font-bold text-white">{animal.nombre}</Text>
+        <Text className="text-3xl font-bold text-white">{animalLabel(animal)}</Text>
         <Text className="mt-2 text-sm text-emerald-100">
           {ESPECIE_LABELS[animal.especie]} · {CATEGORIA_LABELS[animal.categoria]} · {animal.sexo === 'HEMBRA' ? 'Hembra' : 'Macho'}
         </Text>
@@ -107,6 +116,15 @@ export default function AnimalDetalleScreen() {
         </View>
       </View>
 
+      <View className="mt-4 rounded-xl bg-white p-4">
+        <Pressable disabled={identityMutation.isPending} onPress={() => { setIdentityForm({ nombre: animal.nombre ?? '', caravana: animal.caravana ?? '' }); setIdentityOpen(value => !value); }}><Text className="font-semibold text-emerald-800">Editar identificación / agregar caravana</Text></Pressable>
+        {identityOpen && <View className="mt-3 gap-3">
+          <Text className="text-sm text-slate-600">Conservá al menos un nombre o una caravana. Cambiar la identificación no elimina el historial.</Text>
+          <TextInput editable={!identityMutation.isPending} value={identityForm.nombre} onChangeText={value => setIdentityForm(current => ({ ...current, nombre: value }))} placeholder="Nombre o nombre provisorio" placeholderTextColor="#94a3b8" className="rounded-xl border border-slate-200 px-3 py-3 text-slate-900"/>
+          <TextInput editable={!identityMutation.isPending} value={identityForm.caravana} onChangeText={value => setIdentityForm(current => ({ ...current, caravana: value }))} placeholder="Caravana" placeholderTextColor="#94a3b8" className="rounded-xl border border-slate-200 px-3 py-3 text-slate-900"/>
+          <Pressable disabled={identityMutation.isPending || !hasAnimalIdentity(identityForm)} onPress={() => identityMutation.mutate()} className="items-center rounded-xl bg-emerald-700 px-4 py-3 disabled:opacity-50"><Text className="font-semibold text-white">Guardar identificación</Text></Pressable>
+        </View>}
+      </View>
       {animal.observaciones && <Text className="mt-4 rounded-xl bg-white p-4 text-sm leading-5 text-slate-600">{animal.observaciones}</Text>}
 
       <Section title="Pesajes" description="Registrá el peso para actualizar el historial del animal.">

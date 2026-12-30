@@ -1,5 +1,6 @@
 import { ClipboardList, PawPrint, Tractor } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { animalLabel } from '../../lib/animalIdentity';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
@@ -76,7 +77,7 @@ function Maquinarias({ maquinarias }: { maquinarias: MaquinariaConsolidadaEmpres
 
 function Ganaderia({ total, animales }: { total: number; animales: AnimalConsolidadoEmpresa[] }) {
   if (!animales.length) return <EmptyState message="No hay animales para los establecimientos seleccionados." />;
-  return <div className="space-y-4"><p className="text-sm text-slate-500"><span className="font-bold text-slate-900">{total}</span> animales registrados</p><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{animales.map((animal) => <article key={animal.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{animal.organizacion?.nombre ?? 'Sin establecimiento'}</p><h2 className="mt-1 font-bold text-slate-900">{animal.nombre}</h2><p className="mt-2 text-sm text-slate-600">{animal.especie} · {animal.categoria}</p><div className="mt-4 flex justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{animal.sexo}</span><span>{animal.peso ? `${animal.peso} kg` : 'Sin peso registrado'}</span></div></article>)}</div></div>;
+  return <div className="space-y-4"><p className="text-sm text-slate-500"><span className="font-bold text-slate-900">{total}</span> animales registrados</p><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{animales.map((animal) => <article key={animal.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{animal.organizacion?.nombre ?? 'Sin establecimiento'}</p><h2 className="mt-1 font-bold text-slate-900">{animalLabel(animal)}</h2><p className="mt-2 text-sm text-slate-600">{animal.especie} · {animal.categoria}</p><div className="mt-4 flex justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{animal.sexo}</span><span>{animal.peso ? `${animal.peso} kg` : 'Sin peso registrado'}</span></div></article>)}</div></div>;
 }
 
 function EstadoActividad({ estado }: { estado: ActividadConsolidadaEmpresa['estado'] }) {

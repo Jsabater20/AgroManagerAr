@@ -30,7 +30,8 @@ export interface RegistroPeso {
 
 export interface Animal {
   id: number;
-  nombre: string;
+  nombre: string | null;
+  caravana?: string | null;
   especie: Especie;
   sexo: Sexo;
   categoria: CategoriaAnimal;
@@ -42,7 +43,8 @@ export interface Animal {
 }
 
 export interface CreateAnimalInput {
-  nombre: string;
+  nombre?: string;
+  caravana?: string;
   especie: Especie;
   sexo: Sexo;
   categoria: CategoriaAnimal;

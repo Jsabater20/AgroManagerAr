@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { animalLabel } from '../../lib/animalIdentity';
 import { useQuery } from '@tanstack/react-query';
 import { Search, Map, PawPrint, ClipboardList, X, ArrowRight } from 'lucide-react';
 import { camposApi } from '../../api/campos.api';
@@ -53,11 +54,11 @@ function SearchDialog({ onClose }: Pick<Props, 'onClose'>) {
         href: `/org/${orgId}/campos/${c.id}`,
       })),
     ...animales
-      .filter((a) => a.nombre.toLowerCase().includes(q))
+      .filter((a) => `${a.nombre??''} ${a.caravana??''}`.toLowerCase().includes(q))
       .slice(0, 3)
       .map((a) => ({
         id: a.id,
-        label: a.nombre,
+        label: animalLabel(a),
         sublabel: `${a.especie} · ${a.categoria}`,
         icon: <PawPrint size={15} className="text-amber-500" />,
         href: `/org/${orgId}/ganado`,

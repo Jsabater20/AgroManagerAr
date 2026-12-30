@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bell, AlertTriangle, Clock, PawPrint, X, Gift, UserPlus, Sparkles } from 'lucide-react';
+import { animalLabel } from '../../lib/animalIdentity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ganadoApi } from '../../api/ganado.api';
@@ -131,7 +132,7 @@ export default function NotificationBell() {
       .map((prenez) => {
         const parto = new Date(prenez.fechaEstimadaParto); parto.setHours(0, 0, 0, 0);
         const diff  = Math.ceil((parto.getTime() - today.getTime()) / 86400000);
-        return { animal: animal.nombre, diff };
+        return { animal: animalLabel(animal), diff };
       })
       .filter((prenez) => prenez.diff >= 0 && prenez.diff <= 14)
   );

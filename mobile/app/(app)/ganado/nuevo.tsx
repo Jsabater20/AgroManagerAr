@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { crearAnimal, getLotesGanaderos } from '@/api/ganado.api';
 import { getApiErrorMessage } from '@/api/errors';
+import { hasAnimalIdentity } from '@/lib/animalIdentity';
 import { useAuthStore } from '@/store/auth.store';
 import {
   CATEGORIA_LABELS,
@@ -36,6 +37,7 @@ export default function NuevoAnimalScreen() {
   const organizacionActivaId = useAuthStore((state) => state.organizacionActivaId);
   const queryClient = useQueryClient();
   const [nombre, setNombre] = useState('');
+  const [caravana, setCaravana] = useState('');
   const [especie, setEspecie] = useState<Especie>('BOVINO');
   const [sexo, setSexo] = useState<Sexo>('HEMBRA');
   const categorias = useMemo(() => CATEGORIAS_POR_ESPECIE[especie][sexo === 'HEMBRA' ? 'hembra' : 'macho'], [especie, sexo]);
@@ -57,7 +59,8 @@ export default function NuevoAnimalScreen() {
   const createMutation = useMutation({
     mutationFn: () =>
       crearAnimal({
-        nombre: nombre.trim(),
+        nombre: nombre.trim() || undefined,
+        caravana: caravana.trim() || undefined,
         especie,
         sexo,
         categoria,
@@ -86,7 +89,7 @@ export default function NuevoAnimalScreen() {
   };
   const normalizedWeight = peso.trim() ? Number(peso.replace(',', '.')) : undefined;
   const canSubmit =
-    nombre.trim().length >= 2 &&
+    hasAnimalIdentity({ nombre, caravana }) &&
     (normalizedWeight === undefined || (Number.isFinite(normalizedWeight) && normalizedWeight >= 0)) &&
     (!fechaNacimiento || /^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento));
 
@@ -97,8 +100,11 @@ export default function NuevoAnimalScreen() {
       <Text className="mt-2 text-sm text-slate-600">Completá los datos básicos para registrar el animal.</Text>
 
       <View className="mt-7 rounded-2xl bg-white p-5">
-        <Text className="text-sm font-semibold text-slate-800">Nombre o caravana</Text>
-        <TextInput value={nombre} onChangeText={setNombre} placeholder="Ej: Vaca 142" placeholderTextColor="#94a3b8" className="mt-2 rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900" />
+        <Text className="text-sm text-slate-600">Completá al menos uno: nombre o caravana. Si todavía no tiene caravana, usá un nombre provisorio.</Text>
+        <Text className="mt-3 text-sm font-semibold text-slate-800">Nombre (opcional si tiene caravana)</Text>
+        <TextInput value={nombre} onChangeText={setNombre} placeholder="Ej: Ternero nuevo 1" placeholderTextColor="#94a3b8" className="mt-2 rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900" />
+        <Text className="mt-3 text-sm font-semibold text-slate-800">Caravana (opcional si tiene nombre)</Text>
+        <TextInput value={caravana} onChangeText={setCaravana} placeholder="Código de caravana, sin quitar ceros iniciales" placeholderTextColor="#94a3b8" className="mt-2 rounded-xl border border-slate-200 px-4 py-3 text-base text-slate-900" />
 
         <Text className="mt-6 text-sm font-semibold text-slate-800">Especie</Text>
         <View className="mt-2 flex-row flex-wrap gap-2">

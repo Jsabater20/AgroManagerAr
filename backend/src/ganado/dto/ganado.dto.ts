@@ -1,11 +1,12 @@
 import {
   IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber,
   IsOptional, IsString, Min, IsBoolean,
-  IsArray, ArrayMaxSize, ValidateNested,
+  IsArray, ArrayMaxSize, ValidateNested, ValidateBy,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ImportConfirmationDto } from '../../imports/import-confirmation.dto';
 import { SistemaLoteGanadero } from '@prisma/client';
+import { hasAnimalIdentity } from '../animal-identity';
 
 enum Especie {
   BOVINO = 'BOVINO',
@@ -55,14 +56,15 @@ enum EstadoPrenez {
 }
 
 export class CreateAnimalDto {
-  @IsString()
-  @IsNotEmpty()
-  nombre!: string;
+  @ValidateBy({ name: 'identidadAnimal', validator: {
+    validate: (value, args) => (value === undefined || value === null || typeof value === 'string') && hasAnimalIdentity(args?.object ?? {}),
+    defaultMessage: () => 'Ingresá al menos un nombre (puede ser provisorio) o una caravana para identificar al animal.',
+  } })
+  nombre?: string | null;
 
   @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  caravana?: string;
+  caravana?: string | null;
 
   @IsEnum(Especie)
   especie!: Especie;
@@ -97,13 +99,11 @@ export class CreateAnimalDto {
 export class UpdateAnimalDto {
   @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  nombre?: string;
+  nombre?: string | null;
 
   @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  caravana?: string;
+  caravana?: string | null;
 
   @IsOptional()
   @IsEnum(CategoriaAnimal)

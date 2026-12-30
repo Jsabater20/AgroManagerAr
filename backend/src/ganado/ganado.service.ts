@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Animal as AnimalModel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { hasAnimalIdentity } from './animal-identity';
 import type { Prisma } from '@prisma/client';
 import { ImportRequestsService } from '../imports/import-requests.service';
 import { IMPORT_TRANSACTION_OPTIONS } from '../common/import-options';
@@ -116,6 +117,8 @@ export class GanadoService {
 
   async create(dto: CreateAnimalDto, usuarioId: number, organizacionId: number) {
     await this.memberAccessService.requireModule(usuarioId, organizacionId, 'Ganadería');
+    if (!hasAnimalIdentity(dto)) throw new BadRequestException('Ingresá un nombre provisorio o una caravana para identificar al animal.');
+    await this.validarCaravana(dto.caravana, organizacionId);
     await this.planService.checkAnimalesLimit(organizacionId);
     const loteGanaderoId = await this.validarLoteGanadero(
       dto.loteGanaderoId,
@@ -124,8 +127,8 @@ export class GanadoService {
     );
     return this.prisma.animal.create({
       data: {
-        nombre: dto.nombre,
-        caravana: dto.caravana?.trim() || null,
+        nombre: dto.nombre?.trim() || null,
+        caravana: dto.caravana?.trim().toUpperCase() || null,
         especie: dto.especie,
         sexo: dto.sexo,
         categoria: dto.categoria,
@@ -148,14 +151,16 @@ export class GanadoService {
       tx=>this.importarAnimales({...dto,idempotencyKey:undefined},usuarioId,organizacionId,tx));
     const database=transaction??this.prisma;
     if (!dto.animales.length) throw new BadRequestException('No hay animales para importar.');
+    if (dto.animales.some(animal => !hasAnimalIdentity(animal))) throw new BadRequestException('Cada animal necesita un nombre (puede ser provisorio) o una caravana.');
     const caravanas = dto.animales.map((animal) => animal.caravana?.trim().toLocaleLowerCase()).filter((value): value is string => Boolean(value));
     if (new Set(caravanas).size !== caravanas.length) throw new BadRequestException('La planilla contiene caravanas repetidas. Corregilas antes de importar.');
     const existing = await database.animal.findMany({ where: { organizacionId, caravana: { in: caravanas, mode: 'insensitive' } }, select: { caravana: true } });
     if (existing.length) throw new BadRequestException(`Ya existe una caravana registrada: ${existing[0].caravana}.`);
-    const names=dto.animales.map(row=>row.nombre.trim().toLowerCase());
-    if(!dto.confirmarCoincidencias) {
-      const possible=await database.animal.findMany({where:{organizacionId,nombre:{in:names,mode:'insensitive'}},select:{nombre:true}});
-      if(possible.length || new Set(names).size!==names.length) throw new BadRequestException('Hay posibles coincidencias de nombre. Revisalas y confirmá si son animales distintos; no se actualizará ninguno existente.');
+    const names=dto.animales.map(row=>row.nombre?.trim().toLowerCase()).filter((name):name is string=>Boolean(name));
+    const provisional=dto.animales.filter(row=>!row.caravana?.trim()).map(row=>row.nombre!.trim().toLowerCase());
+    if(!dto.confirmarCoincidencias && provisional.length) {
+      const possible=await database.animal.findMany({where:{organizacionId,nombre:{in:provisional,mode:'insensitive'}},select:{nombre:true}});
+      if(possible.length || provisional.some(name=>names.filter(candidate=>candidate===name).length>1)) throw new BadRequestException('Hay nombres provisorios repetidos. Revisá si son animales distintos o agregá sus caravanas; no se actualizará ninguno existente.');
     }
     if(transaction) await this.planService.checkAnimalesBatchLimit(organizacionId,dto.animales.length,transaction);
     else await this.planService.checkAnimalesBatchLimit(organizacionId,dto.animales.length);
@@ -169,7 +174,7 @@ export class GanadoService {
       const created: AnimalModel[] = [];
       for (const animal of dto.animales) {
         created.push(await tx.animal.create({ data: {
-          nombre: animal.nombre.trim(), caravana: animal.caravana?.trim() || null,
+          nombre: animal.nombre?.trim() || null, caravana: animal.caravana?.trim().toUpperCase() || null,
           especie: animal.especie, sexo: animal.sexo, categoria: animal.categoria,
           peso: animal.peso, fechaNacimiento: animal.fechaNacimiento ? new Date(animal.fechaNacimiento) : undefined,
           observaciones: animal.observaciones?.trim() || null, usuarioId, organizacionId,
@@ -188,6 +193,8 @@ export class GanadoService {
     organizacionId: number,
   ) {
     const animal = await this.findOne(id, usuarioId, organizacionId);
+    if (!hasAnimalIdentity({ nombre: dto.nombre === undefined ? animal.nombre : dto.nombre, caravana: dto.caravana === undefined ? animal.caravana : dto.caravana })) throw new BadRequestException('El animal debe conservar al menos un nombre o una caravana.');
+    if (dto.caravana !== undefined) await this.validarCaravana(dto.caravana, organizacionId, id);
     const loteGanaderoId = await this.validarLoteGanadero(
       dto.loteGanaderoId,
       animal.especie,
@@ -196,8 +203,8 @@ export class GanadoService {
     return this.prisma.animal.update({
       where: { id },
       data: {
-        nombre: dto.nombre,
-        caravana: dto.caravana !== undefined ? dto.caravana.trim() || null : undefined,
+        nombre: dto.nombre !== undefined ? dto.nombre?.trim() || null : undefined,
+        caravana: dto.caravana !== undefined ? dto.caravana?.trim().toUpperCase() || null : undefined,
         categoria: dto.categoria,
         peso: dto.peso,
         fechaNacimiento: dto.fechaNacimiento
@@ -213,6 +220,12 @@ export class GanadoService {
   async remove(id: number, usuarioId: number, organizacionId: number) {
     await this.findOne(id, usuarioId, organizacionId);
     return this.prisma.animal.delete({ where: { id } });
+  }
+
+  private async validarCaravana(caravana: string | null | undefined, organizacionId: number, exceptId?: number) {
+    if (!caravana?.trim()) return;
+    const existing = await this.prisma.animal.findFirst({ where: { organizacionId, caravana: { equals: caravana.trim(), mode: 'insensitive' }, ...(exceptId ? { id: { not: exceptId } } : {}) }, select: { id: true } });
+    if (existing) throw new BadRequestException('Esa caravana ya está registrada en este establecimiento.');
   }
 
   async addPrenez(

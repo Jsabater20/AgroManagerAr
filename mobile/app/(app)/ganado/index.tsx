@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { useMemo, useState } from 'react';
+import { animalLabel } from '@/lib/animalIdentity';
 import { useQuery } from '@tanstack/react-query';
 import { Href, router } from 'expo-router';
 import { getAnimales, getLotesGanaderos } from '@/api/ganado.api';
@@ -150,7 +151,7 @@ export default function GanadoScreen() {
                 >
                   <View className="flex-row items-start justify-between gap-3">
                     <View className="flex-1">
-                      <Text className="text-lg font-bold text-slate-900">{animal.nombre}</Text>
+                      <Text className="text-lg font-bold text-slate-900">{animalLabel(animal)}</Text>
                       <Text className="mt-1 text-sm text-slate-500">
                         {ESPECIE_LABELS[animal.especie]} · {animal.categoria.toLowerCase()} · {animal.sexo.toLowerCase()}
                       </Text>

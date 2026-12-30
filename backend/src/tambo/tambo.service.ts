@@ -22,7 +22,7 @@ export class TamboService {
     return this.prisma.registroOrdene.findMany({
       where: { organizacionId },
       include: {
-        animal: { select: { id: true, nombre: true, categoria: true } },
+        animal: { select: { id: true, nombre: true, caravana: true, categoria: true } },
         usuario: { select: { id: true, nombre: true, apellido: true } },
       },
       orderBy: [{ fecha: 'desc' }, { createdAt: 'desc' }],
@@ -94,7 +94,7 @@ export class TamboService {
         observaciones: dto.observaciones?.trim() || null,
       },
       include: {
-        animal: { select: { id: true, nombre: true, categoria: true } },
+        animal: { select: { id: true, nombre: true, caravana: true, categoria: true } },
         usuario: { select: { id: true, nombre: true, apellido: true } },
       },
     });
