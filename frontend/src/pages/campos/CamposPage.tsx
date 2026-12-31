@@ -9,6 +9,7 @@ import { camposApi } from '../../api/campos.api';
 import { listarEvidencias } from '../../api/evidencias.api';
 import type { Campo } from '../../api/types';
 import NuevoCampoWizard from './NuevoCampoWizard';
+import CamposImportActions from '../../components/campos/CamposImportActions';
 import EmptyState from '../../components/EmptyState';
 import { ResponsablesRecurso } from '../../components/equipo/ResponsablesEquipo';
 
@@ -40,6 +41,7 @@ export default function CamposPage() {
         </button>
       </div>
 
+      <CamposImportActions/>
 <RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value);  }} label="Buscar campos" placeholder="Nombre, número, localidad, propietario o lote" count={searchedRecords.length} total={(campos ?? []).length} />
       {/* Lista */}
       {isLoading ? (
@@ -49,7 +51,7 @@ export default function CamposPage() {
       ) : campos?.length === 0 ? (
         <EmptyState
           title="No tenés campos registrados"
-          description="Creá tu primer campo para empezar a gestionar tus lotes"
+          description="Creá tu primer campo o importá tus campos y lotes desde una planilla con los botones de arriba."
           icon={Tractor}
           actionLabel="Crear primer campo"
           onAction={() => setShowWizard(true)}

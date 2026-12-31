@@ -122,6 +122,17 @@ try{
   await evaluate('[...document.querySelectorAll("button")].find(item=>item.ariaLabel==="Activar modo claro").click()');await waitFor(()=>evaluate('!document.documentElement.classList.contains("dark")'),'modo claro');
   assert.notEqual(await evaluate('getComputedStyle(document.getElementById("workspace-title").closest("section")).backgroundColor'),darkBackground);
   await command('Page.captureScreenshot',{format:'png'}).then(result=>writeFile(join(scratch,'claro.png'),Buffer.from(result.data,'base64')));
+  await command('Page.navigate',{url:origin+'/org/3/campos'});
+  await waitFor(()=>visible('¿Ya tenés campos o lotes en una planilla?'),'accesos directos de campos');
+  await click('Importar campos');
+  await waitFor(()=>evaluate('Boolean(document.querySelector("[role=dialog] input[type=file]"))'),'archivo de campos');
+  const fieldCsv=join(scratch,'Otros campos.csv');await writeFile(fieldCsv,'Nombre del campo;Has\nCampo Este;100\n','utf8');
+  const fieldDocument=await command('DOM.getDocument');const fieldInput=await command('DOM.querySelector',{nodeId:fieldDocument.root.nodeId,selector:'[role=dialog] input[type=file]'});
+  await command('DOM.setFileInputFiles',{nodeId:fieldInput.nodeId,files:[fieldCsv]});
+  await click('Usar esta hoja y revisar columnas');
+  await waitFor(()=>evaluate('[...document.querySelectorAll("input")].some(item=>item.ariaLabel==="Nombre fila 2"&&item.value==="Campo Este")'),'encabezados de campos');
+  await click('Cerrar');await click('Importar lotes');
+  await waitFor(()=>visible('Importar lotes agrícolas'),'acceso directo de lotes');await click('Cerrar');
   profile={...profile,id:8,email:'member@example.invalid',organizaciones:[{id:3,nombre:'Establecimiento local',propietarioId:7,plan:'FREE'}]};
   await identity();await waitFor(()=>visible('Traé tus planillas'),'miembro');
   assert.equal(await visible('¿Cómo querés empezar?'),false);

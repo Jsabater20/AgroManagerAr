@@ -27,6 +27,22 @@ test('todos los destinos visibles del catálogo tienen un contrato reconocido po
   const {importGuides}=await import(configUrl);
   for(const guide of importGuides)assert.ok(importFieldsFor(guide.id).length,'Contrato faltante: '+guide.id);
 });
+test('reconoce campos y lotes con encabezados habituales sin confundir el campo padre con el lote',()=>{
+  for(const [values,mode] of [
+    [{Campo:'La Esperanza','Hectáreas':150},'campos'],
+    [{'Nombre del campo':'La Esperanza',Has:150},'campos'],
+    [{Campo:'La Esperanza',Lote:'Norte',Has:25},'lotes'],
+    [{Establecimiento:'La Esperanza',Potrero:'Sur','Superficie ha':25},'lotes'],
+  ])assert.equal(suggestImportDestinations(XLSX.utils.json_to_sheet([values]),allowed)[0].mode,mode);
+});
+test('los accesos de Campos reutilizan el importador existente y no escriben al abrirlos',async()=>{
+  const component=await source('../src/components/campos/CamposImportActions.tsx');
+  assert.match(component,/Importar campos/);assert.match(component,/Importar lotes/);
+  assert.match(component,/if\(!owner\)return null/);assert.match(component,/<DomainImportModal/);
+  assert.doesNotMatch(component,/api\.post|camposApi\.create|addLote\(/);
+  assert.match(await source('../src/pages/campos/CamposPage.tsx'),/<CamposImportActions/);
+  assert.match(await source('../src/pages/campos/CampoDetailPage.tsx'),/<CamposImportActions key=\{campo.id\} campo=\{campo\}/);
+});
 
 test('analiza varias hojas y archivos manteniendo el origen y la muestra acotada', () => {
   const book = XLSX.utils.book_new();

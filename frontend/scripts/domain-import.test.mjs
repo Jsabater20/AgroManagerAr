@@ -7,7 +7,7 @@ const compile = source => ts.transpileModule(source,{compilerOptions:{target:ts.
 const url = source => 'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 const reader=compile(await readFile(new URL('../src/lib/flexibleImport.ts',import.meta.url),'utf8')).replace("'xlsx'",JSON.stringify(import.meta.resolve('xlsx')));
 const domain=compile(await readFile(new URL('../src/lib/domainImport.ts',import.meta.url),'utf8')).replace("'./flexibleImport'",JSON.stringify(url(reader)));
-const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel}=await import(url(domain));
+const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel,applyDomainDefaults}=await import(url(domain));
 const context={choices:{miembro:[{id:20,nombre:'Ana'}],recurso:[{id:1,nombre:'El Ombú',resourceType:'CAMPO'}],actividad:[{id:21,nombre:'Revisar'}],movimiento:[{id:22,nombre:'Gasoil'}],loteGanadero:[{id:13,nombre:'Rodeo'}],campo:[{id:1,nombre:'El Ombú'}],lote:[{id:2,nombre:'Norte',parentId:1}],cultivo:[{id:3,nombre:'Maíz'}],siembra:[{id:4,nombre:'Siembra 2026',date:'2026-01-01',aliases:['Norte','Maíz'],parentName:'El Ombú'}],insumo:[{id:5,nombre:'Urea'}],galpon:[{id:6,nombre:'Postura'}],animal:[{id:7,nombre:'Vaca',aliases:['00001']}],destinoCultivo:[{id:8,nombre:'Tomates'}],cuadro:[{id:9,nombre:'Cuadro 1'}]}};
 const samples={
   lluvias:{campo:'El Ombú',lote:'Norte',fecha:'2025-02-01',milimetros:'12'},
@@ -34,6 +34,15 @@ for(const [mode,row] of Object.entries(samples))test('contrato de datos para '+m
   assert.equal(typeof domainRowKey(mode,result),'string');
 });
 test('todos los módulos de la etapa tienen contrato y muestra',()=>assert.deepEqual(Object.keys(domainSpecs).sort(),Object.keys(samples).sort()));
+test('al importar lotes desde un campo se completa solo una columna ausente, nunca se pisa la del archivo',()=>{
+  const defaults={campo:'El Ombú'};
+  const row={nombre:'Norte',hectareas:'25',campo:''};
+  const assigned=applyDomainDefaults(row,{nombre:'Lote',hectareas:'Has'},defaults);
+  assert.equal(prepareDomainRow('lotes',assigned,context).campoId,1);
+  assert.equal(row.campo,'');
+  assert.equal(applyDomainDefaults({...row,campo:'Otro campo'},{campo:'Campo'},defaults).campo,'Otro campo');
+  assert.equal(applyDomainDefaults(row,{campo:'Campo'},defaults).campo,'');
+});
 test('los recursos del mismo nombre o ID se distinguen por tipo',()=>{
   const choices={...context.choices,recurso:[{id:1,nombre:'El Ombú',resourceType:'CAMPO'},{id:1,nombre:'El Ombú',resourceType:'MAQUINARIA'}]};
   assert.equal(prepareDomainRow('trabajos',samples.trabajos,{choices}).recursoTipo,'CAMPO');

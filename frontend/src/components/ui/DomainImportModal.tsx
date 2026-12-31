@@ -14,14 +14,14 @@ import { importSource } from '../../lib/importSource';
 import type { ImportSource } from '../../lib/importSource';
 import { importAttempt, forgetImportAttempt, isRevertedImportError } from '../../lib/importAttempt';
 import type { ImportAttempt } from '../../lib/importAttempt';
-import { choiceLabel, domainImportLimit, domainImportWarnings, domainRowKey, domainSpecs, prepareDomainRow } from '../../lib/domainImport';
+import { applyDomainDefaults, choiceLabel, domainImportLimit, domainImportWarnings, domainRowKey, domainSpecs, prepareDomainRow } from '../../lib/domainImport';
 import type { DomainContext, DomainImportMode } from '../../lib/domainImport';
 import { importDomainRows } from '../../api/domain-import.api';
 import { getErrorMessage } from '../../lib/errorMessage';
 import { ensureImportQuota } from '../../api/import-quota.api';
 import ImportQuotaPreview from './ImportQuotaPreview';
 
-export default function DomainImportModal({mode,context={},targetId,onClose,onComplete,onImport,loading=false,initialSheet,initialFormat='argentina',draft,onCheckpoint,onSaveDraft}:{mode:DomainImportMode;context?:DomainContext;targetId?:number;onClose:()=>void;onComplete?:(count:number)=>void|Promise<void>;onImport?:(rows:Record<string,unknown>[],key:string,source?:ImportSource)=>Promise<{importados:number}>;loading?:boolean;initialSheet?:PreparedSheet;initialFormat?:NumberFormat} & ImportDraftProps) {
+export default function DomainImportModal({mode,context={},targetId,onClose,onComplete,onImport,loading=false,initialSheet,initialFormat='argentina',defaultValues,draft,onCheckpoint,onSaveDraft}:{mode:DomainImportMode;context?:DomainContext;targetId?:number;onClose:()=>void;onComplete?:(count:number)=>void|Promise<void>;onImport?:(rows:Record<string,unknown>[],key:string,source?:ImportSource)=>Promise<{importados:number}>;loading?:boolean;initialSheet?:PreparedSheet;initialFormat?:NumberFormat;defaultValues?:Record<string,string>} & ImportDraftProps) {
   const spec=domainSpecs[mode];
   const {orgId}=useParams();
   const client=useQueryClient();
@@ -41,7 +41,7 @@ export default function DomainImportModal({mode,context={},targetId,onClose,onCo
   const lastRequest=useRef<{payload:Record<string,unknown>[];key:string;source?:ImportSource}|null>(draftValue(draft,'lastRequest',null));
   function snapshot(overrides:Record<string,unknown>={}) { return {sheet,mapping,format,edits,excluded,uncertain,done,targetId,attempt:attempt.current,lastRequest:lastRequest.current,...overrides}; }
 
-  const data=overlayEdits((sheet?.rows??[]).map(row=>Object.fromEntries(spec.fields.map(item=>[item.id,mappedValue(row,mapping[item.id],item.kind==='integer'?'number':item.kind??'text',format)]))),edits);
+  const data=overlayEdits((sheet?.rows??[]).map(row=>applyDomainDefaults(Object.fromEntries(spec.fields.map(item=>[item.id,mappedValue(row,mapping[item.id],item.kind==='integer'?'number':item.kind??'text',format)])),mapping,defaultValues)),edits);
   const prepared=data.map((row,index)=>{
     try {
       for(const item of spec.fields){const source=mapping[item.id];if(edits[index]?.[item.id]===undefined&&source&&sheet?.cellIssues[index]?.[source])throw Error(sheet.cellIssues[index][source]);}
@@ -88,6 +88,7 @@ export default function DomainImportModal({mode,context={},targetId,onClose,onCo
       <header className="flex items-start justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-700"><div><h2 className="text-xl font-bold">Importar {spec.title}</h2><p className="mt-2 max-w-3xl text-sm text-slate-700 dark:text-slate-300">{spec.note}</p></div><button disabled={busy} type="button" onClick={onClose} className="rounded-lg border px-3 py-2">Cerrar</button></header>
       <main className="overflow-y-auto p-5">
         <ImportDraftSave disabled={busy} snapshot={snapshot} save={onSaveDraft}/>
+        {defaultValues&&<p className="mb-3 rounded-xl border border-sky-400 bg-sky-50 p-3 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100">Destino preseleccionado para columnas ausentes: {Object.entries(defaultValues).map(([key,value])=>(spec.fields.find(field=>field.id===key)?.label??key)+': '+value).join(' · ')}. Revisalo en la vista previa. Si tu archivo ya tiene esa columna, se respeta lo que indique.</p>}
         <fieldset disabled={busy||uncertain||done!==null}>
           <p className="mb-3 text-sm">1. Elegí archivo y hoja. 2. Revisá las columnas y destinos. 3. Corregí o excluí filas. 4. Confirmá la carga.</p>
           {initialSheet?<p className="mb-3 text-sm">Hoja del centro de importación: {initialSheet.origen?.archivo} · {initialSheet.origen?.hoja}. Revisá las columnas antes de confirmar.</p>:<WorkbookImportInput fields={spec.fields} disabled={busy||done!==null} onReset={reset} onPrepared={(preparedSheet,numberFormat)=>{setSheet(preparedSheet);setFormat(numberFormat);setMapping(suggestColumns(preparedSheet.columns,spec.fields).mapping);setReviewed(false);}}/>}

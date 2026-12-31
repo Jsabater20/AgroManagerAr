@@ -25,7 +25,8 @@ export function suggestImportDestinations(sheet: WorkSheet, allowed: WorkspaceIm
       const mapping = suggestColumns(prepared.columns, fields).mapping;
       const matched = fields.filter(field => mapping[field.id]);
       if (matched.length < 2) continue;
-      const score = matched.reduce((total, field) => total + 1 + 4 / (frequency.get(field.id) ?? 1), 0);
+      const structure=(mode==='campos'||mode==='lotes')&&mapping.nombre&&mapping.hectareas?2:0;
+      const score = matched.reduce((total, field) => total + 1 + 4 / (frequency.get(field.id) ?? 1), 0)+structure;
       candidates.push({ mode, headerRow, matches: matched.length, score });
     } catch { continue; }
   }

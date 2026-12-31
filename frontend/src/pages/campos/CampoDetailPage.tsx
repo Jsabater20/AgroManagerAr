@@ -17,6 +17,7 @@ import { ChecklistPreventivoHidricoCampo } from '../../components/campos/Checkli
 import { UmbralesAlertaHidricaCampo } from '../../components/campos/UmbralesAlertaHidricaCampo';
 import GoogleEarthPanel from '../../components/campos/GoogleEarthPanel';
 import CoordinateFields from '../../components/campos/CoordinateFields';
+import CamposImportActions from '../../components/campos/CamposImportActions';
 import DetailSection from '../../components/ui/DetailSection';
 import { geometryCenter } from '../../lib/campoGeometry';
 
@@ -161,6 +162,7 @@ export default function CampoDetailPage() {
           </button>
         </div>
 
+        <CamposImportActions key={campo.id} campo={campo}/>
         {campo.lotes && campo.lotes.length === 0 ? (
           <div className="text-center py-10 text-gray-400">
             <Layers size={32} className="mx-auto mb-2 opacity-40" />
