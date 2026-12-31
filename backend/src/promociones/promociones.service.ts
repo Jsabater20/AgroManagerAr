@@ -16,7 +16,7 @@ export const configuracionCampaniaLanzamiento2026 = {
   codigo: CODIGO_CAMPANIA_LANZAMIENTO_2026,
   nombre: '3 meses de AgroManager Pro gratis',
   inicioNuevosRegistros: new Date('2026-11-01T03:00:00.000Z'),
-  finNuevosRegistros: new Date('2027-01-01T03:00:00.000Z'),
+  finNuevosRegistros: new Date('2027-02-01T03:00:00.000Z'),
   duracionMeses: 3,
   incluyeOrganizacionesEmpresa: false,
 } as const;

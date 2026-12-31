@@ -3,14 +3,25 @@ import {
   EstadoCampaniaPromocional,
   OrigenAsignacionPromocion,
 } from '@prisma/client';
-import { PromocionesService } from './promociones.service';
+import { PromocionesService, configuracionCampaniaLanzamiento2026 } from './promociones.service';
 
 describe('PromocionesService', () => {
+  it('extiende la ventana hasta el último instante de enero argentino, manteniendo tres meses y excluyendo empresas',async()=>{
+    const config=configuracionCampaniaLanzamiento2026;
+    expect(config.finNuevosRegistros.toISOString()).toBe('2027-02-01T03:00:00.000Z');
+    expect(config.duracionMeses).toBe(3);
+    expect(config.incluyeOrganizacionesEmpresa).toBe(false);
+    const findFirst=jest.fn(async({where})=>where.inicioNuevosRegistros.lte>=config.inicioNuevosRegistros&&where.finNuevosRegistros.gt<config.finNuevosRegistros?{id:4}:null);
+    const service=new PromocionesService({campaniaPromocional:{findFirst}} as any);
+    for(const reference of ['2027-01-01T03:00:00.000Z','2027-02-01T02:59:59.999Z'])expect(await service.puedeAplicarPromocionEnRegistro(new Date(reference))).toBe(true);
+    expect(await service.puedeAplicarPromocionEnRegistro(new Date('2027-02-01T03:00:00.000Z'))).toBe(false);
+  });
+
   it('finaliza campañas vencidas sin modificar beneficios otorgados', async () => {
     const updateMany = jest.fn(async () => ({ count: 1 }));
     const prisma = { campaniaPromocional: { updateMany } } as any;
     const service = new PromocionesService(prisma);
-    const referencia = new Date('2027-01-01T03:00:00.000Z');
+    const referencia = new Date('2027-02-01T03:00:00.000Z');
 
     await expect(service.finalizarCampaniasVencidas(referencia)).resolves.toBe(1);
     expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({

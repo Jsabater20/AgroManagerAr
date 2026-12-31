@@ -20,6 +20,12 @@ const earth = await loadTypeScript('../src/lib/googleEarth.ts');
 const { getSectionGuide } = await loadTypeScript('../src/config/sectionGuides.ts');
 const { mobileDestinations } = await loadTypeScript('../src/config/mobileNavigation.ts');
 const geometry = await loadTypeScript('../src/lib/campoGeometry.ts');
+const {ultimoDiaDeRegistro}=await loadTypeScript('../src/lib/promociones.ts');
+
+test('promoción: muestra el último día argentino permitido, no el cierre exclusivo del día siguiente',()=>{
+  assert.equal(ultimoDiaDeRegistro('2027-02-01T03:00:00.000Z'),'31 de enero de 2027');
+  assert.equal(ultimoDiaDeRegistro('2027-01-01T03:00:00.000Z'),'31 de diciembre de 2026');
+});
 
 test('contornos: cierra el polígono, estima superficie y rechaza lados cruzados', () => {
   const polygon = geometry.polygonFromVertices([[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01]]);

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Gift } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { promocionesApi } from '../../api/promociones.api';
+import { ultimoDiaDeRegistro } from '../../lib/promociones';
 
 export function PromocionLanzamientoBanner() {
   const promocionQuery = useQuery({
@@ -13,10 +14,7 @@ export function PromocionLanzamientoBanner() {
 
   if (!promocion) return null;
 
-  const fechaLimite = new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'long',
-  }).format(new Date(promocion.finNuevosRegistros));
+  const fechaLimite = ultimoDiaDeRegistro(promocion.finNuevosRegistros);
 
   return (
     <section className="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-50">
@@ -27,7 +25,7 @@ export function PromocionLanzamientoBanner() {
           </span>
           <p className="text-sm leading-5">
             <strong>{promocion.nombre}.</strong>{' '}
-            Registrate antes del {fechaLimite}; sin tarjeta ni renovación automática.
+            Registrate hasta el {fechaLimite} inclusive; sin tarjeta ni renovación automática.
           </p>
         </div>
         <Link

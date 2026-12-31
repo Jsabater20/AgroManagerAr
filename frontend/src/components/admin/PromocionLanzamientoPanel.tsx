@@ -3,6 +3,7 @@ import type { AxiosError } from 'axios';
 import { CheckCircle2, CirclePause, Gift, Play, UsersRound, WandSparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { promocionesApi, type EstadoCampaniaPromocional } from '../../api/promociones.api';
+import { ultimoDiaDeRegistro } from '../../lib/promociones';
 
 const estados: Record<EstadoCampaniaPromocional, { etiqueta: string; clase: string }> = {
   BORRADOR: { etiqueta: 'Borrador', clase: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200' },
@@ -84,7 +85,7 @@ export function PromocionLanzamientoPanel() {
   return (
     <section className="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm dark:border-violet-900/70 dark:bg-slate-900">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex gap-3"><span className="rounded-xl bg-violet-600 p-2.5 text-white"><Gift size={20} /></span><div><div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-slate-900 dark:text-white">3 meses de Pro gratis</h2><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estado.clase}`}>{estado.etiqueta}</span></div><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{campania.codigo} · Nuevos registros hasta el 31 de diciembre de 2026.</p></div></div>
+        <div className="flex gap-3"><span className="rounded-xl bg-violet-600 p-2.5 text-white"><Gift size={20} /></span><div><div className="flex flex-wrap items-center gap-2"><h2 className="font-bold text-slate-900 dark:text-white">3 meses de Pro gratis</h2><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estado.clase}`}>{estado.etiqueta}</span></div><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{campania.codigo} · Nuevos registros hasta el {ultimoDiaDeRegistro(campania.finNuevosRegistros)} inclusive.</p></div></div>
         {estaActiva && <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><CheckCircle2 size={15} />Banner público habilitado</span>}
       </div>
 
