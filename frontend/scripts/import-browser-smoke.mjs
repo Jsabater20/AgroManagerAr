@@ -21,6 +21,8 @@ const requests=[];
 const exceptions=[];
 const fields=[];
 const receipts=new Map();
+const campaigns=[];
+const crops=[{id:31,nombre:'Soja'},{id:32,nombre:'soja'}];
 let profile={id:7,nombre:'Productor de prueba',apellido:'Local',email:'stage8@example.invalid',rolGlobal:'USER',usuarioOrganizacionId:3,organizaciones:[{id:3,nombre:'Establecimiento local',propietarioId:7,plan:'PRO'}]};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitFor(action,label){
@@ -60,6 +62,12 @@ try{
     let status=200;
     if(path==='/users/profile')result=profile;
     else if(path==='/campos')result=fields;
+    else if(path==='/cultivos')result=crops;
+    else if(path==='/siembras')result=[];
+    else if(path==='/campanias'){
+      if(request.method==='POST'){result={id:41,...body,fechaFin:null};campaigns.push(result);}else result=campaigns;
+    }
+    else if(path==='/importaciones/agricultura/siembras-historicas')result={importados:body.siembras.length};
     else if(path==='/organizaciones/3/miembros/actual')result={id:17,activo:true,modulos:[{moduloNombre:'Finanzas',activo:true}],campos:[]};
     else if(path==='/organizaciones/3/equipo/responsables')result={miembrosModulo:[],porCampo:{},porRecurso:{}};
     else if(path==='/importaciones/historial')result={items:[],total:0,page:1,pages:1,esOwner:profile.id===7};
@@ -106,7 +114,7 @@ try{
   await command('DOM.setFileInputFiles',{nodeId:fileInput.nodeId,files:[csv]});
   await waitFor(()=>visible('2 registros detectados'),'archivo local');
   await input('¿Qué contiene esta hoja?','campos');await click('Revisar esta hoja');await waitFor(()=>visible('Preparar la revisión'),'preparación');
-  await click('Continuar con columnas y relaciones');await waitFor(()=>visible('Completar y corregir sin ir uno por uno'),'revisión');
+  await click('Continuar con columnas y relaciones');await waitFor(()=>visible('Vista previa de los registros'),'revisión');
   await click('Incluir solo filas válidas');
   await evaluate('[...document.querySelectorAll("label")].find(item=>item.innerText.includes("Revisé las columnas")).querySelector("input").click()');
   await click('Confirmar 1 registros');await waitFor(()=>visible('Reintentar confirmación original'),'respuesta incierta');
@@ -133,13 +141,31 @@ try{
   await waitFor(()=>evaluate('[...document.querySelectorAll("input")].some(item=>item.ariaLabel==="Nombre fila 2"&&item.value==="Campo Este")'),'encabezados de campos');
   await click('Cerrar');await click('Importar lotes');
   await waitFor(()=>visible('Importar lotes agrícolas'),'acceso directo de lotes');await click('Cerrar');
+  await command('Page.navigate',{url:origin+'/org/3/siembras'});
+  await waitFor(()=>visible('Registros de siembra y estado de cultivos'),'pantalla de siembras');
+  await click('Importar siembras');
+  const sowingCsv=join(scratch,'Siembras anteriores.csv');await writeFile(sowingCsv,'Lote;Cultivo;Fecha de siembra;Campaña\nNorte;Soja;2025-11-12;2025/2026\nNorte;Soja;2026-01-03;2025/2026\n','utf8');
+  const sowingDocument=await command('DOM.getDocument');const sowingInput=await command('DOM.querySelector',{nodeId:sowingDocument.root.nodeId,selector:'[role=dialog] input[type=file]'});
+  await command('DOM.setFileInputFiles',{nodeId:sowingInput.nodeId,files:[sowingCsv]});await click('Usar esta hoja y revisar columnas');
+  await waitFor(()=>visible('Necesitamos que revises 2 datos'),'problemas agrupados de siembra');
+  await evaluate('(()=>{const item=[...document.querySelectorAll("select")].find(item=>item.ariaLabel==="Resolver Cultivo Soja");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(item,"Soja · #31");item.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await click('Son siembras anteriores');
+  await evaluate('(()=>{const item=[...document.querySelectorAll("select")].find(item=>item.ariaLabel==="Completar estado histórico");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(item,"COSECHADA");item.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await click('Crear campaña «2025/2026»');await input('Fecha de inicio','2025-01-01');
+  await evaluate('[...document.querySelectorAll("label")].find(item=>item.innerText.includes("Revisé los existentes")).querySelector("input").click()');await click('Confirmar creación');
+  await waitFor(()=>visible('2 listos'),'siembras resueltas');
+  await command('Page.captureScreenshot',{format:'png'}).then(result=>writeFile(join(scratch,'siembras-resueltas.png'),Buffer.from(result.data,'base64')));
+  await evaluate('[...document.querySelectorAll("label")].find(item=>item.innerText.includes("Revisé las columnas")).querySelector("input").click()');await click('Confirmar 2 registros');
+  await waitFor(()=>visible('Se importaron 2 registros.'),'importación histórica confirmada');
+  const sowingWrite=requests.find(item=>item.path==='/importaciones/agricultura/siembras-historicas');
+  assert.equal(sowingWrite.body.siembras.length,2);assert.ok(sowingWrite.body.siembras.every(item=>item.estado==='COSECHADA'&&item.tipoCultivoId===31&&item.campaniaId===41));
   profile={...profile,id:8,email:'member@example.invalid',organizaciones:[{id:3,nombre:'Establecimiento local',propietarioId:7,plan:'FREE'}]};
   await identity();await waitFor(()=>visible('Traé tus planillas'),'miembro');
   assert.equal(await visible('¿Cómo querés empezar?'),false);
   assert.deepEqual(await evaluate('[...document.querySelector("#import-kind").options].map(item=>item.value).filter(Boolean)'),['finanzas']);
   assert.equal(requests.filter(item=>item.path==='/campos/inicio'&&item.method==='POST').length,1);
   assert.deepEqual(exceptions,[]);
-  console.log('Navegador OK: bienvenida, revisión, guardado conjunto, CSV parcial, reintento idempotente, IndexedDB, móvil web, claro/oscuro y permisos de miembro.');
+  console.log('Navegador OK: bienvenida, CSV parcial, reintento idempotente, IndexedDB, claro/oscuro, permisos y siembras históricas con cultivo ambiguo y campaña faltante.');
   console.log('API completamente simulada; no se contactó producción. Evidencia temporal: '+scratch);
 }catch(error){
   console.error(await debug().catch(()=>''));

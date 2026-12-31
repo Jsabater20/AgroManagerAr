@@ -12,8 +12,8 @@ export interface DomainColumn extends ImportField {
   target?: string;
   relation?: boolean;
 }
-export interface ImportChoice { id: number; nombre: string; aliases?: string[]; parentId?: number; parentName?: string; date?: string; endDate?: string|null; unit?: string; resourceType?:string }
-export interface DomainContext { choices?: Record<string,ImportChoice[]>; existingNames?: string[]; member?: boolean }
+export interface ImportChoice { id: number; nombre: string; aliases?: string[]; parentId?: number; parentName?: string; date?: string; endDate?: string|null; unit?: string; resourceType?:string; detail?:string }
+export interface DomainContext { choices?: Record<string,ImportChoice[]>; existingNames?: string[]; member?: boolean; activeSowingLotIds?:number[] }
 const column = (id:string,label:string,options:Partial<DomainColumn>={}):DomainColumn => ({id,label,aliases:[label],...options});
 const date = (id:string,label:string,required=true) => column(id,label,{kind:'date',required});
 const numeric = (id:string,label:string,required=false,integer=false,min=0) => column(id,label,{kind:integer?'integer':'number',required,min});
@@ -43,7 +43,7 @@ export const domainSpecs:Record<DomainImportMode,{title:string;fields:DomainColu
   tambo:{title:'ordeñes',fields:[date('fecha','Fecha'),column('turno','Turno',{required:true,values:['MANANA','TARDE','UNICO']}),numeric('litros','Litros',true,false,0.01),relation('animal','Vaca / caravana','animalId',false),note],note:'Importá los animales primero si querés asociarlos. Dejar la vaca vacía registra el tanque general; no se inventan animales.',queryKeys:['tambo','tambo-resumen']},
   galpones:{title:'galpones avícolas',fields:[name,type(['POSTURA','ENGORDE','RECRIA','OTRO']),numeric('capacidad','Capacidad',false,true,1),note],note:'Primero los galpones y después sus registros diarios. No se crean registros de producción al importar un galpón. Hasta 100 galpones por confirmación, respetando tu plan.',queryKeys:['avicola','avicola-resumen'],maxRows:100},
   'registros-avicolas':{title:'registros diarios avícolas',fields:[relation('galpon','Galpón','galponId'),date('fecha','Fecha'),numeric('avesPresentes','Aves presentes',true,true),numeric('huevos','Huevos',false,true),numeric('mortandad','Mortandad',false,true),numeric('alimentoKg','Alimento kg'),numeric('pesoPromedioGr','Peso promedio gr'),note],note:'Un registro por galpón activo y fecha. Creá o importá los galpones antes de cargar la producción.',queryKeys:['avicola','avicola-resumen']},
-  siembras:{title:'siembras',fields:[field(false),relation('lote','Lote','loteId'),relation('cultivo','Cultivo','tipoCultivoId'),date('fecha','Fecha de siembra'),numeric('densidad','Densidad'),relation('campania','Campaña','campaniaId',false),note],note:'Orden: campos → lotes → tipos de cultivo → siembras. Las nuevas siembras quedan en curso: solo se admite una por lote y el lote no puede tener otra en curso. No uses esta carga para migrar varias campañas históricas del mismo lote; todavía no admite estados históricos. No se inventan cultivos, lotes ni campañas.',queryKeys:['siembras']},
+  siembras:{title:'siembras',fields:[field(false),relation('lote','Lote','loteId'),relation('cultivo','Cultivo','tipoCultivoId'),date('fecha','Fecha de siembra'),numeric('densidad','Densidad'),relation('campania','Campaña','campaniaId',false),note],note:'Una siembra en curso por lote. Para campañas anteriores, elegí Siembras anteriores e indicá su estado. No se crean cultivos ni campañas sin confirmar.',queryKeys:['siembras']},
   cosechas:{title:'cosechas agrícolas',fields:[relation('siembra','Siembra','siembraId',false),column('campo','Campo'),column('lote','Lote'),column('cultivo','Cultivo'),date('fechaSiembra','Fecha de siembra',false),date('fechaCosecha','Fecha de cosecha'),numeric('kgHa','Rendimiento kg/ha',true),numeric('totalKg','Total kg',true),{...numeric('humedad','Humedad'),max:100},note],note:'Primero registrá la siembra. Podés identificarla por lote, cultivo, campo y fecha, o elegirla en Resolver destinos. No se cambia el estado de la siembra.',queryKeys:['siembras']},
   aplicaciones:{title:'aplicaciones de insumos',fields:[relation('siembra','Siembra','siembraId',false),column('campo','Campo'),column('lote','Lote'),column('cultivo','Cultivo'),relation('insumo','Insumo','insumoId'),date('fecha','Fecha'),numeric('cantidad','Cantidad',true),column('unidad','Unidad',{required:true}),note],note:'Primero siembras e insumos. Se vincula cada aplicación a su siembra sin crear movimientos de stock ni gastos adicionales.',queryKeys:['siembras']},
   cultivos:{title:'cultivos frutihortícolas',fields:[field(),name,column('especie','Especie',{required:true}),column('sistema','Sistema',{required:true,values:['HUERTA','INVERNADERO','CAMPO_ABIERTO','MONTE_FRUTAL','OTRO']}),date('fechaInicio','Fecha de inicio'),column('variedad','Variedad'),date('fechaEstimadaCosecha','Fecha estimada de cosecha',false),numeric('superficieM2','Superficie m²'),numeric('cantidadPlantas','Cantidad de plantas',false,true),note],note:'Primero elegí o prepará el campo. Después importá sus cultivos y, por último, las cosechas.',queryKeys:['frutihorticultura']},
@@ -65,16 +65,16 @@ export function domainImportWarnings(mode:DomainImportMode,rows:Record<string,st
 const extraAliases:Record<string,string[]>={hectareas:['ha','has','superficie ha','superficie hectareas'],campo:['establecimiento'],lote:['potrero','cuadro'],cultivo:['grano','especie'],avesPresentes:['aves','cantidad aves'],alimentoKg:['alimento','consumo kg'],tipo:['actividad'],monto:['importe','valor'],fecha:['dia'],turno:['ordene'],animal:['animal','vaca','caravana'],densidad:['semillas por hectarea','kg ha'],galpon:['nombre galpon'],huevos:['produccion huevos'],mortandad:['bajas'],fechaCosecha:['cosecha'],kgHa:['rinde','rendimiento kg ha','rendimientoKgHa'],totalKg:['kg totales','produccion'],destinoCultivo:['cultivo'],cuadro:['cuadro'],campania:['campana','ciclo']};
 for(const spec of Object.values(domainSpecs))for(const item of spec.fields)item.aliases=[...new Set([...item.aliases,...(extraAliases[item.id]??[])])];
 export const importName = (value:string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[ _-]+/g,' ');
-export const choiceLabel = (choice:ImportChoice) => choice.nombre+(choice.resourceType?' · '+choice.resourceType:'')+' · #'+choice.id;
+export const choiceLabel = (choice:ImportChoice) => choice.nombre+(choice.detail?' — '+choice.detail:'')+(choice.resourceType?' · '+choice.resourceType:'')+' · #'+choice.id;
 export function resolveImportChoice(raw:string,options:ImportChoice[],label:string):ImportChoice {
-  const matches=options.filter(item=>choiceLabel(item)===raw||[item.nombre,...(item.aliases??[])].some(name=>importName(name)===importName(raw)));
+  const matches=[...new Map(options.filter(item=>choiceLabel(item)===raw||[item.nombre,...(item.aliases??[])].some(name=>importName(name)===importName(raw))).map(item=>[item.resourceType+':'+item.id,item])).values()];
   if(matches.length!==1)throw Error(label+': '+(matches.length?'hay más de una coincidencia':'no se encontró el destino')+'. Usá Resolver destinos o preparalo primero.');
   return matches[0];
 }
 export function prepareDomainRow(mode:DomainImportMode,row:Record<string,string>,context:DomainContext={}):Record<string,unknown> {
   const data:Record<string,unknown>={};
   const choicesFor=(id:string)=>{
-    const choices=context.choices?.[id]??[];
+    const choices=id==='campania'?campaignImportChoices(context.choices?.[id]??[]):context.choices?.[id]??[];
     if(id==='recurso')return choices.filter(item=>importName(item.resourceType??'')===importName(row.recursoTipo??''));
     if(mode==='lluvias'&&id==='lote'&&row.campo){const campo=resolveImportChoice(row.campo,context.choices?.campo??[],'Campo');return choices.filter(item=>item.parentId===campo.id);}
     if((mode==='siembras'||mode==='siembras-historicas')&&id==='lote'&&row.campo){const campo=resolveImportChoice(row.campo,context.choices?.campo??[],'Campo');return choices.filter(item=>item.parentId===campo.id);}
@@ -110,7 +110,7 @@ export function prepareDomainRow(mode:DomainImportMode,row:Record<string,string>
     const lote=resolveImportChoice(row.lote,choicesFor('lote'),'Lote');
     if(data.campoId&&data.campoId!==lote.parentId)throw Error('El lote no pertenece al campo elegido.');
     delete data.campoId;
-    if(data.campaniaId){const campaign=resolveImportChoice(row.campania,context.choices?.campania??[],'Campaña');if(campaign.date&&String(data.fecha)<campaign.date.slice(0,10)||campaign.endDate&&String(data.fecha)>campaign.endDate.slice(0,10))throw Error('La fecha no está dentro de la campaña.');}
+    if(data.campaniaId){const campaign=resolveImportChoice(row.campania,campaignImportChoices(context.choices?.campania??[]),'Campaña');if(campaign.date&&String(data.fecha)<campaign.date.slice(0,10)||campaign.endDate&&String(data.fecha)>campaign.endDate.slice(0,10))throw Error('La fecha no está dentro de la campaña.');}
     data.fechaSiembra=data.fecha;delete data.fecha;
   }
   if(mode==='cosechas'||mode==='aplicaciones'){
@@ -130,6 +130,54 @@ export function prepareDomainRow(mode:DomainImportMode,row:Record<string,string>
 }
 export function applyDomainDefaults(row:Record<string,string>,mapping:Partial<Record<string,string>>,defaults:Record<string,string>={}){
   return {...row,...Object.fromEntries(Object.entries(defaults).filter(([key])=>!mapping[key]))};
+}
+export function campaignImportChoices(choices:ImportChoice[]):ImportChoice[]{
+  return choices.map(choice=>{
+    const years=choice.nombre.trim().match(/^(\d{4})\s*[/-]\s*(\d{2}|\d{4})$/);
+    if(!years)return choice;
+    const start=Number(years[1]);
+    const end=years[2].length===4?Number(years[2]):Math.floor(start/100)*100+Number(years[2])+(Number(years[2])<start%100?100:0);
+    return {...choice,aliases:[...(choice.aliases??[]),start+'/'+end,start+'-'+end,start+'/'+String(end).slice(-2),start+'-'+String(end).slice(-2)]};
+  });
+}
+export function domainRelationOptions(mode:DomainImportMode,row:Record<string,string>,context:DomainContext,id:string):ImportChoice[]{
+  let options=context.choices?.[id]??[];
+  if(id==='campania')options=campaignImportChoices(options);
+  if(id==='recurso')options=options.filter(item=>importName(item.resourceType??'')===importName(row.recursoTipo??''));
+  if(id==='lote'&&row.campo&&['siembras','siembras-historicas','lluvias'].includes(mode)){
+    const parent=resolveImportChoice(row.campo,context.choices?.campo??[],'Campo');options=options.filter(item=>item.parentId===parent.id);
+  }
+  return [...new Map(options.map(item=>[item.resourceType+':'+item.id,item])).values()];
+}
+export function domainRelationProblems(mode:DomainImportMode,rows:Record<string,string>[],context:DomainContext,excluded:Record<number,boolean>={}){
+  const groups=new Map<string,{key:string;field:DomainColumn;value:string;rows:number[];options:ImportChoice[];ambiguous:boolean}>();
+  for(const field of domainSpecs[mode].fields.filter(item=>item.relation))rows.forEach((row,index)=>{
+    if(excluded[index])return;
+    const value=row[field.id]?.trim()??'';
+    if(!value&&!field.required)return;
+    let options:ImportChoice[];
+    try{options=domainRelationOptions(mode,row,context,field.id);}catch{return;}
+    const matches=options.filter(item=>choiceLabel(item)===value||[item.nombre,...(item.aliases??[])].some(name=>importName(name)===importName(value)));
+    if(matches.length===1)return;
+    const key=JSON.stringify([field.id,value,field.id==='lote'?row.campo:field.id==='recurso'?row.recursoTipo:'']);
+    const group=groups.get(key)??{key,field,value,rows:[],options:matches.length>1?matches:options,ambiguous:matches.length>1};
+    group.rows.push(index);groups.set(key,group);
+  });
+  return [...groups.values()];
+}
+export function sowingImportIssues(mode:DomainImportMode,rows:Record<string,string>[],context:DomainContext,excluded:Record<number,boolean>={}){
+  const issues:Record<number,string>={};
+  if(mode!=='siembras')return issues;
+  const lots=new Map<number,number[]>();
+  rows.forEach((row,index)=>{
+    if(excluded[index]||!row.lote?.trim())return;
+    try{const lot=resolveImportChoice(row.lote,domainRelationOptions(mode,row,context,'lote'),'Lote');lots.set(lot.id,[...(lots.get(lot.id)??[]),index]);}catch{return;}
+  });
+  for(const [lot,indices]of lots){
+    const message=context.activeSowingLotIds?.includes(lot)?'Este lote ya tiene una siembra en curso. Finalizala o importá el registro como histórico.':indices.length>1?'Hay varias siembras para este lote. Dejá una en curso o elegí Siembras anteriores.':'';
+    if(message)indices.forEach(index=>{issues[index]=message;});
+  }
+  return issues;
 }
 export function domainRowKey(mode:DomainImportMode,data:Record<string,unknown>):string {
   const keys:Record<DomainImportMode,string[]>={lluvias:['campoId','loteId','fecha'],trabajos:['usuarioOrganizacionId','recursoTipo','recursoId','titulo','fechaInicio'],'costos-estimados':['recursoTipo','recursoId','rubro','descripcion','monto','fecha'],'costos-reales':['actividadId','rubro','descripcion','monto','fecha'],'lotes-ganaderos':['nombre'],pesajes:['animalId','fecha'],preneces:['animalId','fechaInicio'],'controles-ganaderos':['loteGanaderoId','fecha'],campos:['nombre'],lotes:['campoId','nombre'],campanias:['nombre'],'siembras-historicas':['loteId','tipoCultivoId','fechaSiembra'],insumos:['nombre'],finanzas:['tipo','concepto','monto','fecha','campoId'],tambo:['animalId','fecha','turno'],galpones:['nombre'],'registros-avicolas':['galponId','fecha'],siembras:['loteId'],cosechas:['siembraId','fechaCosecha'],aplicaciones:['siembraId','insumoId','fecha'],cultivos:['campoId','nombre'],cuadros:['campoId','nombre'],'cosechas-fruti':['cultivoId','fechaCosecha'],'cosechas-yerba':['cuadroId','fechaCosecha'],tareas:['campoId','titulo','fechaProgramada'],mantenimientos:['tipo','fecha','descripcion','costo'],'gastos-maquinaria':['tipo','fecha','descripcion','monto']};

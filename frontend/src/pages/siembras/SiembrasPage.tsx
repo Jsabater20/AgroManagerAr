@@ -66,10 +66,10 @@ export default function SiembrasPage() {
   const [page, setPage] = useState(1);
 
   const { data: siembras, isLoading } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll() });
-  const { data: campos = [] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
-  const { data: cultivos = [] } = useQuery({ queryKey: ['cultivos', orgId], queryFn: () => cultivosApi.getAll() });
+  const { data: campos = [],isPending:camposLoading,isError:camposError,refetch:reloadCampos } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
+  const { data: cultivos = [],isPending:cultivosLoading,isError:cultivosError,refetch:reloadCultivos } = useQuery({ queryKey: ['cultivos', orgId], queryFn: () => cultivosApi.getAll() });
   const { data: insumos = [] } = useQuery({ queryKey: ['insumos', orgId], queryFn: () => insumosApi.getAll() });
-  const { data: campanias = [] } = useQuery({
+  const { data: campanias = [],isPending:campaniasLoading,isError:campaniasError,refetch:reloadCampanias } = useQuery({
     queryKey: ['campanias', orgId],
     queryFn: campaniasApi.getAll,
     enabled: showModal || showImportModal,
@@ -134,7 +134,7 @@ export default function SiembrasPage() {
 
   return (
     <div>
-      {showImportModal && <SiembrasImportModal onClose={() => setShowImportModal(false)} campos={campos} cultivos={cultivos} campanias={campanias} />}
+      {showImportModal && <SiembrasImportModal onClose={() => setShowImportModal(false)} campos={campos} cultivos={cultivos} campanias={campanias} loading={camposLoading||cultivosLoading||campaniasLoading||isLoading} loadError={camposError||cultivosError||campaniasError} onRetry={()=>Promise.all([reloadCampos(),reloadCultivos(),reloadCampanias()])} activeLotIds={(siembras??[]).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId)} />}
       {showCosechaImportModal && <CosechasImportModal onClose={() => setShowCosechaImportModal(false)} siembras={siembras ?? []} />}
       {showAplicacionesImportModal && <AplicacionesImportModal onClose={() => setShowAplicacionesImportModal(false)} siembras={siembras ?? []} insumos={insumos} />}
       <div className="mobile-page-heading flex items-center justify-between mb-6">

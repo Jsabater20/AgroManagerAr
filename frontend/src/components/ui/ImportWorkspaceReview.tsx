@@ -42,7 +42,8 @@ export default function ImportWorkspaceReview({ id, mode, sheet, format, owner, 
     <section className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-slate-300 bg-white p-5 text-slate-900 shadow-xl dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
       <h2 className="text-lg font-bold">Preparar la revisión</h2>
       <ImportDraftSave disabled={context.isFetching} snapshot={()=>({...draft,sheet:resolvedSheet,prepared:resolvedSheet,format,numberFormat:format,targetId:target?Number(target):undefined})} save={onSaveDraft}/>
-      <p className="text-sm">Se reutilizarán los registros existentes cuando la coincidencia sea única. Si hay nombres repetidos, deberás elegir el destino; no se crearán registros por suposición.</p>
+      <p className="text-sm">Continuá para revisar los datos. Te vamos a pedir ayuda solo con los que falten o no tengan una coincidencia clara.</p>
+      <details className="rounded-xl border border-slate-300 p-3 dark:border-slate-600"><summary className="cursor-pointer text-sm font-semibold">Preparar registros relacionados (opcional)</summary><div className="mt-3 space-y-3">
       {owner&&<ImportPreparationPanel/>}
       {owner&&(mode==='siembras'||mode==='siembras-historicas')&&<ImportCatalogPreparation onCreated={()=>context.refetch()}/>}
       {owner&&(importDependencies[mode]??[]).map(parent=><button key={parent} type="button" onClick={()=>setParentMode(parent)} className="mr-2 rounded-lg border px-3 py-2 text-sm">Preparar un destino de {parent}</button>)}
@@ -51,6 +52,7 @@ export default function ImportWorkspaceReview({ id, mode, sheet, format, owner, 
       {!owner&&<p className="text-sm">Si falta un campo o lote, pedile al owner que lo prepare. No se guardará esta hoja hasta que confirmes la revisión.</p>}
       {context.data?.context?.choices&&<ul className="list-inside list-disc text-sm">{Object.entries(context.data.context.choices).map(([name,options])=><li key={name}>{name}: {options.length} destinos disponibles{options.length?'':'. Prepará primero los registros relacionados.'}</li>)}</ul>}
       <button type="button" disabled={context.isFetching} onClick={()=>void context.refetch()} className="rounded-lg border px-3 py-2">Actualizar destinos después de prepararlos</button>
+      </div></details>
       {context.isPending && <p role="status">Verificando tus accesos y los registros de destino…</p>}
       {context.isError && <><p role="alert">{getErrorMessage(context.error, 'No pudimos cargar los destinos. Revisá tus accesos o pedile ayuda al owner. No se importó ningún registro.')}</p><button type="button" onClick={() => void context.refetch()} className="rounded-lg border px-3 py-2">Reintentar</button></>}
       {historical && context.data && <label className="block">¿A qué maquinaria pertenece toda esta hoja?<select className="input mt-2 w-full" value={target} onChange={event => setTarget(event.target.value)}><option value="">Elegir maquinaria</option>{context.data.maquinarias?.map(item => <option key={item.id} value={item.id}>{item.nombre} · #{item.id}</option>)}</select><span className="mt-2 block text-sm">Si hay varios equipos en la misma hoja, separalos antes de importar. No se asignarán por suposición.</span></label>}

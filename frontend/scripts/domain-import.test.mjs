@@ -7,7 +7,7 @@ const compile = source => ts.transpileModule(source,{compilerOptions:{target:ts.
 const url = source => 'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 const reader=compile(await readFile(new URL('../src/lib/flexibleImport.ts',import.meta.url),'utf8')).replace("'xlsx'",JSON.stringify(import.meta.resolve('xlsx')));
 const domain=compile(await readFile(new URL('../src/lib/domainImport.ts',import.meta.url),'utf8')).replace("'./flexibleImport'",JSON.stringify(url(reader)));
-const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel,applyDomainDefaults}=await import(url(domain));
+const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel,applyDomainDefaults,domainRelationProblems,sowingImportIssues}=await import(url(domain));
 const context={choices:{miembro:[{id:20,nombre:'Ana'}],recurso:[{id:1,nombre:'El Ombú',resourceType:'CAMPO'}],actividad:[{id:21,nombre:'Revisar'}],movimiento:[{id:22,nombre:'Gasoil'}],loteGanadero:[{id:13,nombre:'Rodeo'}],campo:[{id:1,nombre:'El Ombú'}],lote:[{id:2,nombre:'Norte',parentId:1}],cultivo:[{id:3,nombre:'Maíz'}],siembra:[{id:4,nombre:'Siembra 2026',date:'2026-01-01',aliases:['Norte','Maíz'],parentName:'El Ombú'}],insumo:[{id:5,nombre:'Urea'}],galpon:[{id:6,nombre:'Postura'}],animal:[{id:7,nombre:'Vaca',aliases:['00001']}],destinoCultivo:[{id:8,nombre:'Tomates'}],cuadro:[{id:9,nombre:'Cuadro 1'}]}};
 const samples={
   lluvias:{campo:'El Ombú',lote:'Norte',fecha:'2025-02-01',milimetros:'12'},
@@ -95,10 +95,35 @@ test('avisa los valores avícolas por defecto sin confundir cero con vacío ni m
   assert.equal(prepared.alimentoKg,undefined);
 });
 
-test('siembras advierte que no es un migrador de estados históricos',()=>{
-  assert.match(domainSpecs.siembras.note,/quedan en curso/);
-  assert.match(domainSpecs.siembras.note,/campañas históricas/);
+test('las siembras actuales se distinguen de las históricas sin suponer un estado',()=>{
+  assert.match(domainSpecs.siembras.note,/en curso/);
+  assert.match(domainSpecs.siembras.note,/Siembras anteriores/);
   assert.equal(prepareDomainRow('siembras',samples.siembras,context).estado,undefined);
+});
+test('agrupa los cultivos ambiguos y campañas desconocidas una sola vez para todas sus filas',()=>{
+  const choices={...context.choices,cultivo:[{id:3,nombre:'Soja'},{id:14,nombre:'soja'}],campania:[]};
+  const rows=[{...samples.siembras,cultivo:'Soja',campania:'2025/2026'},{...samples.siembras,cultivo:'Soja',campania:'2025/2026'}];
+  const problems=domainRelationProblems('siembras',rows,{choices});
+  assert.equal(problems.length,2);
+  assert.equal(problems.find(item=>item.field.id==='cultivo').ambiguous,true);
+  assert.deepEqual(problems.find(item=>item.field.id==='campania').rows,[0,1]);
+  assert.deepEqual(domainRelationProblems('siembras',rows,{choices},{0:true,1:true}),[]);
+});
+test('una campaña existente se reconoce aunque la planilla cambie el separador o abrevie el año',()=>{
+  const choices={...context.choices,campania:[{id:8,nombre:'2025-2026',date:'2025-01-01',endDate:'2026-12-31'}]};
+  for(const name of ['2025/2026','2025/26','2025-2026'])assert.equal(prepareDomainRow('siembras',{...samples.siembras,campania:name},{choices}).campaniaId,8);
+});
+test('no declara ambiguo un mismo ID repetido, pero exige elegir entre cultivos realmente distintos',()=>{
+  assert.equal(resolveImportChoice('Soja',[{id:1,nombre:'Soja'},{id:1,nombre:'Soja'}],'Cultivo').id,1);
+  assert.throws(()=>resolveImportChoice('Soja',[{id:1,nombre:'Soja'},{id:2,nombre:'Soja'}],'Cultivo'),/más de una/);
+});
+test('varias campañas de un lote requieren elegir históricos; no se crean dos siembras activas',()=>{
+  const rows=[samples.siembras,{...samples.siembras,fecha:'2025-01-01'}];
+  assert.equal(Object.keys(sowingImportIssues('siembras',rows,context)).length,2);
+  assert.deepEqual(sowingImportIssues('siembras-historicas',rows,context),{});
+  assert.deepEqual(sowingImportIssues('siembras',rows,context,{1:true}),{});
+  assert.match(sowingImportIssues('siembras',[samples.siembras],{...context,activeSowingLotIds:[2]})[0],/ya tiene/);
+  assert.throws(()=>prepareDomainRow('siembras-historicas',samples.siembras,context),/Estado/);
 });
 test('históricos agrícolas exigen estado cerrado y distinguen campañas por fecha, no solo por lote',()=>{
   assert.throws(()=>prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],estado:'EN_CURSO'},context),/COSECHADA/);

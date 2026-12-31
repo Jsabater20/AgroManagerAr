@@ -76,7 +76,8 @@ export async function loadWorkspaceImportContext(mode: WorkspaceImportMode, owne
   if (mode === 'siembras'||mode==='siembras-historicas') {
     const cultivos = await cultivosApi.getAll();
     const campanias = owner ? await campaniasApi.getAll() : [];
-    return { context: { choices: { campo: campos, lote: campos.flatMap(campo => (campo.lotes ?? []).map(lote => ({ id: lote.id, nombre: lote.nombre, aliases: [lote.nombre + ' — ' + campo.nombre], parentId: campo.id, parentName: campo.nombre }))), cultivo: cultivos, campania: campanias.map(item => ({ id: item.id, nombre: item.nombre, date: item.fechaInicio, endDate: item.fechaFin })) } } };
+    const activeSowingLotIds=mode==='siembras'?(await siembrasApi.getAll()).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId):[];
+    return { context: { activeSowingLotIds,choices: { campo: campos, lote: campos.flatMap(campo => (campo.lotes ?? []).map(lote => ({ id: lote.id, nombre: lote.nombre, aliases: [lote.nombre + ' — ' + campo.nombre], parentId: campo.id, parentName: campo.nombre }))), cultivo: cultivos, campania: campanias.map(item => ({ id: item.id, nombre: item.nombre, date: item.fechaInicio, endDate: item.fechaFin })) } } };
   }
   return { context: {} };
 }

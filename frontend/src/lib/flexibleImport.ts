@@ -43,7 +43,15 @@ export function validateImportContainer(bytes: ArrayBuffer, filename: string) {
 }
 export function readImportWorkbook(bytes: ArrayBuffer, filename: string): XLSX.WorkBook {
   validateImportContainer(bytes,filename);
-  const book = XLSX.read(bytes,{type:'array',cellDates:true,cellFormula:true,cellNF:true,cellText:true,raw:true,sheetRows:20001,bookVBA:false,cellHTML:false});
+  const csv=filename.toLowerCase().endsWith('.csv');
+  let content:string|ArrayBuffer=bytes;
+  if(csv){
+    const prefix=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));
+    if(prefix[0]===255&&prefix[1]===254)content=new TextDecoder('utf-16le').decode(bytes);
+    else if(prefix[0]===254&&prefix[1]===255)content=new TextDecoder('utf-16be').decode(bytes);
+    else try{content=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{content=new TextDecoder('windows-1252').decode(bytes);}
+  }
+  const book = XLSX.read(content,{type:csv?'string':'array',cellDates:true,cellFormula:true,cellNF:true,cellText:true,raw:true,sheetRows:20001,bookVBA:false,cellHTML:false});
   if (!book.SheetNames.length || book.SheetNames.length>30) throw Error('El libro debe tener entre 1 y 30 hojas.');
   for (const name of book.SheetNames) {
     const sheet = book.Sheets[name];

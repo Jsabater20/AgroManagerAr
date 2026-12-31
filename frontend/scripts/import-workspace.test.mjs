@@ -35,6 +35,17 @@ test('reconoce campos y lotes con encabezados habituales sin confundir el campo 
     [{Establecimiento:'La Esperanza',Potrero:'Sur','Superficie ha':25},'lotes'],
   ])assert.equal(suggestImportDestinations(XLSX.utils.json_to_sheet([values]),allowed)[0].mode,mode);
 });
+test('lee CSV con tildes y ñ sin perder la columna Campaña ni los ceros iniciales',()=>{
+  const bytes=new TextEncoder().encode('Campaña;Cultivo;caravana\n2025/2026;Maíz;000123\n').buffer;
+  const book=readImportWorkbook(bytes,'Siembras.csv');
+  const prepared=prepareWorkspaceSheet(book.Sheets[book.SheetNames[0]],1,'Siembras.csv','Datos');
+  assert.ok(prepared.headers.includes('Campaña'));
+  assert.equal(prepared.rows[0].Cultivo,'Maíz');
+  assert.equal(prepared.rows[0].caravana,'000123');
+  const latin=new Uint8Array([...Buffer.from('Campa','ascii'),241,...Buffer.from('a;Cultivo\n2025/2026;Ma','ascii'),237,...Buffer.from('z\n','ascii')]).buffer;
+  const old=readImportWorkbook(latin,'Excel antiguo.csv');
+  assert.ok(prepareWorkspaceSheet(old.Sheets[old.SheetNames[0]],1,'Excel antiguo.csv','Datos').headers.includes('Campaña'));
+});
 test('los accesos de Campos reutilizan el importador existente y no escriben al abrirlos',async()=>{
   const component=await source('../src/components/campos/CamposImportActions.tsx');
   assert.match(component,/Importar campos/);assert.match(component,/Importar lotes/);
