@@ -3,6 +3,9 @@ import type { DomainImportMode } from '../lib/domainImport';
 import type { ImportSource } from '../lib/importSource';
 
 const destinations:Record<DomainImportMode,[string,string]>={
+  lluvias:['/importaciones/operaciones/lluvias','registros'],trabajos:['/importaciones/operaciones/trabajos','registros'],'costos-estimados':['/importaciones/operaciones/costos-estimados','registros'],'costos-reales':['/importaciones/operaciones/costos-reales','registros'],
+  'lotes-ganaderos':['/importaciones/ganaderia/lotes','registros'],pesajes:['/importaciones/ganaderia/pesajes','registros'],preneces:['/importaciones/ganaderia/preneces','registros'],'controles-ganaderos':['/importaciones/ganaderia/controles','registros'],
+  campos:['/importaciones/agricultura/campos','campos'],lotes:['/importaciones/agricultura/lotes','lotes'],campanias:['/importaciones/agricultura/campanias','campanias'],'siembras-historicas':['/importaciones/agricultura/siembras-historicas','siembras'],
   insumos:['/insumos/importar','insumos'],finanzas:['/finanzas/importar','movimientos'],tambo:['/tambo/importar','registros'],
   galpones:['/avicola/galpones/importar','galpones'],'registros-avicolas':['/avicola/registros/importar','registros'],
   siembras:['/siembras/importar','siembras'],cosechas:['/siembras/cosechas/importar','cosechas'],aplicaciones:['/siembras/aplicaciones/importar','aplicaciones'],

@@ -8,5 +8,6 @@ import { CostosProductivosService } from './costos-productivos.service';
   imports: [PrismaModule, PlanModule],
   controllers: [CostosProductivosController],
   providers: [CostosProductivosService],
+  exports: [CostosProductivosService],
 })
 export class CostosProductivosModule {}

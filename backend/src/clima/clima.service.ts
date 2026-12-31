@@ -206,11 +206,12 @@ export class ClimaService {
     usuarioId: number,
     organizacionId: number,
     dto: CreateRegistroPrecipitacionDto,
+    transaction?: Prisma.TransactionClient,
   ) {
     await this.obtenerCampoAutorizado(usuarioId, organizacionId, dto.campoId);
     await this.validarLote(dto.campoId, dto.loteId);
     const fecha = this.normalizarFecha(dto.fecha);
-    return this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       const creado = await tx.registroPrecipitacion.create({
         data: {
           organizacionId,
@@ -231,7 +232,8 @@ export class ClimaService {
         },
       });
       return creado;
-    });
+    };
+    return transaction ? write(transaction) : this.prisma.$transaction(write);
   }
 
   async actualizarPrecipitacion(

@@ -163,7 +163,6 @@ export class MaquinariasService {
     if(dto.idempotencyKey) return this.importRequests.run(organizacionId,usuarioId,'MAQUINARIAS',dto.idempotencyKey,dto,
       tx=>this.importar(usuarioId,organizacionId,{...dto,idempotencyKey:undefined},tx));
     const database=transaction??this.prisma;
-    if(transaction) await this.planService.checkMaquinariasBatchLimit(organizacionId,dto.maquinarias.length,transaction);
     if (!dto.maquinarias.length) throw new NotFoundException('La planilla no contiene maquinarias para importar.');
     for (const item of dto.maquinarias) {
       if (!item.nombre.trim()) throw new ForbiddenException('Hay nombres vacíos.');
@@ -189,6 +188,7 @@ export class MaquinariasService {
       throw new ForbiddenException('Ya existe una maquinaria con ese nombre o patente en la organización.');
     }
     const write = async (tx: Prisma.TransactionClient) => {
+      await this.planService.checkMaquinariasBatchLimit(organizacionId,dto.maquinarias.length,tx);
       const creadas: MaquinariaModel[] = [];
       for (const item of dto.maquinarias) {
         creadas.push(await tx.maquinaria.create({ data: {

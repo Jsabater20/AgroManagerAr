@@ -16,17 +16,21 @@ import ResponsablesEquipo from '../equipo/ResponsablesEquipo';
 import { useAuthStore } from '../../store/auth.store';
 import SectionGuide from './SectionGuide';
 import MobileNavigation from './MobileNavigation';
+import DailyActions from './DailyActions';
 
 export default function Layout() {
   const { orgId } = useParams<{ orgId: string }>();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [helpScope, setHelpScope] = useState<string|null>(null);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const usuario = useAuthStore((state) => state.usuario);
   const activeOrgId = useAuthStore((state) => state.activeOrgId());
   const { theme, toggle } = useThemeStore();
   const { open: searchOpen, setOpen: setSearchOpen } = useGlobalSearch();
-  const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding();
-  const isOwner = usuario?.organizaciones?.some((org) => org.id === Number(activeOrgId) && org.propietarioId === usuario.id) ?? false;
+  const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding(usuario?.id,Number(orgId));
+  const isOwner = usuario?.organizaciones?.some((org) => org.id === Number(orgId) && org.propietarioId === usuario.id) ?? false;
+  const onboardingScope = usuario?.id+':'+orgId;
+  const canOnboard = isOwner&&!['demo@agromanager.ar','demoempresa@agromanager.ar'].includes(usuario?.email?.toLowerCase()??'');
 
   if (!activeOrgId && usuario?.empresas?.length) {
     return <Navigate to="/empresa/estado" replace />;
@@ -37,7 +41,7 @@ export default function Layout() {
       <a href="#app-main" className="sr-only fixed left-4 top-3 z-[100] rounded-lg bg-white px-4 py-3 font-semibold text-emerald-800 shadow-lg focus:not-sr-only">Ir al contenido</a>
       <DemoBanner />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-      {showOnboarding && isOwner && <OnboardingWizard onClose={dismissOnboarding} />}
+      {canOnboard&&(showOnboarding||helpScope===onboardingScope)&&<OnboardingWizard key={onboardingScope} onClose={()=>{dismissOnboarding();setHelpScope(null);}}/>}
 
       {/* Backdrop */}
       {sidebarOpen && (
@@ -101,6 +105,8 @@ export default function Layout() {
       {/* Contenido centrado */}
       <main id="app-main" tabIndex={-1} className="mx-auto max-w-[1100px] px-4 py-6 outline-none sm:px-6 sm:py-8">
         <PageBackButton />
+        {canOnboard&&<button type="button" onClick={()=>setHelpScope(onboardingScope)} className="mb-4 min-h-11 rounded-lg border border-emerald-600 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-slate-900 dark:text-emerald-200">Primeros pasos</button>}
+        {usuario&&<DailyActions orgId={Number(orgId)} owner={isOwner}/>}
         <SectionGuide />
         <Outlet />
         <ResponsablesEquipo />

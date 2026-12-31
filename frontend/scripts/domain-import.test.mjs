@@ -7,9 +7,15 @@ const compile = source => ts.transpileModule(source,{compilerOptions:{target:ts.
 const url = source => 'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 const reader=compile(await readFile(new URL('../src/lib/flexibleImport.ts',import.meta.url),'utf8')).replace("'xlsx'",JSON.stringify(import.meta.resolve('xlsx')));
 const domain=compile(await readFile(new URL('../src/lib/domainImport.ts',import.meta.url),'utf8')).replace("'./flexibleImport'",JSON.stringify(url(reader)));
-const {domainSpecs,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel}=await import(url(domain));
-const context={choices:{campo:[{id:1,nombre:'El Ombú'}],lote:[{id:2,nombre:'Norte',parentId:1}],cultivo:[{id:3,nombre:'Maíz'}],siembra:[{id:4,nombre:'Siembra 2026',date:'2026-01-01',aliases:['Norte','Maíz'],parentName:'El Ombú'}],insumo:[{id:5,nombre:'Urea'}],galpon:[{id:6,nombre:'Postura'}],animal:[{id:7,nombre:'Vaca',aliases:['00001']}],destinoCultivo:[{id:8,nombre:'Tomates'}],cuadro:[{id:9,nombre:'Cuadro 1'}]}};
+const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel}=await import(url(domain));
+const context={choices:{miembro:[{id:20,nombre:'Ana'}],recurso:[{id:1,nombre:'El Ombú',resourceType:'CAMPO'}],actividad:[{id:21,nombre:'Revisar'}],movimiento:[{id:22,nombre:'Gasoil'}],loteGanadero:[{id:13,nombre:'Rodeo'}],campo:[{id:1,nombre:'El Ombú'}],lote:[{id:2,nombre:'Norte',parentId:1}],cultivo:[{id:3,nombre:'Maíz'}],siembra:[{id:4,nombre:'Siembra 2026',date:'2026-01-01',aliases:['Norte','Maíz'],parentName:'El Ombú'}],insumo:[{id:5,nombre:'Urea'}],galpon:[{id:6,nombre:'Postura'}],animal:[{id:7,nombre:'Vaca',aliases:['00001']}],destinoCultivo:[{id:8,nombre:'Tomates'}],cuadro:[{id:9,nombre:'Cuadro 1'}]}};
 const samples={
+  lluvias:{campo:'El Ombú',lote:'Norte',fecha:'2025-02-01',milimetros:'12'},
+  trabajos:{miembro:'Ana',titulo:'Revisar',recursoTipo:'CAMPO',recurso:'El Ombú',fechaInicio:'2025-02-01',estado:'PENDIENTE',prioridad:'MEDIA'},
+  'costos-estimados':{recursoTipo:'CAMPO',recurso:'El Ombú',rubro:'COMBUSTIBLE',descripcion:'Gasoil',monto:'1000',fecha:'2025-02-01'},
+  'costos-reales':{actividad:'Revisar',movimiento:'Gasoil',rubro:'COMBUSTIBLE',descripcion:'Gasoil',monto:'1000',fecha:'2025-02-01'},
+  'lotes-ganaderos':{nombre:'Rodeo',sistema:'FEEDLOT',cantidadInicial:'30',fechaIngreso:'2025-01-01'},pesajes:{animal:'00001',fecha:'2025-02-01',peso:'300'},preneces:{animal:'00001',fechaInicio:'2025-01-01',fechaEstimadaParto:'2025-10-11',estado:'COMPLETADA'},'controles-ganaderos':{loteGanadero:'Rodeo',fecha:'2025-02-01',cantidadActual:'30',alimentoKg:'300',bajas:'0'},
+  campos:{nombre:'La Esperanza',hectareas:'150'},lotes:{campo:'El Ombú',nombre:'Norte',hectareas:'75'},campanias:{nombre:'2025/26',fechaInicio:'2025-07-01',fechaFin:'2026-06-30'},'siembras-historicas':{campo:'El Ombú',lote:'Norte',cultivo:'Maíz',fecha:'2025-10-01',estado:'COSECHADA'},
   insumos:{nombre:'Urea',tipo:'fertilizante',unidad:'kg'},finanzas:{tipo:'egreso',concepto:'Gasoil',monto:'15000.50',fecha:'30/12/2026',categoria:'combustible'},
   tambo:{fecha:'2026-12-30',turno:'mañana',litros:'200',animal:'00001'},galpones:{nombre:'Galpón 2',tipo:'postura',capacidad:'500'},
   'registros-avicolas':{galpon:'Postura',fecha:'2026-12-30',avesPresentes:'100',huevos:'80'},siembras:{campo:'El Ombú',lote:'Norte',cultivo:'Maíz',fecha:'2026-12-01'},
@@ -22,12 +28,77 @@ const samples={
 for(const [mode,row] of Object.entries(samples))test('contrato de datos para '+mode,()=>{
   const result=prepareDomainRow(mode,row,context);
   assert.ok(Object.keys(result).length);
-  assert.equal(result.estado,undefined);
+  assert.equal(result.estado,mode==='siembras-historicas'?'COSECHADA':mode==='preneces'?'COMPLETADA':mode==='trabajos'?'PENDIENTE':undefined);
   assert.equal(result.usuarioId,undefined);
   assert.equal(result.organizacionId,undefined);
   assert.equal(typeof domainRowKey(mode,result),'string');
 });
 test('todos los módulos de la etapa tienen contrato y muestra',()=>assert.deepEqual(Object.keys(domainSpecs).sort(),Object.keys(samples).sort()));
+test('los recursos del mismo nombre o ID se distinguen por tipo',()=>{
+  const choices={...context.choices,recurso:[{id:1,nombre:'El Ombú',resourceType:'CAMPO'},{id:1,nombre:'El Ombú',resourceType:'MAQUINARIA'}]};
+  assert.equal(prepareDomainRow('trabajos',samples.trabajos,{choices}).recursoTipo,'CAMPO');
+  assert.equal(prepareDomainRow('trabajos',{...samples.trabajos,recursoTipo:'MAQUINARIA'},{choices}).recursoId,1);
+  assert.notEqual(choiceLabel(choices.recurso[0]),choiceLabel(choices.recurso[1]));
+  assert.throws(()=>prepareDomainRow('trabajos',{...samples.trabajos,recursoTipo:'LOTE'},{choices}),/no se encontró/);
+});
+test('lluvias y trabajos conservan mediciones y fechas explícitas',()=>{
+  assert.throws(()=>prepareDomainRow('lluvias',{...samples.lluvias,milimetros:''},context),/Falta/);
+  assert.equal(prepareDomainRow('lluvias',{...samples.lluvias,milimetros:'0'},context).milimetros,0);
+  assert.throws(()=>prepareDomainRow('lluvias',{...samples.lluvias,fecha:'2099-01-01'},context),/futura/);
+  assert.throws(()=>prepareDomainRow('trabajos',{...samples.trabajos,estado:'COMPLETADA'},context),/finalización/);
+  assert.throws(()=>prepareDomainRow('trabajos',{...samples.trabajos,fechaRealFin:'2025-02-02'},context),/pendiente/);
+  assert.equal(prepareDomainRow('trabajos',samples.trabajos,context).fechaEstimadaFin,undefined);
+});
+test('los costos no convierten monedas ni aceptan precisión monetaria inválida',()=>{
+  assert.throws(()=>prepareDomainRow('costos-reales',{...samples['costos-reales'],monto:'1000.123'},context),/decimales/);
+  assert.equal(prepareDomainRow('costos-reales',{...samples['costos-reales'],movimiento:''},context).movimientoId,undefined);
+  assert.equal(prepareDomainRow('costos-estimados',samples['costos-estimados'],context).monto,1000);
+});
+test('los registros ganaderos validan fechas y no rellenan mediciones desconocidas',()=>{
+  assert.throws(()=>prepareDomainRow('pesajes',{...samples.pesajes,fecha:'2099-01-01'},context),/futura/);
+  assert.throws(()=>prepareDomainRow('preneces',{...samples.preneces,fechaEstimadaParto:'2024-01-01'},context),/anterior/);
+  assert.throws(()=>prepareDomainRow('controles-ganaderos',{...samples['controles-ganaderos'],alimentoKg:''},context),/Falta/);
+  assert.equal(prepareDomainRow('controles-ganaderos',{...samples['controles-ganaderos'],alimentoKg:'0',bajas:'0'},context).bajas,0);
+});
+
+test('los límites técnicos de galpones y otros destinos coinciden con el backend',async()=>{
+  assert.equal(domainImportLimit('galpones'),100);
+  for(const mode of Object.keys(domainSpecs).filter(mode=>mode!=='galpones'))assert.equal(domainImportLimit(mode),500);
+  const dto=await readFile(new URL('../../backend/src/avicola/dto/avicola.dto.ts',import.meta.url),'utf8');
+  assert.match(dto,/class ImportarGalponesAvicolasDto[\s\S]*?@ArrayMaxSize\(100\)/);
+  const modal=await readFile(new URL('../src/components/ui/DomainImportModal.tsx',import.meta.url),'utf8');
+  assert.match(modal,/const overLimit=included.length>rowLimit/);
+  assert.match(modal,/if\(!retry&&\([^\n]*overLimit/);
+  assert.match(modal,/disabled=\{[^\n]*overLimit/);
+});
+
+test('avisa los valores avícolas por defecto sin confundir cero con vacío ni modificar las filas',()=>{
+  const rows=[{huevos:'',mortandad:'0',alimentoKg:' '},{huevos:'0',mortandad:'0',alimentoKg:'0'}];
+  const before=structuredClone(rows);
+  assert.match(domainImportWarnings('registros-avicolas',rows)[0],/En 1 fila/);
+  assert.deepEqual(domainImportWarnings('registros-avicolas',[rows[1]]),[]);
+  assert.deepEqual(domainImportWarnings('registros-avicolas',[]),[]);
+  assert.deepEqual(domainImportWarnings('finanzas',rows),[]);
+  assert.deepEqual(rows,before);
+  const prepared=prepareDomainRow('registros-avicolas',{...samples['registros-avicolas'],huevos:'',mortandad:'0',alimentoKg:''},context);
+  assert.equal(prepared.huevos,undefined);
+  assert.equal(prepared.mortandad,0);
+  assert.equal(prepared.alimentoKg,undefined);
+});
+
+test('siembras advierte que no es un migrador de estados históricos',()=>{
+  assert.match(domainSpecs.siembras.note,/quedan en curso/);
+  assert.match(domainSpecs.siembras.note,/campañas históricas/);
+  assert.equal(prepareDomainRow('siembras',samples.siembras,context).estado,undefined);
+});
+test('históricos agrícolas exigen estado cerrado y distinguen campañas por fecha, no solo por lote',()=>{
+  assert.throws(()=>prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],estado:'EN_CURSO'},context),/COSECHADA/);
+  assert.throws(()=>prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],estado:''},context),/Falta/);
+  const first=prepareDomainRow('siembras-historicas',samples['siembras-historicas'],context);
+  const second=prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],fecha:'2024-10-01'},context);
+  assert.notEqual(domainRowKey('siembras-historicas',first),domainRowKey('siembras-historicas',second));
+  assert.throws(()=>prepareDomainRow('campanias',{...samples.campanias,fechaFin:'2020-01-01'},context),/anterior/);
+});
 test('caravana textual, relaciones y opcionales conservan su significado',()=>{
   assert.equal(prepareDomainRow('tambo',samples.tambo,context).animalId,7);
   assert.equal(prepareDomainRow('tambo',{...samples.tambo,animal:''},context).animalId,undefined);

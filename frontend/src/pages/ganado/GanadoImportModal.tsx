@@ -1,3 +1,6 @@
+import { draftValue } from '../../lib/importDraft';
+import type { ImportDraftProps } from '../../lib/importDraft';
+import ImportDraftSave from '../../components/ui/ImportDraftSave';
 import { useMemo, useRef, useState } from 'react';
 import { importSource } from '../../lib/importSource';
 import { hasAnimalIdentity } from '../../lib/animalIdentity';
@@ -16,21 +19,12 @@ import { X } from 'lucide-react';
 import type { Animal, LoteGanadero, CreateAnimalDto } from '../../api/types';
 import { ganadoApi } from '../../api/ganado.api';
 import toast from 'react-hot-toast';
+import { ensureImportQuota } from '../../api/import-quota.api';
+import ImportQuotaPreview from '../../components/ui/ImportQuotaPreview';
 
-type CampoImportacion = 'nombre' | 'caravana' | 'especie' | 'sexo' | 'categoria' | 'peso' | 'fechaNacimiento' | 'observaciones' | 'lote';
+import { animalImportFields as CAMPOS } from '../../lib/importFields';
+import type { AnimalImportKey as CampoImportacion } from '../../lib/importFields';
 type Fila = Record<string, unknown>;
-
-const CAMPOS: { id: CampoImportacion; label: string; aliases: string[]; ambiguousAliases?: string[] }[] = [
-  { id: 'nombre', label: 'Nombre (opcional con caravana)', aliases: ['nombre', 'animal'], ambiguousAliases: ['identificacion','id'] },
-  { id: 'caravana', label: 'Caravana', aliases: ['caravana', 'arete', 'chapeta', 'crotal', 'rp','identificacion'], ambiguousAliases: ['rp','identificacion'] },
-  { id: 'especie', label: 'Especie', aliases: ['especie', 'tipo de animal'] },
-  { id: 'sexo', label: 'Sexo', aliases: ['sexo', 'genero'] },
-  { id: 'categoria', label: 'Categoría', aliases: ['categoria', 'clase'] },
-  { id: 'peso', label: 'Peso (kg)', aliases: ['peso', 'peso kg', 'kg','peso vivo','pv'] },
-  { id: 'fechaNacimiento', label: 'Fecha de nacimiento', aliases: ['fecha de nacimiento', 'nacimiento', 'fecha nac'] },
-  { id: 'observaciones', label: 'Observaciones', aliases: ['observaciones', 'notas', 'comentarios'] },
-  { id: 'lote', label: 'Rodeo / lote', aliases: ['rodeo', 'lote ganadero', 'lote', 'grupo'] },
-];
 
 const ESPECIE_ALIASES: Record<string, string> = { bovina: 'BOVINO', vacuno: 'BOVINO', vacunos: 'BOVINO', porcino: 'PORCINO', equino: 'EQUINO', ovino: 'OVINO', caprino: 'CAPRINO', aviar: 'AVIAR', gallina: 'AVIAR' };
 const SEXO_ALIASES: Record<string, string> = { macho: 'MACHO', hembra: 'HEMBRA', m: 'MACHO', h: 'HEMBRA', f: 'HEMBRA' };
@@ -44,27 +38,29 @@ function enumValor(raw: string, aliases: Record<string, string>) {
   return aliases[key] ?? raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, '_');
 }
 
-export default function GanadoImportModal({ onClose, animales, lotes }: { onClose: () => void; animales: Animal[]; lotes: LoteGanadero[] }) {
+export default function GanadoImportModal({ onClose, animales, lotes, initialSheet, initialFormat='argentina', onComplete,draft,onCheckpoint,onSaveDraft }: { onClose: () => void; animales: Animal[]; lotes: LoteGanadero[]; initialSheet?:PreparedSheet; initialFormat?:NumberFormat; onComplete?:(count:number)=>void } & ImportDraftProps) {
   const queryClient = useQueryClient();
   const {owner}=useImportRelations();
-  const attempt=useRef<ImportAttempt|null>(null);
+  const attempt=useRef<ImportAttempt|null>(draftValue(draft,'attempt',null));
   const inFlight=useRef(false);
-  const lastRequest=useRef<{payload:CreateAnimalDto[];key:string;confirmed:boolean;source?:ImportSource}|null>(null);
-  const [uncertain,setUncertain]=useState(false);
+  const lastRequest=useRef<{payload:CreateAnimalDto[];key:string;confirmed:boolean;source?:ImportSource}|null>(draftValue(draft,'lastRequest',null));
+  const [uncertain,setUncertain]=useState(draftValue(draft,'uncertain',false));
   const [confirmedMatches,setConfirmedMatches]=useState(false);
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [rows, setRows] = useState<Fila[]>([]);
-  const [mapping, setMapping] = useState<Partial<Record<CampoImportacion, string>>>({});
-  const [prepared, setPrepared] = useState<PreparedSheet | null>(null);
-  const [numberFormat, setNumberFormat] = useState<NumberFormat>('argentina');
-  const [ambiguous, setAmbiguous] = useState<string[]>([]);
+  const [headers, setHeaders] = useState<string[]>(draftValue(draft,'headers',initialSheet?.headers??[]));
+  const [rows, setRows] = useState<Fila[]>(draftValue(draft,'rows',initialSheet?.rows??[]));
+  const [mapping, setMapping] = useState<Partial<Record<CampoImportacion, string>>>(draftValue(draft,'mapping',()=>initialSheet?suggestColumns(initialSheet.columns,CAMPOS).mapping:{}));
+  const [prepared, setPrepared] = useState<PreparedSheet | null>(draftValue(draft,'prepared',initialSheet??null));
+  const [numberFormat, setNumberFormat] = useState<NumberFormat>(draftValue(draft,'numberFormat',initialFormat));
+  const [ambiguous, setAmbiguous] = useState<string[]>(draftValue(draft,'ambiguous',()=>initialSheet?suggestColumns(initialSheet.columns,CAMPOS).ambiguous:[]));
   const [mappingReviewed, setMappingReviewed] = useState(false);
-  const [edits,setEdits] = useState<ImportEdits>({});
-  const [loteGeneral, setLoteGeneral] = useState('auto');
-  const [lotePorFila, setLotePorFila] = useState<Record<number, string>>({});
+  const [edits,setEdits] = useState<ImportEdits>(draftValue(draft,'edits',{}));
+  const [loteGeneral, setLoteGeneral] = useState(draftValue(draft,'loteGeneral','auto'));
+  const [lotePorFila, setLotePorFila] = useState<Record<number, string>>(draftValue(draft,'lotePorFila',{}));
   const [guardando, setGuardando] = useState(false);
-  const [resultado, setResultado] = useState<number | null>(null);
-  const [excluidas, setExcluidas] = useState<Record<number, boolean>>({});
+  const [resultado, setResultado] = useState<number | null>(draftValue(draft,'resultado',null));
+  const [excluidas, setExcluidas] = useState<Record<number, boolean>>(draftValue(draft,'excluidas',{}));
+
+  function snapshot(overrides:Record<string,unknown>={}) { return {headers,rows,mapping,prepared,numberFormat,ambiguous,edits,loteGeneral,lotePorFila,resultado,excluidas,uncertain,attempt:attempt.current,lastRequest:lastRequest.current,...overrides}; }
 
   const listos = useMemo(() => rows.map((row,index) => ({
     nombre: mappedValue(row, mapping.nombre,'text',numberFormat),
@@ -148,14 +144,18 @@ export default function GanadoImportModal({ onClose, animales, lotes }: { onClos
     }
     inFlight.current=true;setGuardando(true);
     try {
+      if(!retryOriginal)await ensureImportQuota('animales',request.payload.map(row=>({...row})));
+      await onCheckpoint?.(snapshot({uncertain:true}));
       const result=await ganadoApi.importar(request.payload,{idempotencyKey:request.key,confirmarCoincidencias:request.confirmed,origenImportacion:request.source});
       setResultado(result.importados);setUncertain(false);
+      await onCheckpoint?.(snapshot({resultado:result.importados,uncertain:false})).catch(()=>undefined);
+      onComplete?.(result.importados);
       await queryClient.invalidateQueries({queryKey:['ganado']});await queryClient.invalidateQueries({queryKey:['ganado-lotes']});
       toast.success('Animales importados.');
     }catch(cause){
       if(isRevertedImportError(cause)){if(lastRequest.current)forgetImportAttempt(lastRequest.current.key);attempt.current=null;lastRequest.current=null;setMappingReviewed(false);}
       const status=(cause as {response?:{status?:number}})?.response?.status;
-      setUncertain(!status||status>=500);
+      setUncertain(!status||status>=500);await onCheckpoint?.(snapshot({uncertain:!status||status>=500,lastError:cause instanceof Error?cause.message:'Revisá la confirmación anterior.'})).catch(()=>undefined);
       toast.error((cause as {response?:{data?:{message?:string}}})?.response?.data?.message??'No se confirmó la respuesta. Usá Reintentar confirmación original.');
     }finally{setGuardando(false);inFlight.current=false;}
   }
@@ -175,11 +175,13 @@ export default function GanadoImportModal({ onClose, animales, lotes }: { onClos
     <section className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
       <header className="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-700">
         <div><h2 className="text-xl font-bold text-slate-900 dark:text-white">Importar animales</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Subí una planilla: vamos a completar automáticamente los datos y podés ajustar las columnas.</p></div>
-        <button onClick={onClose} aria-label="Cerrar" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
+        <button disabled={guardando} onClick={onClose} aria-label="Cerrar" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={18} /></button>
       </header>
       <div className="overflow-y-auto p-5">
+        <ImportDraftSave disabled={guardando} snapshot={snapshot} save={onSaveDraft}/>
+        {resultado===null&&<ImportQuotaPreview mode="animales" rows={filasIncluidas.map(({row})=>({...row}))}/>}
         <fieldset disabled={guardando||uncertain}>
-        <WorkbookImportInput fields={CAMPOS} disabled={guardando || resultado !== null} onReset={resetFile} onPrepared={useSheet} />
+        {initialSheet?<p className="mb-3 text-sm text-slate-700 dark:text-slate-300">Hoja del centro de importación: {initialSheet.origen?.archivo} · {initialSheet.origen?.hoja}. Revisá las columnas antes de confirmar.</p>:<WorkbookImportInput fields={CAMPOS} disabled={guardando || resultado !== null} onReset={resetFile} onPrepared={useSheet} />}
         {ambiguous.length>0 && <p className="my-3 text-sm text-amber-800 dark:text-amber-200">Confirmá qué significan estas columnas: {ambiguous.map(id=>CAMPOS.find(field=>field.id===id)?.label).join(', ')}. No se asignaron automáticamente.</p>}
         {resultado !== null ? <div className="my-8 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center dark:border-emerald-800 dark:bg-emerald-950/40"><div className="text-3xl font-bold text-emerald-800 dark:text-emerald-200">{resultado}</div><h3 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">Animales importados</h3><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">La importación se guardó correctamente en esta organización.</p></div> : headers.length > 0 && <>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -200,14 +202,14 @@ export default function GanadoImportModal({ onClose, animales, lotes }: { onClos
           {filasIncluidas.filter(({row})=>!row.caravana && row.nombre && animales.some(animal=>normalizar(animal.nombre??'')===normalizar(row.nombre))).map(({row,index})=><p key={index} className="text-sm text-amber-800 dark:text-amber-200">Posible coincidencia: {row.nombre}. Revisá la caravana en Ganadería antes de confirmar.</p>)}
           <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950/40 dark:text-sky-100">El servidor vuelve a verificar permisos, límites y caravanas antes de guardar. La operación se confirma completa o no se guarda.</p>
         </>}
-        {prepared && <ImportRowEditor rows={listos} fields={CAMPOS.filter(field=>field.id!=='lote').map(field=>({id:field.id,label:field.label,optional:['nombre','caravana','peso','fechaNacimiento','observaciones'].includes(field.id)}))} sourceRows={prepared.sourceRows} excluded={excluidas} edits={edits} disabled={guardando||resultado!==null} completed={resultado!==null} downloadDisabled={guardando}
+        {prepared && <ImportRowEditor quotaMode="animales" quotaRows={listos.map(row=>({...row}))} rows={listos} fields={CAMPOS.filter(field=>field.id!=='lote').map(field=>({id:field.id,label:field.label,optional:['nombre','caravana','peso','fechaNacimiento','observaciones'].includes(field.id)}))} sourceRows={prepared.sourceRows} excluded={excluidas} edits={edits} disabled={guardando||resultado!==null} completed={resultado!==null} downloadDisabled={guardando}
           onEdits={value=>{setEdits(value);setConfirmedMatches(false);}} onExcluded={setExcluidas} issue={(row,index)=>problemas(row as (typeof listos)[number],index).join('; ')}
           extra={index=><select disabled={guardando||resultado!==null} className="input min-w-32" aria-label={'Lote fila '+prepared.sourceRows[index]} value={loteElegido(listos[index],index)??"pending"} onChange={event=>setLotePorFila(current=>({...current,[index]:event.target.value}))}><option value="pending" disabled>Relación pendiente</option><option value="">Sin lote</option>{lotes.filter(lote=>lote.estado==='ACTIVO').map(lote=><option key={lote.id} value={lote.id}>{lote.nombre}</option>)}</select>}
           exportExtras={index=>({lote:lotes.find(lote=>String(lote.id)===loteElegido(listos[index],index))?.nombre??(loteElegido(listos[index],index)===''?'':listos[index].lote)})}/>}
         </fieldset>
         {uncertain&&<p role="alert" className="my-3 text-amber-800 dark:text-amber-200">La respuesta quedó sin confirmar. Las ediciones están pausadas para reintentar exactamente la misma solicitud. <button disabled={guardando} type="button" className="font-semibold underline" onClick={()=>void confirmar(true)}>Reintentar confirmación original</button></p>}
       </div>
-      <footer className="flex justify-end gap-2 border-t border-slate-200 p-4 dark:border-slate-700"><button onClick={onClose} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">{resultado !== null ? 'Listo' : 'Cerrar'}</button>{resultado === null && rows.length > 0 && <button disabled={uncertain || !mappingReviewed || new Set(Object.values(mapping).filter(Boolean)).size !== Object.values(mapping).filter(Boolean).length || guardando || !filasIncluidas.length || filasIncluidas.some(({ row, index }) => problemas(row, index).length > 0)} onClick={() => void confirmar()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{guardando ? 'Importando…' : `Importar ${filasIncluidas.length} animales`}</button>}</footer>
+      <footer className="flex justify-end gap-2 border-t border-slate-200 p-4 dark:border-slate-700"><button disabled={guardando} onClick={onClose} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">{resultado !== null ? 'Listo' : 'Cerrar'}</button>{resultado === null && rows.length > 0 && <button disabled={uncertain || !mappingReviewed || new Set(Object.values(mapping).filter(Boolean)).size !== Object.values(mapping).filter(Boolean).length || guardando || !filasIncluidas.length || filasIncluidas.some(({ row, index }) => problemas(row, index).length > 0)} onClick={() => void confirmar()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{guardando ? 'Importando…' : `Importar ${filasIncluidas.length} animales`}</button>}</footer>
     </section>
   </div>;
 }

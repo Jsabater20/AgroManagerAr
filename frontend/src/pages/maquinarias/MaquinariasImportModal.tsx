@@ -1,3 +1,6 @@
+import { draftValue } from '../../lib/importDraft';
+import type { ImportDraftProps } from '../../lib/importDraft';
+import ImportDraftSave from '../../components/ui/ImportDraftSave';
 import { useMemo, useRef, useState } from 'react';
 import { importSource } from '../../lib/importSource';
 import type { ImportSource } from '../../lib/importSource';
@@ -14,47 +17,39 @@ import { importDate, mappedValue, suggestColumns } from '../../lib/flexibleImpor
 import ImportRowEditor from '../../components/ui/ImportRowEditor';
 import { overlayEdits } from '../../lib/importEdits';
 import type { ImportEdits } from '../../lib/importEdits';
-import type { ImportField, NumberFormat, PreparedSheet } from '../../lib/flexibleImport';
+import type { NumberFormat, PreparedSheet } from '../../lib/flexibleImport';
 import { getErrorMessage } from '../../lib/errorMessage';
+import { ensureImportQuota } from '../../api/import-quota.api';
+import ImportQuotaPreview from '../../components/ui/ImportQuotaPreview';
 
-type Key = 'nombre'|'tipo'|'marca'|'modelo'|'anio'|'patente'|'estado'|'horasUso'|'seguroVencimiento'|'vtvVencimiento'|'observaciones'|'campo';
-const fields: Array<ImportField & { id: Key; label: string; kind?: 'number'|'date'; required?: boolean }> = [
-  { id:'nombre',label:'Nombre',aliases:['nombre','equipo','maquinaria'],required:true },
-  { id:'tipo',label:'Tipo',aliases:['tipo','categoria'],ambiguousAliases:['categoria'],required:true },
-  { id:'marca',label:'Marca',aliases:['marca'] },{ id:'modelo',label:'Modelo',aliases:['modelo'] },
-  { id:'anio',label:'Año',aliases:['anio','año'],kind:'number' },
-  { id:'patente',label:'Patente / dominio',aliases:['patente','dominio'] },
-  { id:'estado',label:'Estado',aliases:['estado'] },
-  { id:'horasUso',label:'Horas de uso',aliases:['horas uso','horometro','horómetro','horas'],kind:'number' },
-  { id:'seguroVencimiento',label:'Vencimiento del seguro',aliases:['seguro vencimiento','vencimiento seguro'],kind:'date' },
-  { id:'vtvVencimiento',label:'Vencimiento VTV',aliases:['vtv vencimiento','vencimiento vtv'],kind:'date' },
-  { id:'observaciones',label:'Observaciones',aliases:['observaciones','notas','comentarios'] },
-  { id:'campo',label:'Campo',aliases:['campo'] },
-];
+import { maquinariaImportFields as fields } from '../../lib/importFields';
+import type { MaquinariaImportKey as Key } from '../../lib/importFields';
 const norm=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const types=['TRACTOR','SEMBRADORA','PULVERIZADORA','COSECHADORA','CAMIONETA','MIXER','ACOPLADO','TOLVA','HERRAMIENTA','OTRO'];
 const states=['OPERATIVA','EN_MANTENIMIENTO','FUERA_DE_SERVICIO'];
 const enumValue=(value:string,allowed:string[])=>allowed.find(item=>norm(item)===norm(value).replace(/\s+/g,'_'));
 
-export default function MaquinariasImportModal({ existing,onClose }: { existing:Maquinaria[]; onClose:()=>void }) {
+export default function MaquinariasImportModal({ existing,onClose,initialSheet,initialFormat='argentina',onComplete,draft,onCheckpoint,onSaveDraft }: { existing:Maquinaria[]; onClose:()=>void;initialSheet?:PreparedSheet;initialFormat?:NumberFormat;onComplete?:(count:number)=>void } & ImportDraftProps) {
   const client=useQueryClient();
   const {owner,fields:fieldQuery}=useImportRelations();
   const campos=fieldQuery.data??[];
-  const attempt=useRef<ImportAttempt|null>(null);
+  const attempt=useRef<ImportAttempt|null>(draftValue(draft,'attempt',null));
   const inFlight=useRef(false);
-  const lastRequest=useRef<{payload:CreateMaquinariaDto[];key:string;confirmed:boolean;source?:ImportSource}|null>(null);
-  const [uncertain,setUncertain]=useState(false);
+  const lastRequest=useRef<{payload:CreateMaquinariaDto[];key:string;confirmed:boolean;source?:ImportSource}|null>(draftValue(draft,'lastRequest',null));
+  const [uncertain,setUncertain]=useState(draftValue(draft,'uncertain',false));
   const [confirmedMatches,setConfirmedMatches]=useState(false);
-  const [fieldAssignments,setFieldAssignments]=useState<Record<string,string>>({});
-  const [prepared,setPrepared]=useState<PreparedSheet|null>(null);
-  const [mapping,setMapping]=useState<Partial<Record<Key,string>>>({});
-  const [format,setFormat]=useState<NumberFormat>('argentina');
-  const [ambiguous,setAmbiguous]=useState<string[]>([]);
+  const [fieldAssignments,setFieldAssignments]=useState<Record<string,string>>(draftValue(draft,'fieldAssignments',{}));
+  const [prepared,setPrepared]=useState<PreparedSheet|null>(draftValue(draft,'prepared',initialSheet??null));
+  const [mapping,setMapping]=useState<Partial<Record<Key,string>>>(draftValue(draft,'mapping',()=>initialSheet?suggestColumns(initialSheet.columns,fields).mapping:{}));
+  const [format,setFormat]=useState<NumberFormat>(draftValue(draft,'format',initialFormat));
+  const [ambiguous,setAmbiguous]=useState<string[]>(draftValue(draft,'ambiguous',()=>initialSheet?suggestColumns(initialSheet.columns,fields).ambiguous:[]));
   const [reviewed,setReviewed]=useState(false);
   const [busy,setBusy]=useState(false);
-  const [done,setDone]=useState<number|null>(null);
-  const [edits,setEdits]=useState<ImportEdits>({});
-  const [excluded,setExcluded]=useState<Record<number,boolean>>({});
+  const [done,setDone]=useState<number|null>(draftValue(draft,'done',null));
+  const [edits,setEdits]=useState<ImportEdits>(draftValue(draft,'edits',{}));
+  const [excluded,setExcluded]=useState<Record<number,boolean>>(draftValue(draft,'excluded',{}));
+  function snapshot(overrides:Record<string,unknown>={}) { return {prepared,mapping,format,ambiguous,edits,excluded,fieldAssignments,done,uncertain,attempt:attempt.current,lastRequest:lastRequest.current,...overrides}; }
+
   const data=useMemo(()=>overlayEdits((prepared?.rows??[]).map(row=>Object.fromEntries(fields.map(field=>[field.id,mappedValue(row,mapping[field.id],field.kind??'text',format)])) as Record<Key,string>),edits),[prepared,mapping,format,edits]);
   const included=data.map((row,index)=>({row,index})).filter(({index})=>!excluded[index]);
   const duplicateMapping=new Set(Object.values(mapping).filter(Boolean)).size!==Object.values(mapping).filter(Boolean).length;
@@ -97,18 +92,23 @@ export default function MaquinariasImportModal({ existing,onClose }: { existing:
     try {
       let request=retryOriginal?lastRequest.current:null;
       if(!request){attempt.current=await importAttempt(attempt.current,{maquinarias:payload,confirmarCoincidencias:confirmedMatches});request={payload,key:attempt.current.key,confirmed:confirmedMatches,source:importSource(prepared,excluded)};lastRequest.current=request;}
+      if(!retryOriginal)await ensureImportQuota('maquinarias',request.payload.map(row=>({...row})));
+      await onCheckpoint?.(snapshot({uncertain:true}));
       const response=await maquinariasApi.importar(request.payload,{idempotencyKey:request.key,confirmarCoincidencias:request.confirmed,origenImportacion:request.source});
-      setDone(response.importados);setUncertain(false);await client.invalidateQueries({queryKey:['maquinarias']});toast.success('Maquinarias importadas.');
+      setDone(response.importados);setUncertain(false);onComplete?.(response.importados);await client.invalidateQueries({queryKey:['maquinarias']});toast.success('Maquinarias importadas.');
+      await onCheckpoint?.(snapshot({done:response.importados,uncertain:false})).catch(()=>undefined);
     }
-    catch(cause) { if(isRevertedImportError(cause)){if(lastRequest.current)forgetImportAttempt(lastRequest.current.key);attempt.current=null;lastRequest.current=null;setReviewed(false);}const status=(cause as {response?:{status?:number}})?.response?.status;setUncertain(!status||status>=500);toast.error(getErrorMessage(cause,'No se confirmó la respuesta. Usá Reintentar confirmación original.')); }
+    catch(cause) { if(isRevertedImportError(cause)){if(lastRequest.current)forgetImportAttempt(lastRequest.current.key);attempt.current=null;lastRequest.current=null;setReviewed(false);}const status=(cause as {response?:{status?:number}})?.response?.status;setUncertain(!status||status>=500);await onCheckpoint?.(snapshot({uncertain:!status||status>=500,lastError:cause instanceof Error?cause.message:'Revisá la confirmación anterior.'})).catch(()=>undefined);toast.error(getErrorMessage(cause,'No se confirmó la respuesta. Usá Reintentar confirmación original.')); }
     finally { setBusy(false);inFlight.current=false; }
   }
   return <div role="dialog" aria-modal="true" aria-label="Importar maquinarias" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3">
     <section className="flex max-h-[92vh] w-full max-w-5xl flex-col rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-xl dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
       <header className="flex justify-between gap-3 border-b border-slate-300 p-5 dark:border-slate-600"><div><h2 className="text-xl font-bold">Importar maquinarias</h2><p className="text-sm">Cargá tus propios encabezados. Los mantenimientos y gastos siguen separados.</p></div><button disabled={busy} type="button" onClick={onClose}>Cerrar</button></header>
       <main className="overflow-auto p-5">
+        <ImportDraftSave disabled={busy} snapshot={snapshot} save={onSaveDraft}/>
+        {done===null&&<ImportQuotaPreview mode="maquinarias" rows={included.map(({row})=>({...row}))}/>}
         <fieldset disabled={busy||uncertain}>
-        <WorkbookImportInput fields={fields} disabled={busy||done!==null} onReset={reset} onPrepared={useSheet}/>
+        {initialSheet?<p className="mb-3 text-sm">Hoja del centro de importación: {initialSheet.origen?.archivo} · {initialSheet.origen?.hoja}. Revisá las columnas antes de confirmar.</p>:<WorkbookImportInput fields={fields} disabled={busy||done!==null} onReset={reset} onPrepared={useSheet}/>}
         {prepared&&done===null&&<><ImportRelationManager kind="CAMPO" names={[...new Set(data.map(row=>row.campo).filter(Boolean))]} options={campos} owner={owner} disabled={busy} valueFor={campoElegido} onAssign={(name,id)=>setFieldAssignments(current=>({...current,[name]:id}))} onCreated={async(record,name)=>{await fieldQuery.refetch();if(name)setFieldAssignments(current=>({...current,[name]:String(record.id)}));}}/>
           {fieldQuery.isError&&<p role="alert" className="text-red-700 dark:text-red-300">No pudimos verificar los campos. No confirmes relaciones sin revisar tus accesos.</p>}
           <label className="my-3 flex gap-2 text-sm"><input disabled={busy} type="checkbox" checked={confirmedMatches} onChange={event=>setConfirmedMatches(event.target.checked)}/>Revisé nombres repetidos: son equipos nuevos distintos. No se actualizará ningún equipo existente.</label>
@@ -120,7 +120,7 @@ export default function MaquinariasImportModal({ existing,onClose }: { existing:
           <label className="my-3 flex gap-2 text-sm"><input disabled={busy} type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)}/>Revisé las columnas y las que decidí no importar.</label>
           {duplicateMapping&&<p role="alert" className="text-red-700 dark:text-red-300">No uses una columna para más de un campo.</p>}
         </>}
-        {prepared&&<ImportRowEditor rows={data} fields={fields.map(field=>({id:field.id,label:field.label,optional:!field.required}))} sourceRows={prepared.sourceRows} excluded={excluded} edits={edits} disabled={busy||done!==null} completed={done!==null} downloadDisabled={busy} onEdits={value=>{setEdits(value);setConfirmedMatches(false);}} onExcluded={setExcluded} issue={(row,index)=>problem(row as Record<Key,string>,index)} exportExtras={index=>({campo:campos.find(campo=>String(campo.id)===campoElegido(data[index].campo))?.nombre??(campoElegido(data[index].campo)===''?'':data[index].campo)})}/>}
+        {prepared&&<ImportRowEditor quotaMode="maquinarias" quotaRows={data.map(row=>({...row}))} rows={data} fields={fields.map(field=>({id:field.id,label:field.label,optional:!field.required}))} sourceRows={prepared.sourceRows} excluded={excluded} edits={edits} disabled={busy||done!==null} completed={done!==null} downloadDisabled={busy} onEdits={value=>{setEdits(value);setConfirmedMatches(false);}} onExcluded={setExcluded} issue={(row,index)=>problem(row as Record<Key,string>,index)} exportExtras={index=>({campo:campos.find(campo=>String(campo.id)===campoElegido(data[index].campo))?.nombre??(campoElegido(data[index].campo)===''?'':data[index].campo)})}/>}
         </fieldset>
         {uncertain&&<p role="alert" className="my-3 text-amber-800 dark:text-amber-200">La respuesta quedó sin confirmar. Las ediciones están pausadas. <button disabled={busy} type="button" className="font-semibold underline" onClick={()=>void submit(true)}>Reintentar confirmación original</button></p>}
       </main>

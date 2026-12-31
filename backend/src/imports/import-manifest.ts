@@ -1,6 +1,13 @@
 import { Prisma } from '@prisma/client';
 
 export const importModules = {
+  BIENVENIDA_CAMPO:{model:'Campo',module:'Campos',label:'Configuración inicial de campo'},
+  LLUVIAS:{model:'RegistroPrecipitacion',module:'Clima',label:'Lluvias medidas'},TRABAJOS:{model:'ActividadMiembro',module:'Tareas',label:'Trabajos del equipo'},COSTOS_ESTIMADOS:{model:'CostoProductivo',module:'Finanzas',label:'Costos estimados'},COSTOS_REALES:{model:'CostoProductivo',module:'Finanzas',label:'Costos reales'},
+  LOTES_GANADEROS:{model:'LoteGanadero',module:'Ganadería',label:'Lotes ganaderos'},PESAJES:{model:'RegistroPeso',module:'Ganadería',label:'Pesajes históricos'},PRENECES:{model:'Prenez',module:'Ganadería',label:'Preñeces'},CONTROLES_GANADEROS:{model:'RegistroLoteGanadero',module:'Ganadería',label:'Controles ganaderos históricos'},
+  CAMPOS:{model:'Campo',module:'Campos',label:'Campos'},
+  LOTES:{model:'Lote',module:'Campos',label:'Lotes agrícolas'},
+  CAMPANIAS:{model:'Campania',module:'Siembras',label:'Campañas'},
+  SIEMBRAS_HISTORICAS:{model:'Siembra',module:'Siembras',label:'Siembras históricas'},
   ANIMALES: { model: 'Animal', module: 'Ganadería', label: 'Animales' },
   MAQUINARIAS: { model: 'Maquinaria', module: 'Maquinarias', label: 'Maquinarias' },
   INSUMOS: { model: 'Insumo', module: 'Insumos', label: 'Insumos' },

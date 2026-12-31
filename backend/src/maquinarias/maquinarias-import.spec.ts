@@ -1,5 +1,64 @@
 import { MaquinariasService } from './maquinarias.service';
-import { TipoMantenimiento, TipoGastoMaq } from './dto/maquinarias.dto';
+import { TipoMantenimiento, TipoGastoMaq, TipoMaquinaria } from './dto/maquinarias.dto';
+
+describe('Cupos y permisos de importación de maquinarias', () => {
+  const transaction = { maquinaria: { findMany: jest.fn(), create: jest.fn() }, campo: { findFirst: jest.fn() }, asignacionCampo: { findFirst: jest.fn() } };
+  const prisma = { ...transaction, $transaction: jest.fn() };
+  const access = { requireModule: jest.fn() };
+  const plan = { checkMaquinariasBatchLimit: jest.fn() };
+  const requests = { run: jest.fn() };
+  const service = new MaquinariasService(prisma as never, access as never, requests as never, plan as never);
+  const dto = { maquinarias: [{ nombre: 'Tractor', tipo: TipoMaquinaria.TRACTOR }] };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    access.requireModule.mockResolvedValue({ esOwner: true });
+    transaction.maquinaria.findMany.mockResolvedValue([]);
+    transaction.maquinaria.create.mockResolvedValue({ id: 1 });
+    plan.checkMaquinariasBatchLimit.mockResolvedValue(undefined);
+    prisma.$transaction.mockImplementation(callback => callback(transaction));
+  });
+
+  it('valida el cupo dentro de la transacción aunque no haya clave de confirmación', async () => {
+    await expect(service.importar(7, 3, dto)).resolves.toEqual({ importados: 1, maquinarias: [{ id: 1 }] });
+    expect(plan.checkMaquinariasBatchLimit).toHaveBeenCalledWith(3, 1, transaction);
+    expect(transaction.maquinaria.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('no escribe al superar el cupo', async () => {
+    plan.checkMaquinariasBatchLimit.mockRejectedValue(new Error('Plan Free: cupo superado'));
+    await expect(service.importar(7, 3, dto)).rejects.toThrow('Plan Free');
+    expect(transaction.maquinaria.create).not.toHaveBeenCalled();
+  });
+
+  it('usa la misma transacción al recibir una confirmación coordinada', async () => {
+    await service.importar(7, 3, dto, transaction as never);
+    expect(plan.checkMaquinariasBatchLimit).toHaveBeenCalledWith(3, 1, transaction);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un campo de otra organización antes de guardar', async () => {
+    transaction.campo.findFirst.mockResolvedValue(null);
+    await expect(service.importar(7, 3, { maquinarias: [{ ...dto.maquinarias[0], campoId: 99 }] })).rejects.toThrow('organización');
+    expect(transaction.campo.findFirst).toHaveBeenCalledWith({ where: { id: 99, organizacionId: 3 }, select: { id: true } });
+    expect(transaction.maquinaria.create).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un campo no asignado al miembro', async () => {
+    access.requireModule.mockResolvedValue({ esOwner: false, usuarioOrganizacionId: 20 });
+    transaction.campo.findFirst.mockResolvedValue({ id: 8 });
+    transaction.asignacionCampo.findFirst.mockResolvedValue(null);
+    await expect(service.importar(7, 3, { maquinarias: [{ ...dto.maquinarias[0], campoId: 8 }] })).rejects.toThrow('acceso al campo');
+    expect(transaction.maquinaria.create).not.toHaveBeenCalled();
+  });
+
+  it('no recupera confirmaciones si se revocó el permiso', async () => {
+    access.requireModule.mockRejectedValue(new Error('Acceso revocado'));
+    await expect(service.importar(7, 3, { ...dto, idempotencyKey: '41a8c393-a48a-4bb5-b3db-f931ad27b398' })).rejects.toThrow('revocado');
+    expect(requests.run).not.toHaveBeenCalled();
+    expect(transaction.maquinaria.create).not.toHaveBeenCalled();
+  });
+});
 
 describe('Importación de historial de maquinarias', () => {
   const tx = { mantenimientoMaquinaria: { createMany: jest.fn() }, maquinaria: { update: jest.fn() } };

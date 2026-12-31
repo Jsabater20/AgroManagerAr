@@ -1,5 +1,26 @@
 import { PlanService } from './plan.service';
 
+describe('Plan efectivo al importar', () => {
+  const prisma = { organizacion: { findUnique: jest.fn() } };
+  const service = new PlanService(prisma as never);
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    [{ plan: 'PRO', beneficiosPro: [] }, true],
+    [{ plan: 'FREE', beneficiosPro: [{ id: 1 }] }, true],
+    [{ plan: 'FREE', beneficiosPro: [] }, false],
+    [null, false],
+  ])('mantiene la suscripción paga y los beneficios vigentes separados: %p', async (organization, expected) => {
+    prisma.organizacion.findUnique.mockResolvedValue(organization);
+    await expect(service.isOrgPro(3)).resolves.toBe(expected);
+    expect(prisma.organizacion.findUnique).toHaveBeenCalledWith({
+      where: { id: 3 },
+      select: { plan: true, beneficiosPro: { where: { activo: true, fechaInicio: { lte: expect.any(Date) }, fechaFin: { gt: expect.any(Date) } }, select: { id: true }, take: 1 } },
+    });
+  });
+});
+
 describe.each([
   ['animal', 'checkAnimalesBatchLimit', 20],
   ['siembra', 'checkSiembrasBatchLimit', 10],

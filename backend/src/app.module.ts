@@ -8,6 +8,10 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { ImportRequestsModule } from './imports/import-requests.module';
 import { ImportRelationsController } from './imports/import-relations.controller';
+import { AgriculturalImportController } from './imports/agricultural-import.controller';
+import { AgriculturalImportService } from './imports/agricultural-import.service';
+import { LivestockImportController } from './imports/livestock-import.controller';
+import { OperationalImportController } from './imports/operational-import.controller';
 import { AuthModule } from './auth/auth.module';
 import { CamposModule } from './campos/campos.module';
 import { CultivosModule } from './cultivos/cultivos.module';
@@ -101,9 +105,10 @@ import { AgroManagerDigitalModule } from './agromanager-digital/agromanager-digi
     NovedadesModule,
     AgroManagerDigitalModule,
   ],
-  controllers: [AppController, ImportRelationsController],
+  controllers: [AppController, ImportRelationsController,AgriculturalImportController,LivestockImportController,OperationalImportController],
   providers: [
     AppService,
+    AgriculturalImportService,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

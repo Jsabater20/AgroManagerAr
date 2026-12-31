@@ -1,252 +1,93 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sprout, Map, Wheat, CheckCircle, ArrowRight, X } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { createOnboardingCampo } from '../../api/onboarding.api';
+import type { OnboardingRequest, OnboardingResult } from '../../api/onboarding.api';
+import type { ActividadProductiva } from '../../api/organizaciones.api';
 import { camposApi } from '../../api/campos.api';
-import { cultivosApi } from '../../api/cultivos.api';
+import { getErrorMessage } from '../../lib/errorMessage';
+import { onboardingActivities, prepareOnboardingCampo } from '../../lib/onboarding';
 
-type Step = 0 | 1 | 2 | 3;
-
-const STEPS = [
-  { title: '¡Bienvenido a AgroManager AR!', icon: Sprout },
-  { title: 'Creá tu primer campo', icon: Map },
-  { title: 'Registrá un cultivo', icon: Wheat },
-  { title: '¡Todo listo!', icon: CheckCircle },
-];
-
-interface Props {
-  onClose: () => void;
-}
-
-export default function OnboardingWizard({ onClose }: Props) {
-  const qc = useQueryClient();
-  const [step, setStep] = useState<Step>(0);
-
-  // Paso 1 — Campo
-  const [campoNombre, setCampoNombre] = useState('');
-  const [campoHa, setCampoHa] = useState('');
-  const [campoLoteNombre, setCampoLoteNombre] = useState('');
-  const [campoLoteHa, setCampoLoteHa] = useState('');
-  const [createdCampo, setCreatedCampo] = useState<{ id: number; nombre: string } | null>(null);
-
-  // Paso 2 — Cultivo
-  const [cultivoNombre, setCultivoNombre] = useState('');
-
-  const campoMut = useMutation({
-    mutationFn: async () => {
-      const campo = await camposApi.create({
-        nombre: campoNombre,
-        hectareas: Number(campoHa) || 0,
-      });
-      if (campoLoteNombre) {
-        await camposApi.addLote(campo.id, {
-          nombre: campoLoteNombre,
-          hectareas: Number(campoLoteHa) || 0,
-        });
-      }
-      return campo;
+export default function OnboardingWizard({onClose}:{onClose:()=>void}) {
+  const {orgId}=useParams<{orgId:string}>();
+  const navigate=useNavigate();
+  const client=useQueryClient();
+  const [step,setStep]=useState<'welcome'|'field'|'review'|'done'>('welcome');
+  const [values,setValues]=useState({nombre:'',hectareas:'',loteNombre:'',loteHa:'',actividades:[] as ActividadProductiva[]});
+  const [created,setCreated]=useState<OnboardingResult|null>(null);
+  const [error,setError]=useState('');
+  const [uncertain,setUncertain]=useState(false);
+  const pending=useRef<OnboardingRequest|null>(null);
+  const fields=useQuery({queryKey:['campos',orgId],queryFn:()=>camposApi.getAll(),enabled:Number(orgId)>0,retry:false});
+  const mutation=useMutation({
+    mutationFn:createOnboardingCampo,
+    retry:false,
+    onSuccess:result=>{
+      setCreated(result);setUncertain(false);setError('');pending.current=null;setStep('done');
+      void client.invalidateQueries({queryKey:['campos']});
+      void client.invalidateQueries({queryKey:['importaciones-historial']});
     },
-    onSuccess: (campo) => {
-      qc.invalidateQueries({ queryKey: ['campos'] });
-      setCreatedCampo({ id: campo.id, nombre: campo.nombre });
-      toast.success(`Campo "${campo.nombre}" creado`);
-      setStep(2);
+    onError:cause=>{
+      const status=(cause as {response?:{status?:number}})?.response?.status;
+      const unknown=!status||status>=500;
+      setUncertain(unknown);
+      if(!unknown)pending.current=null;
+      setError(getErrorMessage(cause,'No pudimos confirmar la respuesta del servidor.'));
     },
-    onError: () => toast.error('Error al crear el campo'),
   });
-
-  const cultivoMut = useMutation({
-    mutationFn: () => cultivosApi.create({ nombre: cultivoNombre }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['cultivos'] });
-      toast.success(`Cultivo "${cultivoNombre}" registrado`);
-      setStep(3);
-    },
-    onError: () => toast.error('Error al crear el cultivo'),
-  });
-
-  const progress = ((step) / (STEPS.length - 1)) * 100;
-
-  return (
-    <div role="dialog" aria-modal="true" aria-label="Primeros pasos en AgroManager" className="mobile-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="mobile-dialog-panel bg-white dark:bg-gray-900 rounded-2xl w-full max-w-md shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
-        {/* Header */}
-        <div className="bg-green-700 px-6 pt-6 pb-8 relative">
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 text-green-300 hover:text-white transition-colors"
-          >
-            <X size={18} />
-          </button>
-          <div className="flex items-center gap-2 mb-4">
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <div key={i} className="flex items-center gap-2">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
-                    i < step ? 'bg-green-400' : i === step ? 'bg-white' : 'bg-green-800'
-                  }`}>
-                    <Icon size={14} className={i === step ? 'text-green-700' : 'text-green-200'} />
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div className={`h-0.5 w-6 rounded ${i < step ? 'bg-green-400' : 'bg-green-800'}`} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <h2 className="text-xl font-bold text-white">{STEPS[step].title}</h2>
-          <div className="mt-3 h-1 bg-green-800 rounded-full">
-            <div
-              className="h-full bg-green-300 rounded-full transition-all duration-500"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="p-6">
-          {/* Paso 0 — Bienvenida */}
-          {step === 0 && (
-            <div className="space-y-4">
-              <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">
-                En los próximos pasos vas a configurar tu establecimiento:
-              </p>
-              <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
-                <li className="flex items-center gap-2"><Map size={14} className="text-green-600 shrink-0" /> Crear tu primer campo y lote</li>
-                <li className="flex items-center gap-2"><Wheat size={14} className="text-green-600 shrink-0" /> Registrar un cultivo</li>
-                <li className="flex items-center gap-2"><CheckCircle size={14} className="text-green-600 shrink-0" /> ¡Empezar a gestionar!</li>
-              </ul>
-              <p className="text-xs text-gray-400">Podés saltear este wizard y configurarlo después desde cada módulo.</p>
-            </div>
-          )}
-
-          {/* Paso 1 — Campo */}
-          {step === 1 && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Nombre del campo *</label>
-                <input
-                  value={campoNombre}
-                  onChange={(e) => setCampoNombre(e.target.value)}
-                  className="input"
-                  placeholder="Ej: La Esperanza"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Hectáreas totales</label>
-                <input
-                  type="number" min="0" step="0.1"
-                  value={campoHa}
-                  onChange={(e) => setCampoHa(e.target.value)}
-                  className="input"
-                  placeholder="Opcional"
-                />
-              </div>
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 pt-1">Primer lote (opcional)</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Nombre lote</label>
-                  <input value={campoLoteNombre} onChange={(e) => setCampoLoteNombre(e.target.value)} className="input" placeholder="Ej: Lote 1" />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Hectáreas</label>
-                  <input type="number" min="0" step="0.1" value={campoLoteHa} onChange={(e) => setCampoLoteHa(e.target.value)} className="input" placeholder="ha" />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Paso 2 — Cultivo */}
-          {step === 2 && (
-            <div className="space-y-3">
-              {createdCampo && (
-                <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-100 dark:border-green-800">
-                  <CheckCircle size={14} className="text-green-600 shrink-0" />
-                  <p className="text-sm text-green-700 dark:text-green-400">Campo <strong>{createdCampo.nombre}</strong> creado correctamente</p>
-                </div>
-              )}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Tipo de cultivo *</label>
-                <input
-                  value={cultivoNombre}
-                  onChange={(e) => setCultivoNombre(e.target.value)}
-                  className="input"
-                  placeholder="Ej: Soja, Maíz, Trigo..."
-                />
-              </div>
-              <p className="text-xs text-gray-400">Podés agregar más cultivos después desde el sección Tipos de cultivo.</p>
-            </div>
-          )}
-
-          {/* Paso 3 — Final */}
-          {step === 3 && (
-            <div className="text-center py-4 space-y-3">
-              <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto">
-                <CheckCircle size={32} className="text-green-600" />
-              </div>
-              <p className="text-gray-700 dark:text-gray-200 font-medium">¡Tu establecimiento está listo!</p>
-              <p className="text-sm text-gray-400">Ya podés empezar a registrar siembras, animales, tareas y más.</p>
-            </div>
-          )}
-
-          {/* Acciones */}
-          <div className="flex gap-3 mt-6">
-            {step > 0 && step < 3 && (
-              <button
-                onClick={() => setStep((s) => (s - 1) as Step)}
-                className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-              >
-                Atrás
-              </button>
-            )}
-
-            {step === 0 && (
-              <>
-                <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 text-sm text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  Omitir por ahora
-                </button>
-                <button onClick={() => setStep(1)} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white text-sm font-semibold">
-                  Empezar <ArrowRight size={14} />
-                </button>
-              </>
-            )}
-
-            {step === 1 && (
-              <button
-                onClick={() => campoMut.mutate()}
-                disabled={!campoNombre.trim() || campoMut.isPending}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white text-sm font-semibold"
-              >
-                {campoMut.isPending ? 'Guardando...' : <>Crear campo <ArrowRight size={14} /></>}
-              </button>
-            )}
-
-            {step === 2 && (
-              <>
-                <button onClick={() => setStep(3)} className="py-2.5 px-4 rounded-xl border border-gray-200 dark:border-gray-600 text-sm text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  Omitir por ahora
-                </button>
-                <button
-                  onClick={() => cultivoMut.mutate()}
-                  disabled={!cultivoNombre.trim() || cultivoMut.isPending}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white text-sm font-semibold"
-                >
-                  {cultivoMut.isPending ? 'Guardando...' : <>Crear cultivo <ArrowRight size={14} /></>}
-                </button>
-              </>
-            )}
-
-            {step === 3 && (
-              <button
-                onClick={onClose}
-                className="flex-1 py-2.5 rounded-xl bg-green-700 hover:bg-green-800 text-white text-sm font-semibold"
-              >
-                Ir al inicio
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  function leave(section?:string){
+    if(mutation.isPending)return;
+    if(uncertain&&!window.confirm('La respuesta quedó sin confirmar. El campo podría haberse guardado. Antes de volver a crearlo, revisá Campos o reintentá esta misma confirmación. ¿Salir igualmente?'))return;
+    onClose();
+    if(section)navigate('/org/'+orgId+'/'+section);
+  }
+  function review(){
+    try{prepareOnboardingCampo(values);setError('');setStep('review');}catch(cause){setError(cause instanceof Error?cause.message:'Revisá los datos.');}
+  }
+  function confirm(){
+    if(mutation.isPending)return;
+    try{
+      if(!pending.current)pending.current={...prepareOnboardingCampo(values),idempotencyKey:crypto.randomUUID()};
+      mutation.mutate(pending.current);
+    }catch(cause){setError(cause instanceof Error?cause.message:'Revisá los datos.');}
+  }
+  function activity(id:ActividadProductiva){
+    setValues(current=>({...current,actividades:current.actividades.includes(id)?current.actividades.filter(item=>item!==id):[...current.actividades,id]}));
+  }
+  const button='min-h-11 rounded-xl bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-50';
+  const secondary='min-h-11 rounded-xl border border-slate-400 px-4 py-3 font-semibold hover:bg-slate-100 dark:border-slate-500 dark:hover:bg-slate-800 disabled:opacity-50';
+  return <div role="dialog" aria-modal="true" aria-labelledby="onboarding-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+    <section className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-300 bg-white p-5 text-slate-900 shadow-xl dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 sm:p-6">
+      <header className="mb-5 flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Primeros pasos</p><h2 id="onboarding-title" className="mt-1 text-xl font-bold">{step==='welcome'?'¿Cómo querés empezar?':step==='field'?'Solo lo indispensable':step==='review'?'Revisá antes de guardar':'Tu campo ya está guardado'}</h2></div><button type="button" aria-label="Cerrar primeros pasos" disabled={mutation.isPending} onClick={()=>leave()} className={secondary}>Cerrar</button></header>
+      {step==='welcome'&&<div className="space-y-3">
+        <p className="text-sm text-slate-600 dark:text-slate-300">No necesitás completar todo hoy. Elegí el camino que te sirva; podés volver desde “Primeros pasos”.</p>
+        {fields.isPending?<p role="status">Verificando si ya tenés campos…</p>:fields.isError?<p role="alert">No pudimos consultar tus campos. <button type="button" className="underline" onClick={()=>void fields.refetch()}>Reintentar</button></p>:Boolean(fields.data?.length)&&<p className="rounded-xl border border-sky-400 bg-sky-50 p-3 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100">Ya tenés {fields.data?.length} campos. <Link onClick={()=>leave()} className="font-semibold underline" to={'/org/'+orgId+'/campos'}>Revisalos antes de crear otro.</Link></p>}
+        <button type="button" disabled={!fields.isSuccess} onClick={()=>setStep('field')} className={'block w-full text-left '+secondary}><strong className="block">Comenzar desde cero</strong><span className="mt-1 block text-sm font-normal">Guardá un campo con nombre y superficie. El resto puede esperar.</span></button>
+        <button type="button" onClick={()=>leave('importaciones')} className={'block w-full text-left '+button}><strong className="block">Ya tengo datos en Excel o CSV</strong><span className="mt-1 block text-sm font-normal">Importá varias planillas, revisá los destinos y confirmá cada carga.</span></button>
+        <button type="button" onClick={()=>leave('dashboard')} className={'block w-full text-left '+secondary}><strong className="block">Explorar sin cargar datos</strong><span className="mt-1 block text-sm font-normal">Conocé las secciones. No se crean registros de ejemplo en tu cuenta.</span></button>
+      </div>}
+      {step==='field'&&<form onSubmit={event=>{event.preventDefault();review();}} className="space-y-4">
+        <p className="text-sm text-slate-600 dark:text-slate-300">Creá un campo, no toda la empresa. Si ya lo tenés en una planilla, volvé y elegí importar.</p>
+        <label className="block text-sm font-semibold">Nombre del campo *<input autoFocus required value={values.nombre} onChange={event=>setValues({...values,nombre:event.target.value})} className="input mt-1 w-full" placeholder="Ej.: La Esperanza"/></label>
+        <label className="block text-sm font-semibold">Superficie total en hectáreas *<input type="number" min="0.1" step="any" required value={values.hectareas} onChange={event=>setValues({...values,hectareas:event.target.value})} className="input mt-1 w-full" placeholder="Ej.: 150"/></label>
+        <details className="rounded-xl border border-slate-300 p-3 dark:border-slate-600"><summary className="cursor-pointer font-semibold">Agregar un primer lote (opcional)</summary><p className="my-2 text-sm">Un lote es una parte del campo. Puede ocupar menos que el total; podés agregar los demás después.</p><label className="block text-sm">Nombre del lote<input value={values.loteNombre} onChange={event=>setValues({...values,loteNombre:event.target.value})} className="input mt-1 w-full" placeholder="Ej.: Norte"/></label><label className="mt-3 block text-sm">Superficie del lote en hectáreas<input type="number" min="0.1" step="any" value={values.loteHa} onChange={event=>setValues({...values,loteHa:event.target.value})} className="input mt-1 w-full"/></label></details>
+        <details className="rounded-xl border border-slate-300 p-3 dark:border-slate-600"><summary className="cursor-pointer font-semibold">Actividades del campo (opcional)</summary><p className="my-2 text-sm">Podés elegir varias. Se guardan en este campo, sin cambiar permisos ni contratar módulos.</p><div className="grid gap-3 sm:grid-cols-2">{onboardingActivities.map(item=><label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={values.actividades.includes(item.id)} onChange={()=>activity(item.id)}/>{item.label}</label>)}</div></details>
+        <p className="text-sm text-slate-600 dark:text-slate-300">Ubicación, mapas y otros detalles se completan después en Campos. No hace falta crear un catálogo de cultivos para empezar.</p>
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>{setStep('welcome');setError('');}} className={secondary}>Volver</button><button type="submit" className={button}>Revisar datos</button></div>
+      </form>}
+      {step==='review'&&<div className="space-y-4">
+        <dl className="space-y-2 rounded-xl border border-slate-300 p-4 dark:border-slate-600"><div><dt className="text-sm text-slate-600 dark:text-slate-300">Campo</dt><dd className="font-bold">{values.nombre.trim()} · {values.hectareas} ha</dd></div><div><dt className="text-sm text-slate-600 dark:text-slate-300">Primer lote</dt><dd>{values.loteNombre.trim()?values.loteNombre.trim()+' · '+values.loteHa+' ha':'Sin lote: lo podés agregar después.'}</dd></div><div><dt className="text-sm text-slate-600 dark:text-slate-300">Actividades</dt><dd>{onboardingActivities.filter(item=>values.actividades.includes(item.id)).map(item=>item.label).join(', ')||'Sin definir por ahora.'}</dd></div></dl>
+        <p className="text-sm">Se guardan juntos el campo y el lote, si lo agregaste. Se respetan los límites de tu plan. No se crean animales, siembras ni gastos.</p>
+        {uncertain&&<p role="alert" className="rounded-xl border border-amber-500 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">La respuesta quedó sin confirmar. No cambies los datos ni crees otro campo: reintentá la misma confirmación para recuperar el resultado sin duplicarlo.</p>}
+        <div className="flex flex-wrap gap-2"><button type="button" disabled={mutation.isPending||uncertain} onClick={()=>{setStep('field');setError('');pending.current=null;}} className={secondary}>Corregir</button><button type="button" disabled={mutation.isPending} onClick={confirm} className={button}>{mutation.isPending?'Confirmando…':uncertain?'Reintentar la misma confirmación':'Confirmar y guardar'}</button></div>
+      </div>}
+      {step==='done'&&created&&<div className="space-y-4">
+        <p className="rounded-xl border border-emerald-500 bg-emerald-50 p-4 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100"><strong>{created.nombre}</strong> quedó guardado{created.conLote?' con su primer lote':''}.</p>
+        <p className="text-sm">Elegí qué querés hacer ahora. Cada sección te indica qué información necesitás; no tenés que completar todo de una vez.</p>
+        <div className="grid gap-2 sm:grid-cols-2"><button type="button" className={button} onClick={()=>leave('campos/'+created.id)}>Ver mi campo</button><button type="button" className={secondary} onClick={()=>leave('importaciones')}>Importar mis planillas</button>{onboardingActivities.filter(item=>values.actividades.includes(item.id)).map(item=><button key={item.id} type="button" className={secondary} onClick={()=>leave(item.section)}>Ir a {item.label}</button>)}</div>
+        <button type="button" className={secondary} onClick={()=>leave('dashboard')}>Continuar al inicio</button>
+      </div>}
+      {error&&<p role="alert" className="mt-4 rounded-xl border border-red-400 bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-100">{error}</p>}
+    </section>
+  </div>;
 }

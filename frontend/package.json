@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/generate-public-seo-pages.mjs && node scripts/check-bundle.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
+    "test:import-browser": "node scripts/import-browser-smoke.mjs",
     "lint": "eslint .",
-    "test:ux": "node --test scripts/ux-helpers.test.mjs scripts/record-search.test.mjs scripts/imports.test.mjs scripts/flexible-import.test.mjs scripts/import-attempt.test.mjs scripts/domain-import.test.mjs scripts/import-history.test.mjs scripts/animal-identity.test.mjs",
+    "test:ux": "node --test scripts/ux-helpers.test.mjs scripts/record-search.test.mjs scripts/imports.test.mjs scripts/flexible-import.test.mjs scripts/import-attempt.test.mjs scripts/domain-import.test.mjs scripts/import-history.test.mjs scripts/animal-identity.test.mjs scripts/import-workspace.test.mjs scripts/import-draft.test.mjs scripts/onboarding.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

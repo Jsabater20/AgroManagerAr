@@ -1,4 +1,16 @@
 export type ImportEdits = Record<number,Record<string,string>>;
+export function importRowStatus(error: string, excluded: boolean, optionalMissing: boolean): string {
+  if(excluded)return 'excluded';
+  if(!error)return optionalMissing?'optional':'ready';
+  const message=error.toLocaleLowerCase();
+  if(/más de una coincidencia|no se encontró/.test(message))return 'relation';
+  if(/repetid|duplicad|coincidencia/.test(message))return 'duplicate';
+  if(/destino|relaci|no se encontró|ambigua|lote|campo asignado|siembra no encontrada/.test(message))return 'relation';
+  if(/falta |requerid|necesita/.test(message))return 'required';
+  if(/plan free|cupo|límite/.test(message))return 'quota';
+  if(/no admit|incompatible/.test(message))return 'incompatible';
+  return 'format';
+}
 export function overlayEdits<Row extends Record<string,string>>(rows: Row[], edits: ImportEdits): Row[] {
   return rows.map((row,index)=>({...row,...edits[index]}));
 }

@@ -254,7 +254,7 @@ export class CostosProductivosService {
     return actividad;
   }
 
-  private async resolverContextoProductivo(
+  async resolverContextoProductivo(
     orgId: number,
     actividad: {
       recursoTipo: TipoRecursoActividad;
@@ -341,7 +341,7 @@ export class CostosProductivosService {
     }
   }
 
-  private obtenerCategoriaFinanciera(
+  obtenerCategoriaFinanciera(
     rubro: RubroCostoProductivo,
   ): CategoriaMovimiento {
     const categorias: Record<RubroCostoProductivo, CategoriaMovimiento> = {

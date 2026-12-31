@@ -32,7 +32,7 @@ test('CSV conserva los ceros iniciales al leer como texto',()=>{
   assert.equal(parseImportSheet(book.Sheets[book.SheetNames[0]])[0].caravana,'0000123');
 });
 test('catálogo sin IDs repetidos y con destinos válidos',()=>{
-  assert.equal(new Set(importGuides.map(item=>item.id)).size,17);
+  assert.equal(new Set(importGuides.map(item=>item.id)).size,29);
   for(const item of importGuides) {
     assert.match(item.section,/^[a-z]+$/);
     assert.ok(item.action && item.note && Object.keys(item.example).length);
@@ -43,7 +43,7 @@ test('catálogo sin IDs repetidos y con destinos válidos',()=>{
 });
 test('permisos: no muestra destinos sin acceso ni tareas rurales a miembros',()=>{
   assert.equal(visibleImports(false,[]).length,0);
-  assert.equal(visibleImports(true,[]).length,17);
+  assert.equal(visibleImports(true,[]).length,29);
   assert.deepEqual(visibleImports(false,['Finanzas']).map(item=>item.id),['finanzas']);
   assert.ok(!visibleImports(false,['Tareas']).some(item=>item.id==='tareas'));
 });

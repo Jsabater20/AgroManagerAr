@@ -6,13 +6,16 @@ import { IMPORT_TRANSACTION_OPTIONS } from '../common/import-options';
 import { canonicalImport } from './import-requests.service';
 import { delegateName, importModules, ImportManifest, ImportModule, modelDefinitions, moduleKey, scalarSnapshot } from './import-manifest';
 
-const resourceTypes: Record<string, string> = { Animal: 'ANIMAL', Maquinaria: 'MAQUINARIA', Siembra: 'SIEMBRA', Insumo: 'INSUMO', TareaRural: 'TAREA' };
-const ownershipParents: Record<string, string[]> = { Siembra: ['Lote', 'Campo'], Cosecha: ['Siembra', 'Lote', 'Campo'], AplicacionInsumo: ['Siembra', 'Lote', 'Campo', 'Insumo'], CosechaFrutihorticola: ['CultivoFrutihorticola'], CosechaYerba: ['CuadroYerba'], MantenimientoMaquinaria: ['Maquinaria'], GastoMaquinaria: ['Maquinaria'] };
+const resourceTypes: Record<string, string> = { LoteGanadero:'LOTE_GANADERO', Campo:'CAMPO', Lote:'LOTE', Campania:'CAMPANIA', Animal: 'ANIMAL', Maquinaria: 'MAQUINARIA', Siembra: 'SIEMBRA', Insumo: 'INSUMO', TareaRural: 'TAREA' };
+const ownershipParents: Record<string, string[]> = { CostoProductivo:['Campo','Lote','Siembra','Campania','Maquinaria','ActividadMiembro','MovimientoFinanciero'],RegistroPrecipitacion:['Campo','Lote'], RegistroPeso:['Animal'],Prenez:['Animal'],RegistroLoteGanadero:['LoteGanadero'],Lote:['Campo'], Siembra: ['Lote', 'Campo'], Cosecha: ['Siembra', 'Lote', 'Campo'], AplicacionInsumo: ['Siembra', 'Lote', 'Campo', 'Insumo'], CosechaFrutihorticola: ['CultivoFrutihorticola'], CosechaYerba: ['CuadroYerba'], MantenimientoMaquinaria: ['Maquinaria'], GastoMaquinaria: ['Maquinaria'] };
 const repository = (tx: Prisma.TransactionClient, model: string): any => tx[delegateName(model) as keyof Prisma.TransactionClient];
 const prefixFilter = (key: ImportModule): Prisma.ImportacionConfirmadaWhereInput => key === 'MANTENIMIENTOS' || key === 'GASTOS_MAQUINARIA' ? { modulo: { startsWith: key + '_' } } : { modulo: key };
 const snapshotToken = (id: string, manifest: unknown) => createHash('sha256').update(id + ':' + canonicalImport(manifest)).digest('hex');
 
 function rowScope(model: string, organizacionId: number): Record<string, unknown> {
+  if(model==='RegistroPeso'||model==='Prenez')return {animal:{organizacionId}};
+  if(model==='RegistroLoteGanadero')return {loteGanadero:{organizacionId}};
+  if(model==='Lote')return {campo:{organizacionId}};
   if (model === 'Siembra') return { lote: { campo: { organizacionId } } };
   if (model === 'Cosecha' || model === 'AplicacionInsumo') return { siembra: { lote: { campo: { organizacionId } } }, ...(model === 'AplicacionInsumo' ? { insumo: { organizacionId } } : {}) };
   if (model === 'CosechaFrutihorticola') return { cultivo: { organizacionId } };
