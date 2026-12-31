@@ -22,6 +22,7 @@ const exceptions=[];
 const fields=[];
 const receipts=new Map();
 const campaigns=[];
+const sowings=[];
 const crops=[{id:31,nombre:'Soja'},{id:32,nombre:'soja'}];
 let profile={id:7,nombre:'Productor de prueba',apellido:'Local',email:'stage8@example.invalid',rolGlobal:'USER',usuarioOrganizacionId:3,organizaciones:[{id:3,nombre:'Establecimiento local',propietarioId:7,plan:'PRO'}]};
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -63,14 +64,17 @@ try{
     if(path==='/users/profile')result=profile;
     else if(path==='/campos')result=fields;
     else if(path==='/cultivos')result=crops;
-    else if(path==='/siembras')result=[];
+    else if(path==='/siembras')result=sowings;
     else if(path==='/campanias'){
-      if(request.method==='POST'){result={id:41,...body,fechaFin:null};campaigns.push(result);}else result=campaigns;
+      if(request.method==='POST'){result={id:41,...body,fechaFin:null};campaigns.push(result);}else result=campaigns.map(item=>({...item,siembras:sowings.filter(row=>row.campaniaId===item.id)}));
     }
     else if(path==='/campanias/41/ampliar-periodo'&&request.method==='POST'){Object.assign(campaigns[0],body);result=campaigns[0];}
     else if(path==='/finanzas/importar')result={importados:body.movimientos.length};
     else if(path==='/finanzas/resumen')result={totalIngresos:0,totalEgresos:0,saldo:0,porCategoriaIngreso:{},porCategoriaEgreso:{}};
-    else if(path==='/importaciones/agricultura/siembras-historicas')result={importados:body.siembras.length};
+    else if(path==='/importaciones/agricultura/siembras-historicas'){
+      sowings.push(...body.siembras.map((row,index)=>({...row,id:300+index,lote:{id:row.loteId,nombre:'Norte',campo:{id:1,nombre:'Campo prueba',organizacionId:3}},tipoCultivo:{id:row.tipoCultivoId,nombre:'Soja'},campania:{id:row.campaniaId,nombre:'2025/2026'},cosechas:[],aplicaciones:[]})));
+      result={importados:body.siembras.length};
+    }
     else if(path==='/organizaciones/3/miembros/actual')result={id:17,activo:true,modulos:[{moduloNombre:'Finanzas',activo:true}],campos:[]};
     else if(path==='/organizaciones/3/equipo/responsables')result={miembrosModulo:[],porCampo:{},porRecurso:{}};
     else if(path==='/importaciones/historial')result={items:[],total:0,page:1,pages:1,esOwner:profile.id===7};
@@ -89,7 +93,7 @@ try{
   async function evaluate(expression){const result=await command('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text);return result.result.value;}
   debug=()=>evaluate('JSON.stringify({text:document.body.innerText.slice(-4500),alerts:[...document.querySelectorAll("[role=alert]")].map(item=>item.innerText)})');
   const visible=text=>evaluate('document.body.innerText.includes('+JSON.stringify(text)+')');
-  async function click(text){await waitFor(()=>evaluate('(()=>{const item=[...document.querySelectorAll("button,summary")].find(item=>item.innerText.trim()==='+JSON.stringify(text)+');if(!item||item.disabled)return false;item.click();return true;})()'),'botón '+text);}
+  async function click(text){await waitFor(()=>evaluate('(()=>{const item=[...document.querySelectorAll("button,summary,a")].find(item=>item.innerText.trim()==='+JSON.stringify(text)+');if(!item||item.disabled)return false;item.click();return true;})()'),'control '+text);}
   async function input(label,value){await evaluate('(()=>{const label=[...document.querySelectorAll("label")].find(item=>item.textContent.trim().startsWith('+JSON.stringify(label)+'));const item=label?.querySelector("input,select");if(!item)throw Error("Control ausente");Object.getOwnPropertyDescriptor(item.tagName==="SELECT"?HTMLSelectElement.prototype:HTMLInputElement.prototype,"value").set.call(item,'+JSON.stringify(value)+');item.dispatchEvent(new Event("input",{bubbles:true}));item.dispatchEvent(new Event("change",{bubbles:true}));})()');}
   let script;
   async function identity(){
@@ -146,9 +150,12 @@ try{
   campaigns.push({id:41,nombre:'2025/2026',fechaInicio:'2026-07-01',fechaFin:'2026-12-31'});
   await command('Page.navigate',{url:origin+'/org/3/siembras'});
   await waitFor(()=>visible('Registros de siembra y estado de cultivos'),'pantalla de siembras');
-  await click('Importar siembras');
+  assert.equal(await visible('Registrar información o importar planillas'),false);
+  await click('Ayuda');await waitFor(()=>visible('Guía de Siembras y cosechas'),'ayuda a demanda');await click('Cerrar ayuda');
+  await click('Importar Excel o CSV');await waitFor(()=>visible('¿Qué querés importar?'),'importación en la sección');await click('Subir planilla de siembras');
 
   const sowingCsv=join(scratch,'Siembras mixtas.csv');await writeFile(sowingCsv,'Lote;Cultivo;Fecha de siembra;Campaña;Estado\nNorte;Soja;2025-11-12;2025/2026;Cosechada\nNorte;Soja;2026-01-03;2025/2026;Sembrada\n','utf8');
+  await waitFor(()=>evaluate('Boolean(document.querySelector("[role=dialog] input[type=file]"))'),'selector local de siembras');
   const sowingDocument=await command('DOM.getDocument');const sowingInput=await command('DOM.querySelector',{nodeId:sowingDocument.root.nodeId,selector:'[role=dialog] input[type=file]'});
   await command('DOM.setFileInputFiles',{nodeId:sowingInput.nodeId,files:[sowingCsv]});await click('Usar esta hoja y revisar columnas');
   await waitFor(()=>visible('Ampliar fechas para incluirlas'),'fechas de campaña fuera de período');
@@ -162,8 +169,12 @@ try{
   const sowingWrite=requests.find(item=>item.path==='/importaciones/agricultura/siembras-historicas');
   assert.equal(sowingWrite.body.siembras.length,2);assert.deepEqual(sowingWrite.body.siembras.map(item=>item.estado),['COSECHADA','EN_CURSO']);assert.ok(sowingWrite.body.siembras.every(item=>item.tipoCultivoId===31&&item.campaniaId===41));
   assert.equal(campaigns[0].fechaInicio.slice(0,10),'2025-11-12');
-  await command('Page.navigate',{url:origin+'/org/3/finanzas'});await waitFor(()=>visible('Registrar movimiento'),'pantalla de finanzas');await click('Importar planilla');
+  await click('Listo');await waitFor(()=>visible('Cosechada'),'siembras importadas visibles sin recargar');assert.equal(await visible('No hay siembras que coincidan con los filtros.'),false);
+  await command('Page.navigate',{url:origin+'/org/3/campanias'});await waitFor(()=>visible('Ver siembras'),'acceso desde campaña');await click('Ver siembras');await waitFor(()=>visible('Ver todas las siembras'),'filtro de campaña explícito');await click('Ver todas las siembras');
+  await command('Page.captureScreenshot',{format:'png'}).then(result=>writeFile(join(scratch,'siembras-visibles.png'),Buffer.from(result.data,'base64')));
+  await command('Page.navigate',{url:origin+'/org/3/finanzas'});await waitFor(()=>visible('Registrar movimiento'),'pantalla de finanzas');await click('Importar Excel o CSV');await click('Subir planilla de ingresos y gastos');
   const financeCsv=join(scratch,'Finanzas anteriores.csv');await writeFile(financeCsv,'Tipo;Concepto;Monto;Fecha;Categoría\nGasto;Semillas antiguas;1200;2010-05-14;Insumos\nIngreso;Venta de campaña;5000;2018-06-01;Cosecha\n','utf8');
+  await waitFor(()=>evaluate('Boolean(document.querySelector("[role=dialog] input[type=file]"))'),'selector local de finanzas');
   const financeDocument=await command('DOM.getDocument');const financeInput=await command('DOM.querySelector',{nodeId:financeDocument.root.nodeId,selector:'[role=dialog] input[type=file]'});
   await command('DOM.setFileInputFiles',{nodeId:financeInput.nodeId,files:[financeCsv]});await click('Usar esta hoja y revisar columnas');await waitFor(()=>visible('2 listos'),'finanzas antiguas reconocidas');
   await click('Confirmar 2 registros');await waitFor(()=>visible('Se importaron 2 registros.'),'finanzas anteriores confirmadas');

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Navigate, Outlet, useParams } from 'react-router-dom';
+import { Navigate, Outlet, useParams, useLocation } from 'react-router-dom';
 import { Moon, Sun, Search, Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
 import NotificationBell from './NotificationBell';
@@ -17,9 +17,12 @@ import { useAuthStore } from '../../store/auth.store';
 import SectionGuide from './SectionGuide';
 import MobileNavigation from './MobileNavigation';
 import DailyActions from './DailyActions';
+import SectionImports from '../ui/SectionImports';
 
 export default function Layout() {
   const { orgId } = useParams<{ orgId: string }>();
+  const { pathname } = useLocation();
+  const [helpPath, setHelpPath] = useState<string|null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [helpScope, setHelpScope] = useState<string|null>(null);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
@@ -104,10 +107,19 @@ export default function Layout() {
 
       {/* Contenido centrado */}
       <main id="app-main" tabIndex={-1} className="mx-auto max-w-[1100px] px-4 py-6 outline-none sm:px-6 sm:py-8">
-        <PageBackButton />
-        {canOnboard&&<button type="button" onClick={()=>setHelpScope(onboardingScope)} className="mb-4 min-h-11 rounded-lg border border-emerald-600 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-slate-900 dark:text-emerald-200">Primeros pasos</button>}
-        {usuario&&<DailyActions orgId={Number(orgId)} owner={isOwner}/>}
-        <SectionGuide />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <PageBackButton />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {usuario&&<SectionImports key={pathname}/>}
+            <button type="button" aria-expanded={helpPath===pathname} aria-controls="section-help" onClick={()=>setHelpPath(helpPath===pathname?null:pathname)} className="min-h-11 rounded-lg border border-slate-400 bg-white px-4 py-2 text-sm font-semibold text-slate-800 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100">{helpPath===pathname?'Cerrar ayuda':'Ayuda'}</button>
+          </div>
+        </div>
+        {helpPath===pathname&&<section id="section-help" aria-label="Ayuda de esta página" className="mb-6 rounded-2xl border border-slate-300 bg-white p-4 dark:border-slate-600 dark:bg-slate-900">
+          <h2 className="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">¿Necesitás una mano?</h2>
+          {canOnboard&&<button type="button" onClick={()=>setHelpScope(onboardingScope)} className="mb-4 min-h-11 rounded-lg border border-emerald-600 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-slate-900 dark:text-emerald-200">Primeros pasos</button>}
+          <SectionGuide />
+          {usuario&&<DailyActions orgId={Number(orgId)} owner={isOwner}/>}
+        </section>}
         <Outlet />
         <ResponsablesEquipo />
       </main>

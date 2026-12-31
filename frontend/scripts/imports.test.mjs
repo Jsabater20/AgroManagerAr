@@ -6,7 +6,21 @@ import * as XLSX from 'xlsx';
 
 const source = await readFile(new URL('../src/config/imports.ts',import.meta.url),'utf8');
 const compiled = ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const { importGuides, visibleImports, templateRows } = await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
+const { importGuides, visibleImports, templateRows,importsForSection } = await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
+
+test('cada sección ofrece sus plantillas e importadores sin destinos ajenos ni el duplicado de siembras',()=>{
+  for(const guide of importGuides.filter(item=>item.id!=='siembras-historicas'))assert.ok(importsForSection(guide.section,true,[]).some(item=>item.id===guide.id),guide.id);
+  assert.deepEqual(importsForSection('finanzas',true,[]).map(item=>item.id),['finanzas']);
+  assert.deepEqual(importsForSection('siembras',true,[]).map(item=>item.id),['siembras','cosechas','aplicaciones']);
+  assert.deepEqual(importsForSection('dashboard',true,[]),[]);
+});
+
+test('importar desde la sección mantiene los permisos del catálogo general',()=>{
+  assert.deepEqual(importsForSection('ganado',false,[]),[]);
+  assert.deepEqual(importsForSection('ganado',false,['Ganadería']).map(item=>item.id),['animales']);
+  assert.deepEqual(importsForSection('siembras',false,['Siembras']).map(item=>item.id),['siembras','cosechas']);
+  assert.deepEqual(importsForSection('siembras',false,['Insumos']).map(item=>item.id),['aplicaciones']);
+});
 const readerSource = await readFile(new URL('../src/lib/importSheet.ts',import.meta.url),'utf8');
 const readerJs = ts.transpileModule(readerSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace("'xlsx'",JSON.stringify(import.meta.resolve('xlsx')));
 const { parseImportSheet } = await import('data:text/javascript;base64,'+Buffer.from(readerJs).toString('base64'));
@@ -79,6 +93,11 @@ test('la navegación está conectada y el centro no escribe datos en el servidor
   const page=await readFile(new URL('../src/pages/importaciones/ImportacionesPage.tsx',import.meta.url),'utf8');
   assert.ok(app.includes('/org/:orgId/importaciones'));
   assert.ok(sidebar.includes('Importar mis planillas'));
-  assert.ok(page.includes('XLSX.writeFile'));
+  assert.ok(page.includes('downloadImportTemplate'));
+  const template=await readFile(new URL('../src/lib/importTemplate.ts',import.meta.url),'utf8');
+  assert.ok(template.includes('XLSX.writeFile'));
+  const local=await readFile(new URL('../src/components/ui/SectionImports.tsx',import.meta.url),'utf8');
+  assert.ok(local.includes('downloadImportTemplate'));
+  assert.ok(local.includes('DomainImportModal'));
   assert.ok(!page.includes('api.post') && !page.includes('api.patch'));
 });

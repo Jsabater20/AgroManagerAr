@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import * as XLSX from 'xlsx';
+import { downloadImportTemplate } from '../../lib/importTemplate';
 import { organizacionesApi } from '../../api/organizaciones.api';
 import { useAuthStore } from '../../store/auth.store';
-import { importGuides, templateRows, visibleImports } from '../../config/imports';
+import { importGuides, visibleImports } from '../../config/imports';
 import ImportPreparationPanel from '../../components/ui/ImportPreparationPanel';
 import ImportHistoryPanel from '../../components/ui/ImportHistoryPanel';
 import ImportWorkspace from '../../components/ui/ImportWorkspace';
@@ -20,23 +20,11 @@ export default function ImportacionesPage() {
   const [ready,setReady] = useState(false);
   const [downloadError,setDownloadError] = useState('');
   const guide = choices.find(item=>item.id===selected);
-  function download(format: 'xlsx'|'csv') {
+  async function download(format: 'xlsx'|'csv') {
     if (!guide) return;
     setDownloadError('');
     try {
-      const book = XLSX.utils.book_new();
-      const sheet = XLSX.utils.json_to_sheet(templateRows(guide));
-      sheet['!cols'] = Object.keys(templateRows(guide)[0]).map(()=>({ wch: 25 }));
-      XLSX.utils.book_append_sheet(book,sheet,'Datos');
-      if (format==='xlsx') XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([
-        ['GUÍA — '+guide.title],['La fila de ejemplo es ficticia: reemplazala antes de importar.'],
-        [guide.note],['Columnas opcionales: '+guide.optional.join(', ')],
-        ['Fechas: DD/MM/AAAA o AAAA-MM-DD. Elegí el formato de números de tu archivo en el asistente.'],
-        ['Podés usar tus propios encabezados y relacionar las columnas en la vista previa.'],
-        ['Elegí la hoja con tus registros y la fila de encabezados. No selecciones la hoja Ayuda.'],
-        ['El destino se elige en el asistente cuando corresponde.'],
-      ]),'Ayuda');
-      XLSX.writeFile(book,'agromanager-'+guide.id+'.'+format,{ bookType:format });
+      await downloadImportTemplate(guide,format);
     } catch { setDownloadError('No se pudo descargar. Probá el otro formato.'); }
   }
   if (!owner && member.isPending) return <p role="status">Cargando tus accesos…</p>;

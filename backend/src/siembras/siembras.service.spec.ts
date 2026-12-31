@@ -39,6 +39,25 @@ describe('SiembrasService importaciones agrícolas', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('lista actuales e históricas de la organización aunque estén asociadas a una campaña', async () => {
+    const rows = [{ id: 30, estado: 'COSECHADA', campaniaId: 41 }, { id: 31, estado: 'EN_CURSO', campaniaId: 41 }];
+    prisma.siembra.findMany.mockResolvedValue(rows);
+    expect(await service.findAll(7, 3)).toEqual(rows);
+    expect(prisma.siembra.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { lote: { campo: { organizacionId: 3 } } },
+      include: expect.objectContaining({ campania: { select: { id: true, nombre: true } } }),
+    }));
+  });
+
+  it('mantiene el aislamiento por campos asignados al consultar como miembro', async () => {
+    memberAccessService.requireModule.mockResolvedValue({ esOwner: false, usuarioOrganizacionId: 17 });
+    prisma.siembra.findMany.mockResolvedValue([]);
+    await service.findAll(8, 3);
+    expect(prisma.siembra.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {
+      lote: { campo: { organizacionId: 3, AsignacionCampo: { some: { usuarioOrganizacionId: 17, activo: true } } } },
+    } }));
+  });
+
   it('no vuelve a importar una aplicación que ya existe', async () => {
     prisma.siembra.findUnique.mockResolvedValue({ id: 30, lote: { campo: { organizacionId: 3, id: 1 } } });
     prisma.insumo.findMany.mockResolvedValue([{ id: 20 }]);

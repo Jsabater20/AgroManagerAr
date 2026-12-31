@@ -2,9 +2,9 @@ import RecordSearch from '../../components/ui/RecordSearch';
 import { matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
-  Sprout, Plus, Loader2, BadgeCheck, AlertCircle, Clock, FileSpreadsheet,
+  Sprout, Plus, Loader2, BadgeCheck, AlertCircle, Clock,
   ChevronDown, Wheat, FlaskConical, ChevronLeft, ChevronRight, X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -20,9 +20,6 @@ import type {
   EstadoSiembra, Siembra,
 } from '../../api/types';
 import { EvidenceAction } from '../../components/evidencias/EvidenceAction';
-import SiembrasImportModal from './SiembrasImportModal';
-import CosechasImportModal from './CosechasImportModal';
-import AplicacionesImportModal from './AplicacionesImportModal';
 
 const PAGE_SIZE = 10;
 
@@ -47,13 +44,12 @@ export default function SiembrasPage() {
   const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
+  const [searchParams,setSearchParams]=useSearchParams();
+  const campaignId=Number(searchParams.get('campania'))||0;
   const pro = useAuthStore(state => state.isPro());
   const queryClient = useQueryClient();
 
   const [showModal, setShowModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [showCosechaImportModal, setShowCosechaImportModal] = useState(false);
-  const [showAplicacionesImportModal, setShowAplicacionesImportModal] = useState(false);
   const [form, setForm] = useState<CreateSiembraDto>(emptyForm);
   const [selectedCampoId, setSelectedCampoId] = useState<number>(0);
   const [estadoTarget, setEstadoTarget] = useState<Siembra | null>(null);
@@ -67,28 +63,29 @@ export default function SiembrasPage() {
   const [filterCampoId, setFilterCampoId] = useState<number>(0);
   const [page, setPage] = useState(1);
 
-  const { data: siembras, isLoading } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll() });
-  const { data: campos = [],isPending:camposLoading,isError:camposError,refetch:reloadCampos } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
-  const { data: cultivos = [],isPending:cultivosLoading,isError:cultivosError,refetch:reloadCultivos } = useQuery({ queryKey: ['cultivos', orgId], queryFn: () => cultivosApi.getAll() });
+  const { data: siembras, isLoading,isError,error,refetch } = useQuery({ queryKey: ['siembras', orgId], queryFn: () => siembrasApi.getAll() });
+  const { data: campos = [] } = useQuery({ queryKey: ['campos', orgId], queryFn: () => camposApi.getAll() });
+  const { data: cultivos = [] } = useQuery({ queryKey: ['cultivos', orgId], queryFn: () => cultivosApi.getAll() });
   const { data: insumos = [] } = useQuery({ queryKey: ['insumos', orgId], queryFn: () => insumosApi.getAll() });
-  const { data: campanias = [],isPending:campaniasLoading,isError:campaniasError,refetch:reloadCampanias } = useQuery({
+  const { data: campanias = [] } = useQuery({
     queryKey: ['campanias', orgId],
     queryFn: campaniasApi.getAll,
-    enabled: pro && (showModal || showImportModal),
+    enabled: pro && showModal,
     retry: false,
   });
 
   const lotesDisponibles = campos.find((campo) => campo.id === selectedCampoId)?.lotes ?? [];
 
   const filtered = (siembras ?? []).filter((s) => {
+    if (campaignId && s.campaniaId !== campaignId && s.campania?.id !== campaignId) return false;
     if (filterEstado && s.estado !== filterEstado) return false;
     if (filterCampoId && s.lote?.campo?.id !== filterCampoId) return false;
     return matchesRecord(s, recordQuery, searchFields.siembras);
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = filterEstado !== '' || filterCampoId !== 0 || recordQuery.trim() !== '';
-  const resetFilters = () => { setFilterEstado(''); setFilterCampoId(0); setRecordQuery(''); setPage(1); };
+  const hasFilters = filterEstado !== '' || filterCampoId !== 0 || recordQuery.trim() !== '' || campaignId!==0;
+  const resetFilters = () => { setFilterEstado(''); setFilterCampoId(0); setRecordQuery(''); setPage(1);setSearchParams(current=>{const next=new URLSearchParams(current);next.delete('campania');return next;}); };
 
   const createMutation = useMutation({
     mutationFn: siembrasApi.create,
@@ -136,18 +133,16 @@ export default function SiembrasPage() {
 
   return (
     <div>
-      {showImportModal && <SiembrasImportModal onClose={() => setShowImportModal(false)} campos={campos} cultivos={cultivos} campanias={pro?campanias:[]} loading={camposLoading||cultivosLoading||(pro&&campaniasLoading)||isLoading} loadError={camposError||cultivosError||(pro&&campaniasError)} onRetry={()=>Promise.all([reloadCampos(),reloadCultivos(),...(pro?[reloadCampanias()]:[])])} activeLotIds={(siembras??[]).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId)} />}
-      {showCosechaImportModal && <CosechasImportModal onClose={() => setShowCosechaImportModal(false)} siembras={siembras ?? []} />}
-      {showAplicacionesImportModal && <AplicacionesImportModal onClose={() => setShowAplicacionesImportModal(false)} siembras={siembras ?? []} insumos={insumos} />}
       <div className="mobile-page-heading flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Siembras</h1>
           <p className="text-gray-500 mt-1 text-sm">Registros de siembra y estado de cultivos</p>
         </div>
-        <div className="flex flex-wrap gap-2"><button onClick={() => setShowImportModal(true)} className="flex items-center gap-2 border border-emerald-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300"><FileSpreadsheet size={16} />Importar siembras</button><button onClick={() => setShowCosechaImportModal(true)} className="flex items-center gap-2 border border-amber-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-amber-800 hover:bg-amber-50 dark:bg-slate-900 dark:text-amber-300"><FileSpreadsheet size={16} />Importar cosechas</button><button onClick={() => setShowAplicacionesImportModal(true)} className="flex items-center gap-2 border border-sky-700 bg-white px-4 py-2.5 rounded-lg text-sm font-medium text-sky-800 hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300"><FileSpreadsheet size={16} />Importar aplicaciones</button><button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"><Plus size={16} />Nueva siembra</button></div>
+        <button onClick={() => setShowModal(true)} className="flex min-h-11 items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors"><Plus size={16} />Nueva siembra</button>
       </div>
 
-<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar siembras" placeholder="Cultivo, número, campo, lote, campaña o fecha" count={filtered.length} total={(siembras ?? []).length} />
+{!isError&&(siembras?.length??0)>0&&<RecordSearch value={recordQuery} onChange={value => { setRecordQuery(value); setPage(1); }} label="Buscar siembras" placeholder="Buscá por cultivo, campo o lote" count={filtered.length} total={(siembras ?? []).length} />}
+      {campaignId>0&&<p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-700 dark:text-slate-200">Mostrando la campaña {siembras?.find(item=>item.campaniaId===campaignId||item.campania?.id===campaignId)?.campania?.nombre??'#'+campaignId}.<button type="button" onClick={resetFilters} className="min-h-11 font-semibold text-emerald-800 underline dark:text-emerald-300">Ver todas las siembras</button></p>}
       {/* Filtros */}
       {!isLoading && (siembras?.length ?? 0) > 0 && (
         <div className="mobile-filters flex flex-wrap items-center gap-3 mb-5 p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
@@ -172,7 +167,9 @@ export default function SiembrasPage() {
 
       {isLoading ? (
         <div className="flex justify-center py-20"><Loader2 size={32} className="animate-spin text-green-600" /></div>
-      ) : siembras?.length === 0 ? (
+      ) : isError ? (
+        <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-5 text-amber-950 dark:bg-amber-950 dark:text-amber-100"><p>{getErrorMessage(error,'No pudimos cargar las siembras. Tus datos no se borraron.')}</p><button type="button" onClick={()=>void refetch()} className="mt-3 min-h-11 rounded-lg border border-current px-4 font-semibold">Volver a intentar</button></div>
+      ) : (siembras?.length ?? 0) === 0 ? (
         <EmptyState onAdd={() => setShowModal(true)} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
@@ -421,7 +418,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
 }
 
 function today() { return new Date().toISOString().split('T')[0]; }
-function formatDate(iso: string) { return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }); }
+function formatDate(iso: string) { return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric',timeZone:'UTC' }); }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (

@@ -34,7 +34,6 @@ interface AuthRequest {
 export class SiembrasController {
   constructor(private siembrasService: SiembrasService) {}
 
-  @Get()
   @Post('importar')
   @Auditar('importar_siembras', 'Siembra')
   importar(@Body() dto: ImportarSiembrasDto, @Request() req: AuthRequest) {

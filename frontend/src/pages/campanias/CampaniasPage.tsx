@@ -1,6 +1,7 @@
 import RecordSearch from '../../components/ui/RecordSearch';
 import { filterRecords, matchesRecord, searchFields } from '../../lib/recordSearch';
 import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wheat, Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, CheckSquare, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -11,7 +12,7 @@ import { PlanBanner } from '../../components/ui/PlanBanner';
 import type { CreateCampaniaDto, Siembra } from '../../api/types';
 
 const fmtDate = (d?: string) =>
-  d ? new Date(d).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-';
+  d ? new Date(d).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric',timeZone:'UTC' }) : '-';
 
 const ESTADO_COLOR: Record<string, string> = {
   EN_CURSO: 'bg-blue-100 text-blue-700', COSECHADA: 'bg-green-100 text-green-700', PERDIDA: 'bg-red-100 text-red-700',
@@ -23,6 +24,7 @@ const ESTADO_LABEL: Record<string, string> = {
 const EMPTY: CreateCampaniaDto = { nombre: '', fechaInicio: new Date().toISOString().slice(0, 10), fechaFin: '', descripcion: '' };
 
 export function CampaniasContent() {
+  const {orgId}=useParams();
   const [recordQuery, setRecordQuery] = useState('');
   const qc = useQueryClient();
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -32,8 +34,8 @@ export function CampaniasContent() {
   const [form, setForm] = useState<CreateCampaniaDto>(EMPTY);
   const [seleccionadas, setSeleccionadas] = useState<number[]>([]);
 
-  const { data: campanias = [], isLoading } = useQuery({ queryKey: ['campanias'], queryFn: campaniasApi.getAll });
-  const { data: todasSiembras = [] } = useQuery({ queryKey: ['siembras'], queryFn: () => siembrasApi.getAll() });
+  const { data: campanias = [], isLoading } = useQuery({ queryKey: ['campanias',orgId], queryFn: campaniasApi.getAll });
+  const { data: todasSiembras = [] } = useQuery({ queryKey: ['siembras',orgId], queryFn: () => siembrasApi.getAll() });
 
   const createMut = useMutation({
     mutationFn: campaniasApi.create,
@@ -141,9 +143,10 @@ export function CampaniasContent() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0 ml-2">
+                    <Link to={`/org/${orgId}/siembras?campania=${camp.id}`} onClick={event=>event.stopPropagation()} className="inline-flex min-h-11 items-center rounded-lg border border-emerald-600 px-3 py-2 text-sm font-semibold text-emerald-800 dark:text-emerald-200">Ver siembras</Link>
                     <button onClick={e => { e.stopPropagation(); openAsignar(camp.id); }}
                       className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-100 transition-colors">
-                      Siembras
+                      Asignar siembras
                     </button>
                     <button onClick={e => { e.stopPropagation(); openEdit(camp); }}
                       className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
