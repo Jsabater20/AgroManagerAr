@@ -9,7 +9,7 @@ export class ImportedLoteDto extends CreateLoteDto {
   @IsInt() @Min(1) campoId!: number;
 }
 export class HistoricalSiembraDto extends CreateSiembraDto {
-  @IsIn(['COSECHADA','PERDIDA']) estado!: 'COSECHADA' | 'PERDIDA';
+  @IsIn(['EN_CURSO','COSECHADA','PERDIDA']) estado!: 'EN_CURSO' | 'COSECHADA' | 'PERDIDA';
 }
 export class ImportCamposDto extends ImportConfirmationDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @ValidateNested({each:true}) @Type(()=>CreateCampoDto) campos!: CreateCampoDto[];

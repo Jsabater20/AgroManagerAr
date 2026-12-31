@@ -4,7 +4,7 @@ import { AvicolaService } from '../avicola/avicola.service';
 
 describe('Reimportación de registros existentes', () => {
   const prisma = {
-    movimientoFinanciero: { findMany: jest.fn() },
+    movimientoFinanciero: { findMany: jest.fn(),create:jest.fn() },
     registroOrdene: { findMany: jest.fn() },
     galponAvicola: { findMany: jest.fn() },
     registroAvicolaDiario: { findMany: jest.fn() },
@@ -22,6 +22,16 @@ describe('Reimportación de registros existentes', () => {
     const service = new FinanzasService(prisma as never, access as never);
     await expect(service.importar(7, 3, { movimientos: [row] } as never)).rejects.toThrow('ya está registrado');
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+  it('Finanzas importa ingresos y egresos antiguos juntos sin limitar el año',async()=>{
+    prisma.movimientoFinanciero.findMany.mockResolvedValue([]);
+    prisma.movimientoFinanciero.create.mockImplementation(async({data})=>({id:1,...data}));
+    prisma.$transaction.mockImplementation(async execute=>execute(prisma));
+    const service=new FinanzasService(prisma as never,access as never);
+    const result=await service.importar(7,3,{movimientos:[{tipo:'EGRESO',concepto:'Semillas antiguas',monto:1200,fecha:'2010-05-14',categoria:'INSUMO'},{tipo:'INGRESO',concepto:'Venta campaña anterior',monto:5000,fecha:'2018-06-01',categoria:'COSECHA'}]} as never);
+    expect(result.importados).toBe(2);
+    expect(prisma.movimientoFinanciero.create).toHaveBeenCalledWith({data:expect.objectContaining({fecha:new Date('2010-05-14'),organizacionId:3,tipo:'EGRESO'})});
+    expect(prisma.movimientoFinanciero.create).toHaveBeenCalledWith({data:expect.objectContaining({fecha:new Date('2018-06-01'),tipo:'INGRESO'})});
   });
   it('Tambo rechaza el mismo animal/fecha/turno', async () => {
     prisma.registroOrdene.findMany.mockResolvedValue([{ animalId: null, fecha: new Date('2026-12-01'), turno: 'MANANA' }]);

@@ -58,7 +58,7 @@ describe('Importación agrícola de estructura e históricos',()=>{
     expect(plan.checkSiembrasBatchLimit).toHaveBeenCalledWith(3,2,tx);
   });
   it.each([
-    [{...row,estado:'EN_CURSO'},'COSECHADA'],
+    [{...row,estado:'DESCONOCIDO'},'EN_CURSO'],
     [{...row,fechaSiembra:'2099-01-01'},'futura'],
     [{...row,campaniaId:999},'campaña'],
   ])('rechaza estados, fechas y campañas incompatibles: %p',async(candidate,message)=>{
@@ -75,7 +75,28 @@ describe('Importación agrícola de estructura e históricos',()=>{
   it('aplica los contratos de superficie y estado en los DTOs',async()=>{
     expect((await validate(plainToInstance(ImportCamposDto,{campos:[{nombre:'Campo',hectareas:0}]}))).length).toBeGreaterThan(0);
     expect((await validate(plainToInstance(ImportLotesDto,{lotes:[{campoId:-1,nombre:'Norte',hectareas:20}]}))).length).toBeGreaterThan(0);
-    expect((await validate(plainToInstance(HistoricalSiembraDto,{...row,estado:'EN_CURSO'}))).length).toBeGreaterThan(0);
+    expect((await validate(plainToInstance(HistoricalSiembraDto,{...row,estado:'DESCONOCIDO'}))).length).toBeGreaterThan(0);
+    expect(await validate(plainToInstance(HistoricalSiembraDto,{...row,estado:'EN_CURSO'}))).toEqual([]);
     expect(await validate(plainToInstance(HistoricalSiembraDto,row))).toEqual([]);
+  });
+  it('importa cosechadas antiguas y una siembra actual del mismo lote en una sola confirmación',async()=>{
+    const result=await service.historical(1,3,{idempotencyKey:key,siembras:[{...row,fechaSiembra:'2018-10-01'},row,{...row,fechaSiembra:'2026-10-01',estado:'EN_CURSO'}]});
+    expect(result.importados).toBe(3);expect(tx.siembra.create).toHaveBeenCalledTimes(3);expect(tx.siembra.update).not.toHaveBeenCalled();
+  });
+  it('no permite dos activas en el archivo ni reemplaza una activa ya registrada',async()=>{
+    const current={...row,estado:'EN_CURSO' as const};
+    await expect(service.historical(1,3,{idempotencyKey:key,siembras:[current,{...current,fechaSiembra:'2026-10-01'}]})).rejects.toThrow('en curso');
+    tx.siembra.findMany.mockResolvedValue([{...current,fechaSiembra:'2024-01-01'}]);
+    await expect(service.historical(1,3,{idempotencyKey:key,siembras:[current]})).rejects.toThrow('en curso');
+    expect(tx.siembra.create).not.toHaveBeenCalled();
+  });
+  it('conserva la comprobación de fechas de campaña: no ignora períodos incompatibles',async()=>{
+    tx.campania.findMany.mockResolvedValue([{id:12,fechaInicio:new Date('2026-01-01'),fechaFin:new Date('2026-12-31')}]);
+    await expect(service.historical(1,3,{idempotencyKey:key,siembras:[{...row,campaniaId:12}]})).rejects.toThrow('campaña');
+    expect(tx.siembra.create).not.toHaveBeenCalled();
+  });
+  it('admite campañas anteriores con sus fechas reales sin límite de antigüedad',async()=>{
+    await service.campaigns(1,3,{idempotencyKey:key,campanias:[{nombre:'2010/11',fechaInicio:'2010-07-01',fechaFin:'2011-06-30'}]});
+    expect(tx.campania.create).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({fechaInicio:new Date('2010-07-01')})}));
   });
 });

@@ -25,7 +25,7 @@ export interface WorkspaceImportContext {
   maquinarias?: Maquinaria[];
 }
 
-export async function loadWorkspaceImportContext(mode: WorkspaceImportMode, owner: boolean, organizacionId: number): Promise<WorkspaceImportContext> {
+export async function loadWorkspaceImportContext(mode: WorkspaceImportMode, owner: boolean, organizacionId: number, pro=true): Promise<WorkspaceImportContext> {
   if(['lluvias','trabajos','costos-estimados','costos-reales'].includes(mode)&&!owner)throw new Error('Solo el owner puede importar registros operativos y costos.');
   if(mode==='lluvias'){const fields=await camposApi.getAll();return {context:{choices:{campo:fields,lote:fields.flatMap(field=>(field.lotes??[]).map(lot=>({id:lot.id,nombre:lot.nombre,aliases:[lot.nombre+' — '+field.nombre],parentId:field.id})))}}};}
   if(mode==='costos-reales'){const active=await listActividades(organizacionId,{estado:'COMPLETADA',activo:true});const archived=await listActividades(organizacionId,{estado:'COMPLETADA',activo:false});const activities=[...new Map([...active,...archived].map(item=>[item.id,item])).values()];const movements=await finanzasApi.getAll();return {context:{choices:{actividad:activities.map(item=>({id:item.id,nombre:item.titulo+' — '+item.fechaInicio.slice(0,10),aliases:[item.titulo]})),movimiento:movements.filter(item=>item.tipo==='EGRESO'&&item.moneda==='ARS'&&item.origen!=='COSTO_PRODUCTIVO').map(item=>({id:item.id,nombre:item.concepto+' — '+item.fecha.slice(0,10)+' — '+item.monto+' ARS',aliases:[item.concepto]}))}}};}
@@ -75,8 +75,8 @@ export async function loadWorkspaceImportContext(mode: WorkspaceImportMode, owne
   const campos = await camposApi.getAll();
   if (mode === 'siembras'||mode==='siembras-historicas') {
     const cultivos = await cultivosApi.getAll();
-    const campanias = owner ? await campaniasApi.getAll() : [];
-    const activeSowingLotIds=mode==='siembras'?(await siembrasApi.getAll()).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId):[];
+    const campanias = owner && pro ? await campaniasApi.getAll() : [];
+    const activeSowingLotIds=(await siembrasApi.getAll()).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId);
     return { context: { activeSowingLotIds,choices: { campo: campos, lote: campos.flatMap(campo => (campo.lotes ?? []).map(lote => ({ id: lote.id, nombre: lote.nombre, aliases: [lote.nombre + ' — ' + campo.nombre], parentId: campo.id, parentName: campo.nombre }))), cultivo: cultivos, campania: campanias.map(item => ({ id: item.id, nombre: item.nombre, date: item.fechaInicio, endDate: item.fechaFin })) } } };
   }
   return { context: {} };

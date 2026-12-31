@@ -18,3 +18,8 @@ export class CreateCampaniaDto {
 }
 
 export class UpdateCampaniaDto extends PartialType(CreateCampaniaDto) {}
+
+export class AmpliarPeriodoCampaniaDto {
+  @IsDateString() fechaInicio!:string;
+  @IsOptional() @IsDateString() fechaFin?:string;
+}

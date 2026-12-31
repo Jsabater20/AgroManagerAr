@@ -14,7 +14,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DemoGuard } from '../auth/demo.guard';
 import { OrganizationGuard } from '../organizations/organization.guard';
 import { CampaniasService } from './campanias.service';
-import { CreateCampaniaDto, UpdateCampaniaDto } from './dto/campanias.dto';
+import { AmpliarPeriodoCampaniaDto, CreateCampaniaDto, UpdateCampaniaDto } from './dto/campanias.dto';
+import { Auditar } from '../audit/decorators/audit.decorator';
 import { PlanService } from '../plan/plan.service';
 
 interface AuthRequest {
@@ -69,6 +70,13 @@ export class CampaniasController {
       req.organizacionId,
       dto,
     );
+  }
+
+  @Post(':id/ampliar-periodo')
+  @Auditar('ampliar_periodo_campania','Campania')
+  async ampliarPeriodo(@Param('id',ParseIntPipe) id:number,@Body() dto:AmpliarPeriodoCampaniaDto,@Request() req:AuthRequest){
+    await this.validarPlanPro(req.organizacionId);
+    return this.campaniasService.ampliarPeriodo(id,req.user.id,req.organizacionId,dto);
   }
 
   @Delete(':id')

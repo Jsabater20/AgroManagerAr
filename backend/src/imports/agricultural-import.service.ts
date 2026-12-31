@@ -62,13 +62,18 @@ export class AgriculturalImportService {
       if((await tx.tipoCultivo.count({where:{id:{in:cropIds}}}))!==cropIds.length)throw new BadRequestException('Hay tipos de cultivo que no existen.');
       const campaigns=await tx.campania.findMany({where:{organizacionId:org},select:{id:true,fechaInicio:true,fechaFin:true}});
       const key=(row:{loteId:number;tipoCultivoId:number;fechaSiembra:string|Date})=>[row.loteId,row.tipoCultivoId,new Date(row.fechaSiembra).toISOString().slice(0,10)].join('|');
-      const existing=await tx.siembra.findMany({where:{loteId:{in:ids}},select:{loteId:true,tipoCultivoId:true,fechaSiembra:true}});
+      const existing=await tx.siembra.findMany({where:{loteId:{in:ids}},select:{loteId:true,tipoCultivoId:true,fechaSiembra:true,estado:true}});
       const known=new Set(existing.map(key));
+      const activeLots=new Set(existing.filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId));
       for(const row of dto.siembras){
-        if(!['COSECHADA','PERDIDA'].includes(row.estado))throw new BadRequestException('Indicá COSECHADA o PERDIDA para cada siembra histórica.');
+        if(!['EN_CURSO','COSECHADA','PERDIDA'].includes(row.estado))throw new BadRequestException('Indicá EN_CURSO, COSECHADA o PERDIDA para cada siembra.');
         if(new Date(row.fechaSiembra)>new Date())throw new BadRequestException('Una siembra histórica no puede tener fecha futura.');
         if(known.has(key(row)))throw new ConflictException('Ya hay una siembra con ese lote, cultivo y fecha. No se actualizará ni duplicará.');
         known.add(key(row));
+        if(row.estado==='EN_CURSO'){
+          if(activeLots.has(row.loteId))throw new ConflictException('Hay más de una siembra en curso para el mismo lote. Revisá su estado antes de importar.');
+          activeLots.add(row.loteId);
+        }
         if(row.campaniaId){const campaign=campaigns.find(item=>item.id===row.campaniaId);const date=new Date(row.fechaSiembra);if(!campaign||date<campaign.fechaInicio||(campaign.fechaFin&&date>campaign.fechaFin))throw new BadRequestException('Revisá la campaña y las fechas de la siembra histórica.');}
       }
       for(const row of dto.siembras)await tx.siembra.create({data:{...row,usuarioId:user,fechaSiembra:new Date(row.fechaSiembra),observaciones:row.observaciones?.trim()||null}});

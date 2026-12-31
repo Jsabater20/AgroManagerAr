@@ -7,7 +7,7 @@ const compile = source => ts.transpileModule(source,{compilerOptions:{target:ts.
 const url = source => 'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 const reader=compile(await readFile(new URL('../src/lib/flexibleImport.ts',import.meta.url),'utf8')).replace("'xlsx'",JSON.stringify(import.meta.resolve('xlsx')));
 const domain=compile(await readFile(new URL('../src/lib/domainImport.ts',import.meta.url),'utf8')).replace("'./flexibleImport'",JSON.stringify(url(reader)));
-const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel,applyDomainDefaults,domainRelationProblems,sowingImportIssues}=await import(url(domain));
+const {domainSpecs,domainImportLimit,domainImportWarnings,prepareDomainRow,domainRowKey,resolveImportChoice,choiceLabel,applyDomainDefaults,domainRelationProblems,sowingImportIssues,domainValueProblems,campaignPeriodProblems}=await import(url(domain));
 const context={choices:{miembro:[{id:20,nombre:'Ana'}],recurso:[{id:1,nombre:'El Ombú',resourceType:'CAMPO'}],actividad:[{id:21,nombre:'Revisar'}],movimiento:[{id:22,nombre:'Gasoil'}],loteGanadero:[{id:13,nombre:'Rodeo'}],campo:[{id:1,nombre:'El Ombú'}],lote:[{id:2,nombre:'Norte',parentId:1}],cultivo:[{id:3,nombre:'Maíz'}],siembra:[{id:4,nombre:'Siembra 2026',date:'2026-01-01',aliases:['Norte','Maíz'],parentName:'El Ombú'}],insumo:[{id:5,nombre:'Urea'}],galpon:[{id:6,nombre:'Postura'}],animal:[{id:7,nombre:'Vaca',aliases:['00001']}],destinoCultivo:[{id:8,nombre:'Tomates'}],cuadro:[{id:9,nombre:'Cuadro 1'}]}};
 const samples={
   lluvias:{campo:'El Ombú',lote:'Norte',fecha:'2025-02-01',milimetros:'12'},
@@ -125,13 +125,35 @@ test('varias campañas de un lote requieren elegir históricos; no se crean dos 
   assert.match(sowingImportIssues('siembras',[samples.siembras],{...context,activeSowingLotIds:[2]})[0],/ya tiene/);
   assert.throws(()=>prepareDomainRow('siembras-historicas',samples.siembras,context),/Estado/);
 });
-test('históricos agrícolas exigen estado cerrado y distinguen campañas por fecha, no solo por lote',()=>{
-  assert.throws(()=>prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],estado:'EN_CURSO'},context),/COSECHADA/);
+test('la migración agrícola respeta estados mezclados y distingue campañas por fecha',()=>{
+  assert.equal(prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],estado:'Sembrada'},context).estado,'EN_CURSO');
   assert.throws(()=>prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],estado:''},context),/Falta/);
   const first=prepareDomainRow('siembras-historicas',samples['siembras-historicas'],context);
   const second=prepareDomainRow('siembras-historicas',{...samples['siembras-historicas'],fecha:'2024-10-01'},context);
   assert.notEqual(domainRowKey('siembras-historicas',first),domainRowKey('siembras-historicas',second));
   assert.throws(()=>prepareDomainRow('campanias',{...samples.campanias,fechaFin:'2020-01-01'},context),/anterior/);
+});
+test('las fechas de una campaña antigua se proponen ampliar, nunca se omite su validación',()=>{
+  const choices={...context.choices,campania:[{id:18,nombre:'2025/26',date:'2026-01-01',endDate:'2026-05-01'}]};
+  const rows=[{...samples['siembras-historicas'],campania:'2025/26'},{...samples['siembras-historicas'],campania:'2025/26',fecha:'2026-06-01'}];
+  const result=campaignPeriodProblems('siembras-historicas',rows,{choices});
+  assert.equal(result.length,1);assert.deepEqual(result[0].rows,[0,1]);
+  assert.equal(result[0].fechaInicio,'2025-10-01');assert.equal(result[0].fechaFin,'2026-06-01');
+  assert.throws(()=>prepareDomainRow('siembras-historicas',rows[0],{choices}),/fuera|dentro/);
+});
+test('se importan finanzas de años anteriores y se resuelven categorías faltantes sin inventarlas',()=>{
+  const row={...samples.finanzas,tipo:'Gasto',categoria:'Insumos',fecha:'2010-05-14'};
+  const result=prepareDomainRow('finanzas',row,context);
+  assert.equal(result.tipo,'EGRESO');assert.equal(result.categoria,'INSUMO');assert.equal(result.fecha,'2010-05-14');
+  assert.equal(domainValueProblems('finanzas',[{...row,categoria:''}])[0].field.id,'categoria');
+  assert.throws(()=>prepareDomainRow('finanzas',{...row,categoria:''},context),/Falta/);
+  const memberProblem=domainRelationProblems('finanzas',[row],{...context,member:true})[0];
+  assert.equal(memberProblem.field.id,'campo');assert.equal(memberProblem.field.required,true);
+});
+test('las cosechas antiguas no consumen el cupo de una siembra activa del mismo lote',()=>{
+  const base=samples['siembras-historicas'];
+  assert.deepEqual(sowingImportIssues('siembras-historicas',[{...base,estado:'Cosechada'},{...base,estado:'Sembrada',fecha:'2026-10-01'}],context),{});
+  assert.equal(Object.keys(sowingImportIssues('siembras-historicas',[{...base,estado:'Sembrada'},{...base,estado:'EN_CURSO'}],context)).length,2);
 });
 test('caravana textual, relaciones y opcionales conservan su significado',()=>{
   assert.equal(prepareDomainRow('tambo',samples.tambo,context).animalId,7);

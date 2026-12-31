@@ -25,12 +25,13 @@ export default function ImportWorkspaceReview({ id, mode, sheet, format, owner, 
 } & ImportDraftProps) {
   const { orgId } = useParams();
   const userId = useAuthStore(state => state.usuario?.id);
+  const pro = useAuthStore(state => state.isPro());
   const client = useQueryClient();
   const [target, setTarget] = useState<string>(draftValue(draft,'targetId','')?.toString()??'');
   const [preparing, setPreparing] = useState(!draft?.uncertain);
   const [resolvedSheet, setResolvedSheet] = useState<PreparedSheet>(draftValue(draft,'sheet',()=>draftValue(draft,'prepared',sheet)));
   const [parentMode,setParentMode]=useState<WorkspaceImportMode|null>(null);
-  const context = useQuery({ queryKey: ['import-workspace-context', userId, orgId, id, mode], queryFn: () => loadWorkspaceImportContext(mode, owner, Number(orgId)), retry: false });
+  const context = useQuery({ queryKey: ['import-workspace-context', userId, orgId, id, mode, pro], queryFn: () => loadWorkspaceImportContext(mode, owner, Number(orgId), pro), retry: false });
   function complete(count: number) {
     onComplete(count);
     void client.invalidateQueries({ queryKey: ['importaciones-historial'] });

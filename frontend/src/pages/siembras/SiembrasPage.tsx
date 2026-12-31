@@ -13,6 +13,7 @@ import { camposApi } from '../../api/campos.api';
 import { cultivosApi } from '../../api/cultivos.api';
 import { insumosApi } from '../../api/insumos.api';
 import { campaniasApi } from '../../api/campanias.api';
+import { useAuthStore } from '../../store/auth.store';
 import { getErrorMessage } from '../../lib/errorMessage';
 import type {
   CreateSiembraDto, CreateCosechaDto, CreateAplicacionDto,
@@ -46,6 +47,7 @@ export default function SiembrasPage() {
   const [recordQuery, setRecordQuery] = useState('');
   const { orgId } = useParams<{ orgId: string }>();
   const organizacionId = Number(orgId);
+  const pro = useAuthStore(state => state.isPro());
   const queryClient = useQueryClient();
 
   const [showModal, setShowModal] = useState(false);
@@ -72,7 +74,7 @@ export default function SiembrasPage() {
   const { data: campanias = [],isPending:campaniasLoading,isError:campaniasError,refetch:reloadCampanias } = useQuery({
     queryKey: ['campanias', orgId],
     queryFn: campaniasApi.getAll,
-    enabled: showModal || showImportModal,
+    enabled: pro && (showModal || showImportModal),
     retry: false,
   });
 
@@ -134,7 +136,7 @@ export default function SiembrasPage() {
 
   return (
     <div>
-      {showImportModal && <SiembrasImportModal onClose={() => setShowImportModal(false)} campos={campos} cultivos={cultivos} campanias={campanias} loading={camposLoading||cultivosLoading||campaniasLoading||isLoading} loadError={camposError||cultivosError||campaniasError} onRetry={()=>Promise.all([reloadCampos(),reloadCultivos(),reloadCampanias()])} activeLotIds={(siembras??[]).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId)} />}
+      {showImportModal && <SiembrasImportModal onClose={() => setShowImportModal(false)} campos={campos} cultivos={cultivos} campanias={pro?campanias:[]} loading={camposLoading||cultivosLoading||(pro&&campaniasLoading)||isLoading} loadError={camposError||cultivosError||(pro&&campaniasError)} onRetry={()=>Promise.all([reloadCampos(),reloadCultivos(),...(pro?[reloadCampanias()]:[])])} activeLotIds={(siembras??[]).filter(item=>item.estado==='EN_CURSO').map(item=>item.loteId)} />}
       {showCosechaImportModal && <CosechasImportModal onClose={() => setShowCosechaImportModal(false)} siembras={siembras ?? []} />}
       {showAplicacionesImportModal && <AplicacionesImportModal onClose={() => setShowAplicacionesImportModal(false)} siembras={siembras ?? []} insumos={insumos} />}
       <div className="mobile-page-heading flex items-center justify-between mb-6">

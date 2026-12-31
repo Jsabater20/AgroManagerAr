@@ -1,10 +1,27 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateCampaniaDto, UpdateCampaniaDto } from './dto/campanias.dto';
+import { AmpliarPeriodoCampaniaDto, CreateCampaniaDto, UpdateCampaniaDto } from './dto/campanias.dto';
+import { IMPORT_TRANSACTION_OPTIONS } from '../common/import-options';
 
 @Injectable()
 export class CampaniasService {
   constructor(private prisma: PrismaService) {}
+
+  async ampliarPeriodo(id:number,usuarioId:number,organizacionId:number,dto:AmpliarPeriodoCampaniaDto){
+    if(dto.fechaFin&&new Date(dto.fechaFin)<new Date(dto.fechaInicio))throw new BadRequestException('La fecha final no puede ser anterior al inicio.');
+    return this.prisma.$transaction(async tx=>{
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(814231, ${organizacionId}::integer)`;
+      const org=await tx.organizacion.findUnique({where:{id:organizacionId},select:{propietarioId:true}});
+      if(org?.propietarioId!==usuarioId)throw new ForbiddenException('Solo el owner puede ampliar el período de una campaña.');
+      const campaign=await tx.campania.findFirst({where:{id,organizacionId}});
+      if(!campaign)throw new NotFoundException('Campaña no encontrada en este establecimiento.');
+      const requested=new Date(dto.fechaInicio);
+      const fechaInicio=requested<campaign.fechaInicio?requested:campaign.fechaInicio;
+      const end=dto.fechaFin?new Date(dto.fechaFin):campaign.fechaFin;
+      const fechaFin=campaign.fechaFin&&end&&end>campaign.fechaFin?end:campaign.fechaFin;
+      return tx.campania.update({where:{id,organizacionId},data:{fechaInicio,fechaFin}});
+    },IMPORT_TRANSACTION_OPTIONS);
+  }
 
   findAll(usuarioId: number, organizacionId: number) {
     return this.prisma.campania.findMany({

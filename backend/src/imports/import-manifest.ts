@@ -7,7 +7,7 @@ export const importModules = {
   CAMPOS:{model:'Campo',module:'Campos',label:'Campos'},
   LOTES:{model:'Lote',module:'Campos',label:'Lotes agrícolas'},
   CAMPANIAS:{model:'Campania',module:'Siembras',label:'Campañas'},
-  SIEMBRAS_HISTORICAS:{model:'Siembra',module:'Siembras',label:'Siembras históricas'},
+  SIEMBRAS_HISTORICAS:{model:'Siembra',module:'Siembras',label:'Siembras importadas'},
   ANIMALES: { model: 'Animal', module: 'Ganadería', label: 'Animales' },
   MAQUINARIAS: { model: 'Maquinaria', module: 'Maquinarias', label: 'Maquinarias' },
   INSUMOS: { model: 'Insumo', module: 'Insumos', label: 'Insumos' },

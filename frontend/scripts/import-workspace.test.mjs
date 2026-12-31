@@ -158,6 +158,19 @@ const apiCode = compile(await source('../src/api/import-workspace.api.ts'))
   .replace("'../lib/siembraImportChoices'", JSON.stringify(siembrasUrl));
 const { loadWorkspaceImportContext } = await import(url(apiCode));
 
+test('Free puede importar siembras sin consultar campañas Pro ni descartar esa columna a escondidas',async()=>{
+  calls.length=0;
+  const result=await loadWorkspaceImportContext('siembras-historicas',true,3,false);
+  assert.ok(calls.includes('camposApi'));
+  assert.ok(calls.includes('cultivosApi'));
+  assert.ok(calls.includes('siembrasApi'));
+  assert.ok(!calls.includes('campaniasApi'));
+  assert.deepEqual(result.context.choices.campania,[]);
+  const {domainRelationProblems}=await import(domainUrl);
+  const issues=domainRelationProblems('siembras-historicas',[{lote:'Norte',cultivo:'Maíz',fecha:'2010-01-01',estado:'Cosechada',campania:'2009/2010'}],result.context);
+  assert.ok(issues.some(problem=>problem.field.id==='campania'));
+});
+
 const {orderImportSheets,pendingDependencies}=await import(url(compile(await source('../src/lib/importDependencies.ts'))));
 const relationUrl=url(compile(await source('../src/lib/importRelationReview.ts')).replace("'./domainImport'",JSON.stringify(domainUrl)).replace("'./flexibleImport'",JSON.stringify(readerUrl)).replace("'./importWorkspace'",JSON.stringify(workspaceUrl)));
 const {reviewImportRelations,assignImportRelation,importProvider,matchingProviders,manualImportSheet}=await import(relationUrl);
